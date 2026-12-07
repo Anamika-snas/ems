@@ -14,6 +14,7 @@ import {
   ReceiptText,
   Trophy,
   Users,
+  UsersRound,
 } from "lucide-react";
 import logger from "@/lib/logger";
 import { db } from "@/lib/data/client";
@@ -28,6 +29,7 @@ import {
   EventEditSection,
   type WorkspaceEvent,
 } from "@/components/organizer/EventEditSection";
+import { TeamsSection } from "@/components/organizer/TeamsSection";
 import { LifecycleBanner } from "@/components/organizer/LifecycleBanner";
 import { StageBadge } from "@/components/events/StageBadge";
 import { useEventLedger } from "@/components/organizer/useEventLedger";
@@ -38,6 +40,7 @@ const SECTIONS = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "analytics", label: "Analytics", icon: ChartColumn },
   { id: "participants", label: "Participants", icon: Users },
+  { id: "teams", label: "Teams", icon: UsersRound },
   { id: "results", label: "Results", icon: Trophy },
   { id: "event-info", label: "Event info", icon: ReceiptText },
   { id: "after-event", label: "After event", icon: CalendarCheck },
@@ -98,8 +101,11 @@ export default function EventWorkspace() {
 
   const isIic = event?.hosted === "iic";
   // IIC events only allow report submission.
+  const isTeam = event?.participation === "team";
   const railItems: RailItem[] = (
-    isIic ? SECTIONS.filter((s) => s.id === "after-event") : SECTIONS
+    isIic
+      ? SECTIONS.filter((s) => s.id === "after-event")
+      : SECTIONS.filter((s) => s.id !== "teams" || isTeam)
   ).map((s) => ({ ...s, onClick: () => go(s.id) }));
   const active: Section = isIic ? "after-event" : section;
 
@@ -187,6 +193,7 @@ export default function EventWorkspace() {
           />
         )}
         {active === "analytics" && <AnalyticsSection ledger={ledger} />}
+        {active === "teams" && isTeam && <TeamsSection eventId={eventId} />}
         {active === "participants" && (
           <ParticipantsSection ledger={ledger} eventName={event.name} />
         )}

@@ -196,6 +196,9 @@ export async function POST(req: Request, ctx: RouteContext) {
       .neq("pass_type", "waitlist"),
   ]);
   if (!ev) return notFound("Event not found");
+  if (ev.participation === "team") {
+    return conflict("This is a team event. Create a team or join one.");
+  }
   if (!mine) {
     const check = checkRegistration(ev, { email }, count ?? 0);
     if (!check.ok) return conflict(check.reason);
@@ -230,6 +233,16 @@ export async function DELETE(_req: Request, ctx: RouteContext) {
 
   const eventId = await readEventId(ctx);
   if (!eventId) return badRequest("Invalid event id");
+
+  // Team members leave through /api/events/[id]/teams (keeps teams whole).
+  const { data: ev } = await supabaseAdmin
+    .from("events")
+    .select("participation")
+    .eq("id", eventId)
+    .maybeSingle();
+  if (ev?.participation === "team") {
+    return conflict("This is a team event. Leave your team instead.");
+  }
 
   const { data, error } = await supabaseAdmin.rpc("cancel_event_registration", {
     p_event_id: eventId,

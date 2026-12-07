@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { CalendarDays, Clock, MapPin } from "lucide-react";
+import { CalendarDays, Clock, Crown, MapPin, Users } from "lucide-react";
+import type { MyTeam } from "@/app/api/me/teams/route";
 import {
   useMyBookings,
   type Booking,
@@ -40,6 +41,14 @@ export function BookingsView() {
   const { error, retry } = mine;
   const [picked, setPicked] = useState<When | null>(null);
   const [now] = useState(() => Date.now());
+  const [teams, setTeams] = useState<MyTeam[]>([]);
+  useEffect(() => {
+    if (!email) return;
+    fetch("/api/me/teams", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b) => b?.data?.teams && setTeams(b.data.teams))
+      .catch(() => {});
+  }, [email]);
 
   const split = useMemo(() => {
     const ends = (b: Booking) =>
@@ -63,6 +72,49 @@ export function BookingsView() {
 
   return (
     <>
+      {teams.length > 0 && (
+        <section aria-labelledby="my-teams-h" className="mb-8">
+          <h2
+            id="my-teams-h"
+            className="mb-3 flex items-center gap-2 text-sm font-semibold"
+          >
+            <Users className="size-4" aria-hidden /> My teams
+          </h2>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {teams.map((t) => {
+              const short = (t.team_min ?? 1) - t.members;
+              return (
+                <li key={t.team_id}>
+                  <Link
+                    href={`/events/${t.event_id}#team`}
+                    className="st-dash block p-4 hover:border-[var(--og-line-strong)]"
+                  >
+                    <span className="flex items-center gap-2 font-semibold">
+                      {t.team_name}
+                      {t.role === "leader" && (
+                        <Crown
+                          className="size-3.5 text-[var(--og-warn-text,#b45309)]"
+                          aria-label="You lead this team"
+                        />
+                      )}
+                      <span
+                        className={`og-pill ml-auto ${short > 0 ? "og-pill--warn" : "og-pill--ok"}`}
+                      >
+                        {short > 0
+                          ? `Need ${short} more`
+                          : `${t.members} members`}
+                      </span>
+                    </span>
+                    <span className="og-sub mt-1 block truncate text-xs">
+                      {t.event_name}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       <div className="mb-5 flex items-center justify-between gap-3">
         <p className="og-sub">
           {status === "ready"

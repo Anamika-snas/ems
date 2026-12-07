@@ -266,11 +266,7 @@ export type AdminUpdateEventInput = z.infer<typeof adminUpdateEventSchema>;
  */
 export const adminCreateClubSchema = z.strictObject({
   name: z.string().trim().min(2, "Club name is too short").max(80),
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .email("Invalid email address"),
+  email: z.string().trim().toLowerCase().email("Invalid email address"),
   password: z
     .string()
     .min(8, "Password must be at least 8 characters")
@@ -472,3 +468,33 @@ export const updateDepartmentSchema = z
     is_active: z.boolean().optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: "Nothing to change" });
+
+// ---------------------------------------------------------------------------
+// Teams — POST /api/events/[id]/teams
+// ---------------------------------------------------------------------------
+
+export const teamActionSchema = z.discriminatedUnion("action", [
+  z.strictObject({
+    action: z.literal("create"),
+    name: z
+      .string()
+      .trim()
+      .min(2, "Team name is too short")
+      .max(40, "Team name is too long"),
+    ticket_id: uuid.optional(),
+  }),
+  z.strictObject({
+    action: z.literal("join"),
+    code: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9]{6}$/, "Invite codes are 6 letters or digits"),
+    ticket_id: uuid.optional(),
+  }),
+  z.strictObject({ action: z.literal("leave") }),
+  z.strictObject({
+    action: z.literal("remove"),
+    email: z.string().trim().email("Not a valid email"),
+  }),
+]);
+export type TeamAction = z.infer<typeof teamActionSchema>;

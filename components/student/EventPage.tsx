@@ -32,6 +32,8 @@ import { useRegistration } from "./useRegistration";
 import { SafeImg } from "./SafeImg";
 import { Poster } from "./Poster";
 import { EventWinners } from "./EventWinners";
+import { TeamPanel } from "./TeamPanel";
+import { useSession } from "next-auth/react";
 
 type EventDetail = {
   id: string;
@@ -336,10 +338,29 @@ function Passes({ event }: { event: EventDetail }) {
     event.end_datetime ?? event.start_datetime
   );
   const chosen = r.chosen;
+  const team = event.participation === "team";
+  const { data: session } = useSession();
+  // Team events: seat cap counts teams (checked by the team API).
+  const teamBlock =
+    r.blocked && r.blocked.code !== "full" ? r.blocked.reason : null;
   const callback = `/login/student?callbackUrl=${encodeURIComponent(`/events/${event.id}`)}`;
 
   const action = (() => {
     if (!r.info) return null;
+    if (team) {
+      if (r.reg || r.ended) return null;
+      if (!r.signedIn)
+        return (
+          <Link href={callback} className="og-btn og-btn--sm mt-4 w-full">
+            Log in to register
+          </Link>
+        );
+      return teamBlock ? null : (
+        <a href="#team" className="og-btn og-btn--sm mt-4 w-full">
+          Register as a team
+        </a>
+      );
+    }
     if (r.reg) {
       return r.ended ? null : (
         <button
@@ -514,6 +535,23 @@ function Passes({ event }: { event: EventDetail }) {
           )}
         </aside>
       </div>
+      {team && r.info && (
+        <TeamPanel
+          eventId={event.id}
+          ticketId={r.selected}
+          canJoin={r.signedIn && !teamBlock && !r.ended}
+          blockedReason={
+            r.ended
+              ? "This event has ended."
+              : (teamBlock ??
+                (r.signedIn
+                  ? null
+                  : "Log in with your student account to register."))
+          }
+          onChanged={r.reload}
+          myEmail={session?.user?.email ?? null}
+        />
+      )}
     </section>
   );
 }

@@ -15,6 +15,10 @@ const SHOWCASE_PREFIXES = [
   "/dashboard",
   "/notifications",
   "/user/profile",
+  // Admin, faculty and club consoles use the same app frame.
+  "/admin",
+  "/faculty",
+  "/club",
 ];
 
 /**

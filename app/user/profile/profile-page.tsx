@@ -6,7 +6,6 @@ import { UserProfile } from "@/components/user-profile";
 import { ChangePassword } from "@/components/change-password";
 import Certificates from "@/components/certificates";
 import { useSession } from "next-auth/react";
-import Partner from "@/components/partner";
 import { supabase } from "@/lib/supabase/browserClient";
 
 // Sections of /user/profile, picked by ?tab=. The app sidebar links to each
@@ -20,10 +19,6 @@ const SECTIONS = {
   certificates: {
     title: "Certificates",
     subtitle: "Certificates from events you took part in.",
-  },
-  partner: {
-    title: "Become an Organizer",
-    subtitle: "Host events on EMS as a club.",
   },
 } as const;
 type Section = keyof typeof SECTIONS;
@@ -79,8 +74,6 @@ export default function ProfilePage() {
 
       {section === "certificates" ? (
         <Certificates />
-      ) : section === "partner" ? (
-        <Partner />
       ) : (
         <>
           <UserProfile />

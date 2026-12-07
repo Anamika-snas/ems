@@ -7,9 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Calendar, Settings } from "lucide-react";
 import { PageHeading } from "@/components/ui/page-heading";
+import { useSession } from "next-auth/react";
+import { useUserRole } from "@/components/discover/useUserRole";
 
 export function CalendarIntegration() {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  // Only staff plan IIC events; everyone else just browses the calendar.
+  const { data: session } = useSession();
+  const role = useUserRole(session?.user?.email);
+  const staff = role === "admin" || role === "faculty";
   return (
     <div className="w-full">
       <Tabs defaultValue="enhanced" className="w-full">
@@ -19,7 +25,9 @@ export function CalendarIntegration() {
           actions={
             <>
               <div ref={setSlot} className="flex flex-wrap items-center" />
-              <TabsList className="grid w-fit grid-cols-2">
+              <TabsList
+                className={`grid w-fit ${staff ? "grid-cols-2" : "grid-cols-1"}`}
+              >
                 <TabsTrigger
                   value="enhanced"
                   className="flex items-center gap-2"
@@ -27,22 +35,29 @@ export function CalendarIntegration() {
                   <Calendar className="w-4 h-4" />
                   Enhanced View
                 </TabsTrigger>
-                <TabsTrigger value="admin" className="flex items-center gap-2">
-                  <Settings className="w-4 h-4" />
-                  Admin View
-                </TabsTrigger>
+                {staff && (
+                  <TabsTrigger
+                    value="admin"
+                    className="flex items-center gap-2"
+                  >
+                    <Settings className="w-4 h-4" />
+                    Admin View
+                  </TabsTrigger>
+                )}
               </TabsList>
             </>
           }
         />
 
         <TabsContent value="enhanced">
-          <EnhancedEventCalendar actionsSlot={slot} />
+          <EnhancedEventCalendar actionsSlot={slot} canCreate={staff} />
         </TabsContent>
 
-        <TabsContent value="admin">
-          <IICEventCalendar />
-        </TabsContent>
+        {staff && (
+          <TabsContent value="admin">
+            <IICEventCalendar />
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );

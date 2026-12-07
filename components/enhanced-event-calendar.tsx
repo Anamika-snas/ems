@@ -82,8 +82,11 @@ type Club = { id: string; name: string; avatar_url?: string };
 
 export function EnhancedEventCalendar({
   actionsSlot,
+  canCreate = false,
 }: {
   actionsSlot?: HTMLElement | null;
+  /** Admin/faculty only: IIC events added here go live without approval. */
+  canCreate?: boolean;
 } = {}) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSemester, setSelectedSemester] = useState(
@@ -298,6 +301,7 @@ export function EnhancedEventCalendar({
       const { data, error } = await supabase
         .from("clubs")
         .select("id, name, avatar_url")
+        .eq("is_active", true)
         .order("name", { ascending: true });
       if (error) throw error;
       setClubs((data as Club[]) || []);
@@ -409,10 +413,12 @@ export function EnhancedEventCalendar({
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
-              <Button onClick={openAddDialog}>
-                <Plus className="w-4 h-4 mr-2" />
-                Add Event
-              </Button>
+              {canCreate && (
+                <Button onClick={openAddDialog}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Event
+                </Button>
+              )}
             </div>
           );
           return actionsSlot ? (

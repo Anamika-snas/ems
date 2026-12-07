@@ -1,5 +1,6 @@
 "use client";
 
+import { liveFilter } from "@/lib/events/visibility";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -96,6 +97,7 @@ function useNewEvents(since: number) {
       .from("events")
       .select("id,name,created_at,clubs(name)")
       .eq("status", "approved")
+      .or(liveFilter())
       .gte("created_at", new Date(since).toISOString())
       .order("created_at", { ascending: false })
       .limit(10)

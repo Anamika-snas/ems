@@ -16,6 +16,7 @@ import logger from "@/lib/logger";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { isScheduled } from "@/lib/events/visibility";
 import { eventIdSchema, eventRegistrationSchema } from "@/lib/api/schemas";
 import {
   badRequest,
@@ -160,6 +161,16 @@ export async function POST(req: Request, ctx: RouteContext) {
   }
   const parsed = eventRegistrationSchema.safeParse(body);
   if (!parsed.success) return validationError(parsed.error.issues);
+
+  // Scheduled events open for registration only once they are live.
+  const { data: ev } = await supabaseAdmin
+    .from("events")
+    .select("*")
+    .eq("id", eventId)
+    .maybeSingle();
+  if (ev && isScheduled(ev)) {
+    return conflict("Registration opens when this event goes live");
+  }
 
   const { data, error } = await supabaseAdmin.rpc("register_for_event", {
     p_event_id: eventId,

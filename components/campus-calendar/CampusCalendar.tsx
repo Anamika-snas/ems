@@ -92,39 +92,19 @@ function EventChip({
   );
 }
 
-/** Abstract shapes on the board edges; purely decorative. */
+/** Soft violet glows behind the header; purely decorative. */
 function BoardShapes() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0">
-      <svg
-        viewBox="0 0 40 40"
-        className="absolute right-6 top-5 size-14 text-[var(--cc-yellow)] sm:size-20"
-      >
-        <path
-          fill="currentColor"
-          d="M20 0l4.7 13.5L39 15l-11.3 9 4 15L20 30.6 8.3 39l4-15L1 15l14.3-1.5z"
-        />
-      </svg>
-      <svg
-        viewBox="0 0 120 40"
-        className="absolute right-28 top-3 hidden h-8 w-28 text-[var(--cc-pink)] sm:block"
-      >
-        <path
-          d="M2 20c10-16 20-16 30 0s20 16 30 0 20-16 30 0 18 14 26 4"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="6"
-          strokeLinecap="round"
-        />
-      </svg>
-      <span className="absolute -bottom-12 -right-12 size-32 rounded-full bg-[var(--cc-lime)]" />
+      <span className="absolute -right-24 -top-24 size-72 rounded-full bg-[rgba(181,124,255,0.18)] blur-3xl" />
+      <span className="absolute right-1/3 -top-16 size-48 rounded-full bg-[rgba(255,122,198,0.08)] blur-3xl" />
     </div>
   );
 }
 
 function EmptyNote({ children }: { children: React.ReactNode }) {
   return (
-    <p className="rounded-xl border-2 border-dashed border-[rgba(22,32,122,0.2)] px-4 py-6 text-center text-sm font-medium text-[rgba(22,32,122,0.75)]">
+    <p className="rounded-[var(--cc-r-md)] border border-dashed border-[var(--cc-line-strong)] px-4 py-6 text-center text-sm text-[var(--cc-muted)]">
       {children}
     </p>
   );
@@ -144,9 +124,9 @@ function AgendaItem({
     <button
       type="button"
       onClick={() => onOpen(event)}
-      className="group flex w-full items-stretch gap-3 rounded-2xl p-2 text-left transition-colors hover:bg-[rgba(47,75,211,0.07)]"
+      className="group flex w-full items-stretch gap-3 rounded-2xl p-2 text-left transition-colors hover:bg-[var(--cc-hover)]"
     >
-      <span className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-[rgba(22,32,122,0.08)]">
+      <span className="relative size-16 shrink-0 overflow-hidden rounded-[var(--cc-r-sm)] bg-[var(--cc-hover)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={eventCover(event, index)}
@@ -157,14 +137,14 @@ function AgendaItem({
       </span>
       <span className="min-w-0 flex-1 py-0.5">
         <span
-          className={`cc-chip cc-cat-${cat} inline-block rounded-full px-2 py-px text-[10px] font-bold uppercase tracking-wide`}
+          className={`cc-chip cc-cat-${cat} inline-block rounded-full px-2 py-px text-[10px] font-semibold uppercase tracking-wide`}
         >
           {CATEGORY_LABEL[cat]}
         </span>
-        <span className="mt-1 block truncate text-sm font-bold">
+        <span className="mt-1 block truncate text-sm font-semibold">
           {event.name}
         </span>
-        <span className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-[rgba(22,32,122,0.7)]">
+        <span className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-[var(--cc-muted)]">
           <Clock className="size-3 shrink-0" aria-hidden />
           {formatEventTime(event.start_datetime) ?? "Time TBA"}
           <span aria-hidden>·</span>
@@ -204,10 +184,10 @@ function MonthView({
 
   return (
     <div
-      className={`cc-tone-${tone} grid overflow-hidden rounded-[22px] shadow-[0_18px_40px_-18px_rgba(8,14,60,0.7)] lg:grid-cols-[minmax(0,5fr)_minmax(0,9fr)]`}
+      className={`cc-tone-${tone} grid overflow-hidden rounded-[var(--cc-r-lg)] border border-[var(--cc-line)] lg:grid-cols-[minmax(0,5fr)_minmax(0,9fr)]`}
     >
       {/* Artwork side — the illustration carries the month name. */}
-      <div className="flex flex-col bg-[var(--cc-paper)] text-[var(--cc-ink)]">
+      <div className="flex flex-col border-[var(--cc-line)] bg-[var(--cc-surface)] max-lg:border-b lg:border-r">
         {/* Full artwork, never cropped (it is 352×300). */}
         <div className="relative">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -218,17 +198,17 @@ function MonthView({
             height={300}
             className="block h-auto w-full"
           />
-          <span className="cc-display absolute bottom-3 right-3 rounded-full bg-[var(--cc-paper)] px-3 py-1 text-lg shadow">
+          <span className="dz-dark-chip absolute bottom-3 right-3 rounded-full px-3 py-1 text-sm font-semibold">
             {format(date, "yyyy")}
           </span>
         </div>
         {/* Month highlights fill the rest of the column on desktop. */}
         <div className="hidden flex-1 flex-col p-4 lg:flex">
-          <p className="text-xs font-bold uppercase tracking-wider text-[rgba(22,32,122,0.6)]">
+          <p className="cc-eyebrow">
             This month
           </p>
           {ready && highlights.length === 0 && (
-            <p className="mt-2 text-sm text-[rgba(22,32,122,0.7)]">
+            <p className="mt-2 text-sm text-[var(--cc-muted)]">
               No events this month yet.
             </p>
           )}
@@ -238,16 +218,16 @@ function MonthView({
                 <button
                   type="button"
                   onClick={() => onOpen(e)}
-                  className="flex w-full items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors hover:bg-[rgba(47,75,211,0.07)]"
+                  className="flex w-full items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors hover:bg-[var(--cc-hover)]"
                 >
-                  <span className="cc-display w-8 shrink-0 text-center text-2xl">
+                  <span className="cc-display w-8 shrink-0 text-center text-xl tabular-nums">
                     {format(new Date(e.start_datetime!), "d")}
                   </span>
                   <span
                     aria-hidden
                     className={`cc-dot cc-cat-${calCategory(e)} size-2 shrink-0 rounded-full`}
                   />
-                  <span className="min-w-0 truncate text-sm font-semibold">
+                  <span className="min-w-0 truncate text-sm font-medium">
                     {e.name}
                   </span>
                 </button>
@@ -255,7 +235,7 @@ function MonthView({
             ))}
           </ul>
           {inMonth > highlights.length && (
-            <p className="mt-2 px-1.5 text-xs font-semibold text-[rgba(22,32,122,0.6)]">
+            <p className="mt-2 px-1.5 text-xs text-[var(--cc-faint)]">
               and {inMonth - highlights.length} more this month
             </p>
           )}
@@ -265,10 +245,11 @@ function MonthView({
       {/* Date panel */}
       <div className="cc-panel flex min-w-0 flex-col p-4 sm:p-6">
         <div className="flex items-end justify-between gap-3">
-          <h2 className="cc-display text-5xl sm:text-6xl">
-            {format(date, "MMMM")}
+          <h2 className="cc-display text-2xl sm:text-3xl">
+            {format(date, "MMMM")}{" "}
+            <span className="text-[var(--cc-faint)]">{format(date, "yyyy")}</span>
           </h2>
-          <p className="pb-1 text-xs font-bold uppercase tracking-wider opacity-75">
+          <p className="cc-eyebrow pb-1">
             {inMonth} event{inMonth === 1 ? "" : "s"}
           </p>
         </div>
@@ -282,7 +263,7 @@ function MonthView({
             <div
               key={d}
               role="columnheader"
-              className="pb-1 text-center text-[11px] font-bold uppercase tracking-wider opacity-70"
+              className="cc-eyebrow pb-1 text-center"
             >
               {d}
             </div>
@@ -309,7 +290,7 @@ function MonthView({
                       ? `, ${list.length} event${list.length === 1 ? "" : "s"}`
                       : ""
                   }`}
-                  className={`grid size-7 place-items-center self-center rounded-full text-sm font-bold sm:self-start ${
+                  className={`grid size-7 place-items-center self-center rounded-full text-sm font-medium tabular-nums sm:self-start ${
                     isToday(day) ? "cc-today-ring" : ""
                   }`}
                 >
@@ -335,7 +316,7 @@ function MonthView({
                     <button
                       type="button"
                       onClick={() => onSelect(day)}
-                      className="text-left text-[11px] font-bold opacity-80 hover:underline"
+                      className="text-left text-[11px] font-medium text-[var(--cc-muted)] hover:text-[var(--cc-text)] hover:underline"
                     >
                       +{list.length - 2} more
                     </button>
@@ -376,12 +357,14 @@ function WeekView({
               onClick={() => onSelectDay(day)}
               className="flex items-baseline gap-2 rounded-lg text-left md:flex-col md:gap-0"
             >
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[rgba(22,32,122,0.6)]">
+              <span className="cc-eyebrow">
                 {format(day, "EEE")}
               </span>
               <span
-                className={`cc-display text-3xl ${
-                  isToday(day) ? "rounded-lg bg-[var(--cc-lime)] px-1.5" : ""
+                className={`cc-display text-2xl tabular-nums ${
+                  isToday(day)
+                    ? "rounded-md bg-[var(--cc-accent)] px-1.5 text-[#12062b]"
+                    : ""
                 }`}
               >
                 {format(day, "d")}
@@ -389,7 +372,7 @@ function WeekView({
             </button>
             <div className="mt-2 flex flex-col gap-1.5">
               {list.length === 0 ? (
-                <p className="text-xs text-[rgba(22,32,122,0.45)]">No events</p>
+                <p className="text-xs text-[var(--cc-faint)]">No events</p>
               ) : (
                 list.map((e) => (
                   <EventChip
@@ -423,16 +406,16 @@ function DayView({
   return (
     <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
       <div
-        className={`cc-tone-${tone} cc-panel flex flex-row items-center gap-4 rounded-[22px] p-5 lg:flex-col lg:items-start lg:self-start`}
+        className={`cc-tone-${tone} cc-panel flex flex-row items-center gap-4 rounded-[var(--cc-r-lg)] border border-[var(--cc-line)] p-5 lg:flex-col lg:items-start lg:self-start`}
       >
-        <span className="cc-display text-[88px] leading-none">
+        <span className="cc-display text-6xl leading-none tabular-nums text-[var(--cc-accent)]">
           {format(date, "d")}
         </span>
         <span>
-          <span className="cc-display block text-3xl">
+          <span className="cc-display block text-2xl">
             {format(date, "EEEE")}
           </span>
-          <span className="text-sm font-semibold opacity-80">
+          <span className="text-sm text-[var(--cc-muted)]">
             {format(date, "MMMM yyyy")}
           </span>
         </span>
@@ -473,10 +456,10 @@ function EventDialog({
   return (
     <Dialog.Root open={!!event} onOpenChange={(o) => !o && onClose()}>
       <Dialog.Portal container={container}>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgba(8,12,48,0.7)]" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgba(6,7,25,0.75)] backdrop-blur-sm" />
         {event && (
-          <Dialog.Content className="cc fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100%-24px)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[24px] bg-[var(--cc-paper)] text-[var(--cc-ink)] shadow-2xl">
-            <div className="relative aspect-[16/8] bg-[var(--cc-cobalt)]">
+          <Dialog.Content className="cc fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100%-24px)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[var(--cc-r-lg)] border border-[var(--cc-line-strong)] bg-[var(--cc-surface)] text-[var(--cc-text)] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.7)]">
+            <div className="relative aspect-[16/8] bg-[var(--cc-raised)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={eventCover(event, 0)}
@@ -484,26 +467,30 @@ function EventDialog({
                 className="size-full object-cover"
               />
               <span
-                className={`cc-chip cc-cat-${cat} absolute left-4 top-4 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide`}
+                className="dz-dark-chip absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium"
               >
+                <span
+                  aria-hidden
+                  className={`cc-dot cc-cat-${cat} size-2 rounded-full`}
+                />
                 {CATEGORY_LABEL[cat]}
               </span>
               <Dialog.Close
                 aria-label="Close"
-                className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-[var(--cc-paper)] text-[var(--cc-ink)] shadow"
+                className="dz-dark-chip absolute right-3 top-3 grid size-9 place-items-center rounded-full"
               >
                 <X className="size-4" aria-hidden />
               </Dialog.Close>
             </div>
             <div className="p-5 sm:p-6">
-              <Dialog.Title className="cc-display text-4xl">
+              <Dialog.Title className="cc-display text-2xl">
                 {event.name}
               </Dialog.Title>
               <dl className="mt-4 grid gap-2.5 text-sm">
                 <div className="flex items-center gap-2.5">
                   <dt className="sr-only">Date and time</dt>
-                  <Clock className="size-4 shrink-0 opacity-70" aria-hidden />
-                  <dd className="font-semibold">
+                  <Clock className="size-4 shrink-0 text-[var(--cc-faint)]" aria-hidden />
+                  <dd className="font-medium">
                     {event.start_datetime
                       ? format(
                           new Date(event.start_datetime),
@@ -516,27 +503,27 @@ function EventDialog({
                 </div>
                 <div className="flex items-center gap-2.5">
                   <dt className="sr-only">Venue</dt>
-                  <MapPin className="size-4 shrink-0 opacity-70" aria-hidden />
+                  <MapPin className="size-4 shrink-0 text-[var(--cc-faint)]" aria-hidden />
                   <dd>{venue}</dd>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <dt className="sr-only">Organizer</dt>
-                  <Users className="size-4 shrink-0 opacity-70" aria-hidden />
+                  <Users className="size-4 shrink-0 text-[var(--cc-faint)]" aria-hidden />
                   <dd>{event.club?.name ?? "Organizer TBA"}</dd>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <dt className="sr-only">Category</dt>
-                  <Tag className="size-4 shrink-0 opacity-70" aria-hidden />
+                  <Tag className="size-4 shrink-0 text-[var(--cc-faint)]" aria-hidden />
                   <dd>{event.theme?.trim() || CATEGORY_LABEL[cat]}</dd>
                 </div>
               </dl>
-              <Dialog.Description className="mt-4 text-sm leading-relaxed text-[rgba(22,32,122,0.8)]">
+              <Dialog.Description className="mt-4 text-sm leading-relaxed text-[var(--cc-muted)]">
                 {blurb ?? "No description yet."}
               </Dialog.Description>
               <div className="mt-6 flex flex-wrap gap-2">
                 <Link
                   href={`/events/${event.id}`}
-                  className="cc-btn bg-[var(--cc-ink)] text-[var(--cc-paper)] hover:bg-[var(--cc-cobalt)]"
+                  className="cc-btn cc-btn--accent"
                 >
                   View event & register
                 </Link>
@@ -545,11 +532,11 @@ function EventDialog({
                     href={gcal}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="cc-btn bg-[rgba(22,32,122,0.08)] text-[var(--cc-ink)] hover:bg-[rgba(22,32,122,0.14)]"
+                    className="cc-btn cc-btn--ghost"
                   >
                     <CalendarPlus className="size-4" aria-hidden />
                     Google Calendar
-                    <ExternalLink className="size-3 opacity-60" aria-hidden />
+                    <ExternalLink className="size-3 text-[var(--cc-faint)]" aria-hidden />
                   </a>
                 )}
               </div>
@@ -640,15 +627,18 @@ export function CampusCalendar({
         {/* Header */}
         <div className="relative flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="cc-display text-5xl sm:text-7xl">
-              Campus <span className="text-[var(--cc-lime)]">Calendar</span>
+            <p className="text-sm font-medium text-[var(--cc-accent)]">
+              What&apos;s on
+            </p>
+            <h1 className="cc-display mt-1 text-3xl sm:text-4xl">
+              Campus calendar
             </h1>
-            <p className="mt-2 text-base font-medium text-[rgba(255,253,246,0.85)]">
+            <p className="mt-1.5 text-sm text-[var(--cc-muted)]">
               Discover what&apos;s happening around campus.
             </p>
           </div>
           {createHref && (
-            <Link href={createHref} className="cc-btn cc-btn--lime h-11 px-5">
+            <Link href={createHref} className="cc-btn cc-btn--accent">
               <Plus className="size-4" aria-hidden />
               Create Event
             </Link>
@@ -677,14 +667,14 @@ export function CampusCalendar({
             <button
               type="button"
               onClick={() => setSelected(new Date())}
-              className="cc-btn cc-btn--paper"
+              className="cc-btn cc-btn--ghost"
             >
               Today
             </button>
           </div>
           <p
             aria-live="polite"
-            className="cc-display mx-1 text-2xl text-[var(--cc-yellow)] sm:text-3xl"
+            className="cc-display mx-1 text-lg sm:text-xl"
           >
             {rangeLabel(selected, view)}
           </p>
@@ -692,7 +682,7 @@ export function CampusCalendar({
           <div
             role="group"
             aria-label="View"
-            className="ml-auto flex rounded-full bg-[rgba(255,255,255,0.12)] p-1"
+            className="cc-seg ml-auto"
           >
             {VIEWS.map((v) => (
               <button
@@ -700,11 +690,7 @@ export function CampusCalendar({
                 type="button"
                 aria-pressed={view === v.key}
                 onClick={() => setView(v.key)}
-                className={`h-8 rounded-full px-4 text-sm font-semibold transition-colors ${
-                  view === v.key
-                    ? "bg-[var(--cc-paper)] text-[var(--cc-ink)]"
-                    : "text-[var(--cc-paper)] hover:bg-white/10"
-                }`}
+
               >
                 {v.label}
               </button>
@@ -714,14 +700,14 @@ export function CampusCalendar({
 
         {/* Search + category filters */}
         <div className="relative mt-4 flex flex-wrap items-center gap-2">
-          <label className="flex h-10 w-full items-center gap-2 rounded-full bg-[var(--cc-paper)] px-4 text-[var(--cc-ink)] sm:w-64">
-            <Search className="size-4 shrink-0 opacity-60" aria-hidden />
+          <label className="cc-input flex h-10 w-full items-center gap-2 rounded-[var(--cc-r-sm)] px-3 sm:w-64">
+            <Search className="size-4 shrink-0 text-[var(--cc-faint)]" aria-hidden />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search events"
               aria-label="Search calendar events"
-              className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-[rgba(22,32,122,0.5)]"
+              className="w-full bg-transparent text-sm outline-none"
             />
           </label>
           <div
@@ -737,11 +723,7 @@ export function CampusCalendar({
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggleCat(c.key)}
-                  className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition-opacity ${
-                    on
-                      ? "bg-[rgba(255,255,255,0.14)] text-[var(--cc-paper)]"
-                      : "bg-transparent text-[rgba(255,253,246,0.5)] line-through ring-1 ring-[rgba(255,255,255,0.2)]"
-                  }`}
+                  className="cc-filter"
                 >
                   <span
                     aria-hidden
@@ -763,19 +745,19 @@ export function CampusCalendar({
                 className="cc-paper flex flex-col items-start gap-3 p-5 sm:flex-row sm:items-center"
               >
                 <AlertTriangle
-                  className="size-6 shrink-0 text-[#d1345b]"
+                  className="size-6 shrink-0 text-[#f87171]"
                   aria-hidden
                 />
                 <div className="flex-1">
-                  <p className="font-bold">
+                  <p className="font-semibold">
                     The calendar couldn&apos;t load events
                   </p>
-                  <p className="text-sm opacity-75">{friendlyError(error)}</p>
+                  <p className="text-sm text-[var(--cc-muted)]">{friendlyError(error)}</p>
                 </div>
                 <button
                   type="button"
                   onClick={retry}
-                  className="cc-btn bg-[var(--cc-ink)] text-[var(--cc-paper)]"
+                  className="cc-btn cc-btn--ghost"
                 >
                   <RotateCw className="size-4" aria-hidden />
                   Try again
@@ -785,7 +767,7 @@ export function CampusCalendar({
             {status === "loading" && (
               <p
                 role="status"
-                className="text-sm font-semibold text-[var(--cc-yellow)]"
+                className="text-sm text-[var(--cc-muted)]"
               >
                 Loading events…
               </p>
@@ -805,10 +787,10 @@ export function CampusCalendar({
                   aria-label={`Events on ${format(selected, "d MMMM")}`}
                   className="cc-paper flex flex-col p-4 xl:self-start"
                 >
-                  <p className="text-xs font-bold uppercase tracking-wider text-[rgba(22,32,122,0.6)]">
+                  <p className="cc-eyebrow">
                     {isToday(selected) ? "Today" : format(selected, "EEEE")}
                   </p>
-                  <p className="cc-display text-3xl">
+                  <p className="cc-display text-2xl">
                     {format(selected, "d MMMM")}
                   </p>
                   <div className="mt-3">
@@ -847,7 +829,7 @@ export function CampusCalendar({
             {status === "ready" &&
               !periodHasEvents &&
               (view === "week" || (view === "month" && filtering)) && (
-                <p className="rounded-2xl bg-[rgba(255,255,255,0.1)] px-4 py-3 text-sm font-medium">
+                <p className="rounded-[var(--cc-r-md)] border border-[var(--cc-line)] bg-[var(--cc-raised)] px-4 py-3 text-sm text-[var(--cc-muted)]">
                   {filtering
                     ? "No events match your search or filters in this period."
                     : `No events scheduled this ${view}.`}{" "}
@@ -858,7 +840,7 @@ export function CampusCalendar({
                         setQuery("");
                         setHidden(new Set());
                       }}
-                      className="font-bold text-[var(--cc-yellow)] underline-offset-2 hover:underline"
+                      className="font-medium text-[var(--cc-accent)] underline-offset-2 hover:underline"
                     >
                       Clear filters
                     </button>

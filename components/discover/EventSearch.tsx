@@ -1,5 +1,6 @@
 "use client";
 
+import { liveFilter } from "@/lib/events/visibility";
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -50,6 +51,7 @@ export function EventSearch({
         .from("events")
         .select("id,name,start_datetime")
         .eq("status", "approved")
+        .or(liveFilter())
         .ilike("name", pattern)
         .order("start_datetime", { ascending: false })
         .limit(5);

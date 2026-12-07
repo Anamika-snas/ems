@@ -43,24 +43,40 @@ type DBEvent = {
   } | null;
 };
 
+// Admin approvals queue filters. "pending_approval" is the default view.
+const FILTERS = [
+  { value: "pending_approval", label: "Pending" },
+  { value: "approved", label: "Approved" },
+  { value: "rejected", label: "Rejected" },
+  { value: "all", label: "All" },
+] as const;
+type Filter = (typeof FILTERS)[number]["value"];
+type Decision = "approved" | "rejected";
+
 export function ManageSelfHostedEvents() {
   const [events, setEvents] = useState<DBEvent[]>([]);
+  const [filter, setFilter] = useState<Filter>("pending_approval");
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [viewOpen, setViewOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<DBEvent | null>(null);
 
   useEffect(() => {
     let ignore = false;
     const loadEvents = async () => {
-      // Fetch ALL self-hosted events that are pending approval (global view)
-      const { data, error } = await supabase
+      // Every club-submitted event in the chosen state (global view).
+      let query = supabase
         .from("events")
         .select(
           "id, name, status, start_datetime, end_datetime, theme, event_type, additional_details, estimated_budget, estimated_participants, event_blueprint, club_id, clubs(name, avatar_url, email)"
         )
         .eq("hosted", "self")
-        .eq("status", "pending_approval")
         .order("created_at", { ascending: false });
+      if (filter !== "all") query = query.eq("status", filter);
+      const { data, error } = await query;
       if (ignore) return;
+      setLoading(false);
       if (error) {
         logger.error("Failed to load events:", error.message);
         setEvents([]);
@@ -79,34 +95,35 @@ export function ManageSelfHostedEvents() {
       ignore = true;
       window.removeEventListener("focus", onFocus);
     };
-  }, []);
+  }, [filter]);
 
-  const handleApprove = async (eventId: string) => {
-    const { error } = await supabase
-      .from("events")
-      .update({ status: "approved" })
-      .eq("id", eventId);
-    if (error) {
-      logger.error("Approve failed:", error.message);
-      return;
+  // Goes through /api/admin/events/[id], which checks the admin role on the
+  // server before writing.
+  const decide = async (eventId: string, status: Decision) => {
+    setBusyId(eventId);
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/admin/events/${eventId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setActionError(body?.error || "Could not update the event.");
+        return;
+      }
+      setEvents((prev) =>
+        filter === "all"
+          ? prev.map((e) => (e.id === eventId ? { ...e, status } : e))
+          : prev.filter((e) => e.id !== eventId)
+      );
+    } catch (e) {
+      logger.error("Event decision failed:", e);
+      setActionError("Something went wrong. Please try again.");
+    } finally {
+      setBusyId(null);
     }
-    setEvents((prev) =>
-      prev.map((e) => (e.id === eventId ? { ...e, status: "approved" } : e))
-    );
-  };
-
-  const handleReject = async (eventId: string) => {
-    const { error } = await supabase
-      .from("events")
-      .update({ status: "rejected" })
-      .eq("id", eventId);
-    if (error) {
-      logger.error("Reject failed:", error.message);
-      return;
-    }
-    setEvents((prev) =>
-      prev.map((e) => (e.id === eventId ? { ...e, status: "rejected" } : e))
-    );
   };
 
   const getStatusBadge = (status: string) => {
@@ -146,12 +163,28 @@ export function ManageSelfHostedEvents() {
   };
 
   return (
-    <div className="p-6 dark:from-purple-950 dark:via-neutral-900 dark:to-black bg-gradient-to-tl from-pink-300 via-white to-white min-h-screen">
-      <div className="mb-6">
-        <h1 className="text-lg font-medium mb-4">
-          Club - Admin Dashboard - Manage Self Hosted Events
-        </h1>
+    <div>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        {FILTERS.map((f) => (
+          <Button
+            key={f.value}
+            size="sm"
+            variant={filter === f.value ? "default" : "outline"}
+            aria-pressed={filter === f.value}
+            onClick={() => {
+              setLoading(true);
+              setFilter(f.value);
+            }}
+          >
+            {f.label}
+          </Button>
+        ))}
       </div>
+      {actionError && (
+        <p role="alert" className="mb-4 text-sm text-red-400">
+          {actionError}
+        </p>
+      )}
 
       <Card className="bg-neutral-800 border-neutral-700">
         <div className="overflow-x-auto">
@@ -173,6 +206,13 @@ export function ManageSelfHostedEvents() {
               </tr>
             </thead>
             <tbody>
+              {!loading && events.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="p-8 text-center text-sm text-neutral-400">
+                    No events here.
+                  </td>
+                </tr>
+              )}
               {events.map((event) => (
                 <tr
                   key={event.id}
@@ -240,37 +280,51 @@ export function ManageSelfHostedEvents() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="h-8 w-8 p-0 text-blue-400 hover:text-blue-300 hover:bg-neutral-700 disabled:opacity-50"
-                        disabled={event.status !== "pending_approval"}
+                        aria-label={`View ${event.name}`}
+                        className="h-8 w-8 p-0 text-blue-400 hover:text-blue-300 hover:bg-neutral-700"
                         onClick={() => {
-                          if (event.status === "pending_approval") {
-                            setSelectedEvent(event);
-                            setViewOpen(true);
-                          }
+                          setSelectedEvent(event);
+                          setViewOpen(true);
                         }}
                       >
                         <Eye className="h-4 w-4" />
                       </Button>
-                      {(event.status === "pending" ||
-                        event.status === "pending_approval") && (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleApprove(event.id)}
-                            className="h-8 w-8 p-0 text-green-400 hover:text-green-300 hover:bg-neutral-700"
-                          >
-                            <Check className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleReject(event.id)}
-                            className="h-8 w-8 p-0 text-red-400 hover:text-red-300 hover:bg-neutral-700"
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </>
+                      {/* Approve anything not approved; reject (or take back
+                          an approval) for anything not rejected. */}
+                      {event.status !== "approved" && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={busyId === event.id}
+                          aria-label={`Approve ${event.name}`}
+                          title="Approve"
+                          onClick={() => decide(event.id, "approved")}
+                          className="h-8 w-8 p-0 text-green-400 hover:text-green-300 hover:bg-neutral-700"
+                        >
+                          <Check className="h-4 w-4" />
+                        </Button>
+                      )}
+                      {event.status !== "rejected" && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={busyId === event.id}
+                          aria-label={`${event.status === "approved" ? "Revoke approval for" : "Reject"} ${event.name}`}
+                          title={event.status === "approved" ? "Revoke approval" : "Reject"}
+                          onClick={() => {
+                            if (
+                              event.status === "approved" &&
+                              !window.confirm(
+                                `Take back approval for "${event.name}"? It will disappear from the public site.`
+                              )
+                            )
+                              return;
+                            decide(event.id, "rejected");
+                          }}
+                          className="h-8 w-8 p-0 text-red-400 hover:text-red-300 hover:bg-neutral-700"
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
                       )}
                     </div>
                   </td>

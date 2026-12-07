@@ -53,6 +53,21 @@ function dbUser(overrides: Record<string, unknown> = {}) {
 describe("authorizeCredentials", () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it("rejects a correct password when the admin blocked the account", async () => {
+    maybeSingle.mockResolvedValue({
+      data: dbUser({ is_active: false }),
+      error: null,
+    });
+    const user = await authorizeCredentials({ email: EMAIL, password: PASSWORD });
+    expect(user).toBeNull();
+  });
+
+  it("still signs in rows from before the is_active column", async () => {
+    maybeSingle.mockResolvedValue({ data: dbUser(), error: null });
+    const user = await authorizeCredentials({ email: EMAIL, password: PASSWORD });
+    expect(user?.email).toBe(EMAIL);
+  });
+
   it("returns the user when the password matches", async () => {
     maybeSingle.mockResolvedValue({ data: dbUser(), error: null });
     const user = await authorizeCredentials({

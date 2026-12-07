@@ -1,3 +1,4 @@
+import { liveFilter } from "@/lib/events/visibility";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import {
@@ -121,17 +122,23 @@ async function loadOverview() {
       supabase
         .from("events")
         .select("id", { count: "exact", head: true })
-        .eq("status", "approved"),
-      supabase.from("clubs").select("id", { count: "exact", head: true }),
+        .eq("status", "approved")
+        .or(liveFilter()),
+      supabase
+        .from("clubs")
+        .select("id", { count: "exact", head: true })
+        .eq("is_active", true),
       supabase
         .from("events")
         .select("id", { count: "exact", head: true })
         .eq("status", "approved")
+        .or(liveFilter())
         .gte("start_datetime", nowIso),
       supabase
         .from("events")
         .select(EVENT_FIELDS)
         .eq("status", "approved")
+        .or(liveFilter())
         .gte("start_datetime", nowIso)
         .order("start_datetime", { ascending: true })
         .limit(8),
@@ -151,6 +158,7 @@ async function loadOverview() {
         .from("events")
         .select(EVENT_FIELDS)
         .eq("status", "approved")
+        .or(liveFilter())
         .order("start_datetime", { ascending: false })
         .limit(8);
       shown = recent.error ? [] : toDiscoverEvents(recent.data);
@@ -446,15 +454,14 @@ export default async function LandingPage() {
             </h2>
             <p className="mt-4 max-w-lg text-zinc-300">
               Submit events for approval, manage registrations and share reports
-              — all from your club workspace.
+              — all from your club workspace. Club accounts are set up by the
+              EMS admin.
             </p>
             <Link
-              href={
-                signedIn ? "/user/profile" : "/signup/club"
-              }
+              href="/login/club"
               className="dz-btn dz-btn--accent mt-8 h-12 px-6 text-[15px]"
             >
-              Become an organizer
+              Club sign in
               <ArrowRight className="size-4" aria-hidden />
             </Link>
             <span

@@ -12,6 +12,7 @@ import {
   ExternalLink,
   LayoutDashboard,
   ReceiptText,
+  Trophy,
   Users,
 } from "lucide-react";
 import logger from "@/lib/logger";
@@ -22,6 +23,7 @@ import { AppColumn } from "@/components/shell/AppShell";
 import { OverviewSection } from "@/components/organizer/OverviewSection";
 import { AnalyticsSection } from "@/components/organizer/AnalyticsSection";
 import { ParticipantsSection } from "@/components/organizer/ParticipantsSection";
+import { ResultsSection } from "@/components/organizer/ResultsSection";
 import {
   EventEditSection,
   type WorkspaceEvent,
@@ -34,6 +36,7 @@ const SECTIONS = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "analytics", label: "Analytics", icon: ChartColumn },
   { id: "participants", label: "Participants", icon: Users },
+  { id: "results", label: "Results", icon: Trophy },
   { id: "event-info", label: "Event info", icon: ReceiptText },
   { id: "after-event", label: "After event", icon: CalendarCheck },
 ] as const;
@@ -186,6 +189,13 @@ export default function EventWorkspace() {
         {active === "analytics" && <AnalyticsSection ledger={ledger} />}
         {active === "participants" && (
           <ParticipantsSection ledger={ledger} eventName={event.name} />
+        )}
+        {active === "results" && (
+          <ResultsSection
+            eventId={eventId}
+            eventName={event.name}
+            ledger={ledger}
+          />
         )}
         {active === "event-info" && (
           <EventEditSection key={event.id} event={event} onSaved={fetchEvent} />

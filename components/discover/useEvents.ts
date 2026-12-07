@@ -1,5 +1,6 @@
 "use client";
 
+import { liveFilter } from "@/lib/events/visibility";
 import { useCallback, useEffect, useState } from "react";
 import logger from "@/lib/logger";
 import { supabase } from "@/lib/supabase/browserClient";
@@ -30,7 +31,10 @@ export function useEvents({
     const load = async () => {
       setStatus("loading");
       let query = supabase.from("events").select(EVENT_FIELDS);
-      if (approvedOnly) query = query.eq("status", "approved");
+      // Public lists: approved and past their go-live time.
+      if (approvedOnly) {
+        query = query.eq("status", "approved").or(liveFilter());
+      }
       const { data, error } = await query.order("start_datetime", {
         ascending,
       });
@@ -77,6 +81,8 @@ export function useClubs() {
       const { data, error } = await supabase
         .from("clubs")
         .select("id,name,about,avatar_url")
+        // Clubs the admin removed stay in the table but are hidden.
+        .eq("is_active", true)
         .order("name", { ascending: true });
       if (cancelled) return;
       if (error) {

@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import {
   Award,
   BadgeCheck,
+  FileBarChart,
   Building2,
   CalendarCheck,
   CalendarDays,
@@ -13,6 +14,7 @@ import {
   Home,
   LayoutGrid,
   Ticket,
+  UserCog,
   UserRound,
   UsersRound,
 } from "lucide-react";
@@ -124,7 +126,37 @@ const MENUS: Record<UserRole | "guest", Item[]> = {
       label: "Approvals",
       icon: BadgeCheck,
       href: "/admin?tab=approvals",
-      isActive: (p, q) => p === "/admin" && q.get("tab") !== "iic",
+      isActive: (p, q) =>
+        p === "/admin" &&
+        !["iic", "events", "clubs", "users", "reports"].includes(q.get("tab") ?? ""),
+    },
+    {
+      id: "events-admin",
+      label: "Events",
+      icon: LayoutGrid,
+      href: "/admin?tab=events",
+      isActive: (p, q) => p === "/admin" && q.get("tab") === "events",
+    },
+    {
+      id: "clubs-admin",
+      label: "Clubs",
+      icon: Building2,
+      href: "/admin?tab=clubs",
+      isActive: (p, q) => p === "/admin" && q.get("tab") === "clubs",
+    },
+    {
+      id: "users",
+      label: "Accounts",
+      icon: UserCog,
+      href: "/admin?tab=users",
+      isActive: (p, q) => p === "/admin" && q.get("tab") === "users",
+    },
+    {
+      id: "reports",
+      label: "Reports",
+      icon: FileBarChart,
+      href: "/admin?tab=reports",
+      isActive: (p, q) => p === "/admin" && q.get("tab") === "reports",
     },
     {
       id: "iic",
@@ -133,9 +165,9 @@ const MENUS: Record<UserRole | "guest", Item[]> = {
       href: "/admin?tab=iic",
       isActive: (p, q) => p === "/admin" && q.get("tab") === "iic",
     },
+    // No public Events/Clubs links here: they read as duplicates of the
+    // admin tabs above. Each admin row has an "Open" link to its page.
     CALENDAR,
-    EVENTS,
-    CLUBS,
   ],
   faculty: [
     {

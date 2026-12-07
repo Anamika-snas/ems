@@ -27,7 +27,9 @@ export async function authorizeCredentials(
 
   const { data: user, error } = await supabaseAdmin
     .from("users")
-    .select("id, email, full_name, avatar_url, password_hash")
+    // "*" (server only) so this works before and after users.is_active
+    // exists; password_hash is never returned from this function.
+    .select("*")
     // Look up by email, not the derived id: legacy rows may have a
     // different id, and scripts/set-password.mjs also matches on email.
     .eq("email", email)
@@ -42,6 +44,9 @@ export async function authorizeCredentials(
   // missing, so unknown emails are not distinguishable by timing.
   const valid = await verifyPassword(password, user?.password_hash);
   if (!user || !valid) return null;
+  // Blocked by the admin. Checked after the password so a wrong password
+  // and a blocked account look the same to someone guessing.
+  if (user.is_active === false) return null;
 
   return {
     id: user.id,

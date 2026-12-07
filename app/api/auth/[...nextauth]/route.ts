@@ -12,6 +12,7 @@ import NextAuth, { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { createOrUpdateUser } from "@/app/actions/auth";
 import { authorizeCredentials } from "@/lib/auth/credentials";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 // Fail fast at startup: NEXTAUTH_SECRET must be set explicitly.
 // A missing secret means every JWT token could be forged with the
@@ -22,6 +23,22 @@ if (!process.env.NEXTAUTH_SECRET) {
       "randomly-generated string (e.g. `openssl rand -base64 32`). " +
       "The application will not start without it."
   );
+}
+
+const ACTIVE_CHECK_MS = 60_000;
+
+/** True only when the row says is_active = false. Lookup errors fail open. */
+async function isBlocked(userId: string): Promise<boolean> {
+  const { data, error } = await supabaseAdmin
+    .from("users")
+    .select("*")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) {
+    logger.warn("[NextAuth] active check failed; keeping the session");
+    return false;
+  }
+  return data?.is_active === false;
 }
 
 export const authOptions: NextAuthOptions = {
@@ -78,6 +95,18 @@ export const authOptions: NextAuthOptions = {
       // Attach the user's stable ID to the token on first sign-in only.
       if (user) {
         token.sub = user.id;
+        token.activeCheckedAt = Date.now();
+        return token;
+      }
+      // The admin can block an account. Re-check at most once a minute;
+      // throwing here makes NextAuth drop the session cookie, which signs
+      // the blocked user out.
+      const checkedAt = Number(token.activeCheckedAt ?? 0);
+      if (token.sub && Date.now() - checkedAt > ACTIVE_CHECK_MS) {
+        if (await isBlocked(token.sub)) {
+          throw new Error("Account is blocked");
+        }
+        token.activeCheckedAt = Date.now();
       }
       return token;
     },

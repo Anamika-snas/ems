@@ -1,5 +1,6 @@
 "use client";
 
+import { isScheduled, liveFilter } from "@/lib/events/visibility";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -28,6 +29,7 @@ import { Carousel } from "./Carousel";
 import { useRegistration } from "./useRegistration";
 import { SafeImg } from "./SafeImg";
 import { Poster } from "./Poster";
+import { EventWinners } from "./EventWinners";
 
 type EventDetail = {
   id: string;
@@ -85,7 +87,8 @@ export function EventPage({ eventId }: { eventId: string }) {
         .maybeSingle();
       if (cancelled) return;
       if (error) logger.error("[event page] load failed:", error.message);
-      setEvent((data as EventDetail) ?? null);
+      // Approved but not live yet: same as not found for the public.
+      setEvent(data && !isScheduled(data) ? (data as EventDetail) : null);
       setLoading(false);
       if (data?.club_id) {
         const { data: more } = await supabase
@@ -93,6 +96,7 @@ export function EventPage({ eventId }: { eventId: string }) {
           .select(EVENT_FIELDS)
           .eq("club_id", data.club_id)
           .eq("status", "approved")
+          .or(liveFilter())
           .neq("id", eventId)
           .lt("start_datetime", new Date().toISOString())
           .order("start_datetime", { ascending: false })
@@ -237,6 +241,8 @@ export function EventPage({ eventId }: { eventId: string }) {
         </div>
 
         <Passes event={event} />
+
+        <EventWinners eventId={event.id} />
 
         {event.clubs && (
           <section className="mt-20" aria-labelledby="org-h">

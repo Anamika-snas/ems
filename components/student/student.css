@@ -38,6 +38,21 @@
     .og-rail--labels .og-rail-btn {
       width: 62px;
       height: 50px;
+      flex-shrink: 0;
+    }
+    /* Long menus (admin) scroll sideways instead of widening the page. */
+    .og-rail--labels {
+      max-width: 100vw;
+    }
+    .og-rail--labels .og-rail-nav {
+      min-width: 0;
+      flex: 1 1 auto;
+      justify-content: safe center;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .og-rail--labels .og-rail-nav::-webkit-scrollbar {
+      display: none;
     }
     .og-rail--labels ~ .og-main {
       padding-left: 16px;

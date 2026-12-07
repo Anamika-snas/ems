@@ -5,6 +5,9 @@
  * computes a deterministic UUIDv5 from the provided email, hashes the password with
  * bcrypt, and inserts the user record using the Supabase admin client. An existing
  * row without a password_hash (created before password auth) is claimed instead.
+ *
+ * New student accounts need a college email (@mlrit.ac.in). Club, faculty and
+ * admin accounts are made by the admin, not here.
  */
 
 import logger from "@/lib/logger";
@@ -13,6 +16,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { registerSchema } from "@/lib/api/schemas";
 import { googleSubToUuid } from "@/lib/utils/id";
 import { hashPassword } from "@/lib/auth/password";
+import { COLLEGE_EMAIL_DOMAIN, isCollegeEmail } from "@/lib/college/roll";
 import {
   badRequest,
   created,
@@ -84,6 +88,11 @@ export async function POST(req: NextRequest) {
     }
 
     // ── 4. Insert new user row with hashed password ──────────────────────────
+    if (!isCollegeEmail(email)) {
+      return badRequest(
+        `Sign up with your college email (@${COLLEGE_EMAIL_DOMAIN}).`
+      );
+    }
     const id = googleSubToUuid(email);
     const { error: insertError } = await supabaseAdmin.from("users").insert({
       id,

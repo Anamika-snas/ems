@@ -15,8 +15,22 @@ vi.mock("next-auth/next", () => ({
   getServerSession: (...args: unknown[]) => getServerSession(...args),
 }));
 vi.mock("@/app/api/auth/[...nextauth]/route", () => ({ authOptions: {} }));
+// The event row the go-live check reads (live by default).
+const eventRow = vi.hoisted(() => ({
+  current: { status: "approved", publish_at: null as string | null },
+}));
 vi.mock("@/lib/supabase/admin", () => ({
-  supabaseAdmin: { rpc: (...args: unknown[]) => rpc(...args) },
+  supabaseAdmin: {
+    rpc: (...args: unknown[]) => rpc(...args),
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: () =>
+            Promise.resolve({ data: eventRow.current, error: null }),
+        }),
+      }),
+    }),
+  },
 }));
 vi.mock("@/lib/logger", () => ({
   default: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -159,5 +173,25 @@ describe("DELETE /api/events/[id]/registration", () => {
   it("returns 409 after the event ended", async () => {
     rpc.mockResolvedValue({ data: null, error: { message: "EVENT_ENDED" } });
     expect((await del()).status).toBe(409);
+  });
+});
+
+describe("POST before go-live", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getServerSession.mockResolvedValue({
+      user: { id: "u1", name: "Asha", email: "asha@mlrit.ac.in" },
+    });
+  });
+
+  it("refuses registration until the event is live", async () => {
+    eventRow.current = { status: "approved", publish_at: "2999-01-01T00:00:00.000Z" };
+    try {
+      const res = await post({});
+      expect(res.status).toBe(409);
+      expect(rpc).not.toHaveBeenCalled();
+    } finally {
+      eventRow.current = { status: "approved", publish_at: null };
+    }
   });
 });

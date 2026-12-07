@@ -111,6 +111,7 @@ export function useIICEventCalendar() {
         const { data, error } = await supabase
           .from("clubs")
           .select("id, name, avatar_url")
+          .eq("is_active", true)
           .order("name", { ascending: true });
         if (ignore) return;
         if (error) throw error;

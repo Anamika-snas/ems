@@ -34,7 +34,8 @@ const ROLES = [
     blurb: "Run your club's events, registrations, tickets and reports.",
     icon: Users,
     role: "club",
-    signup: "/signup/club",
+    // Club accounts are created by the admin.
+    signup: null,
     login: "/login/club",
   },
 ] as const;

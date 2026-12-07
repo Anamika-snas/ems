@@ -12,6 +12,7 @@
  */
 
 import { z } from "zod";
+import { normalizeRoll, parseRoll } from "@/lib/college/roll";
 
 // ---------------------------------------------------------------------------
 // Shared primitives
@@ -184,23 +185,117 @@ export const patchMeSchema = z.strictObject(
 export type PatchMeInput = z.infer<typeof patchMeSchema>;
 
 // ---------------------------------------------------------------------------
-// PATCH /api/partner/convert  (optional body: the club's display name)
+// Admin (super admin) routes under /api/admin/*
 // ---------------------------------------------------------------------------
 
+const adminEventFields = {
+  name: z.string().trim().min(2, "Event name is too short").max(200),
+  description: z.string().trim().max(5000).nullable(),
+  theme: z.string().trim().max(120).nullable(),
+  venue: z.string().trim().max(200).nullable(),
+  start_datetime: isoDatetime("Start"),
+  end_datetime: isoDatetime("End"),
+  /** null = hosted by the institution, no club. */
+  club_id: uuid.nullable(),
+  event_type: z.enum(["free", "paid"]),
+  estimated_participants: z.number().int().min(0).max(100000).nullable(),
+  /** Go-live time on the public site; null = as soon as approved. */
+  publish_at: isoDatetime("Go-live time").nullable(),
+};
+
+const endAfterStart = (v: { start_datetime?: string; end_datetime?: string }) =>
+  !v.start_datetime ||
+  !v.end_datetime ||
+  new Date(v.end_datetime) >= new Date(v.start_datetime);
+
 /**
- * Who converts is decided by the session alone. The body may only carry
- * the club name chosen at organizer sign-up; anything else is rejected.
+ * POST /api/admin/events — the admin adds an event. It goes live at once
+ * (status "approved") unless the admin saves it as pending.
  */
-export const partnerConvertSchema = z.strictObject({
-  club_name: z
+export const adminCreateEventSchema = z
+  .strictObject({
+    ...adminEventFields,
+    description: adminEventFields.description.optional(),
+    theme: adminEventFields.theme.optional(),
+    venue: adminEventFields.venue.optional(),
+    club_id: adminEventFields.club_id.optional(),
+    event_type: adminEventFields.event_type.default("free"),
+    estimated_participants: adminEventFields.estimated_participants.optional(),
+    publish_at: adminEventFields.publish_at.optional(),
+    status: z.enum(["approved", "pending_approval"]).default("approved"),
+  })
+  .refine(endAfterStart, {
+    message: "End must be after start",
+    path: ["end_datetime"],
+  });
+
+export type AdminCreateEventInput = z.infer<typeof adminCreateEventSchema>;
+
+/**
+ * PATCH /api/admin/events/[id] — change status (approve, hide, reopen)
+ * and/or edit any detail of any event.
+ */
+export const adminUpdateEventSchema = z
+  .strictObject({
+    status: z.enum(["approved", "rejected", "pending_approval"]).optional(),
+    name: adminEventFields.name.optional(),
+    description: adminEventFields.description.optional(),
+    theme: adminEventFields.theme.optional(),
+    venue: adminEventFields.venue.optional(),
+    start_datetime: adminEventFields.start_datetime.optional(),
+    end_datetime: adminEventFields.end_datetime.optional(),
+    club_id: adminEventFields.club_id.optional(),
+    event_type: adminEventFields.event_type.optional(),
+    estimated_participants: adminEventFields.estimated_participants.optional(),
+    publish_at: adminEventFields.publish_at.optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, { message: "Nothing to change" })
+  .refine(endAfterStart, {
+    message: "End must be after start",
+    path: ["end_datetime"],
+  });
+
+export type AdminUpdateEventInput = z.infer<typeof adminUpdateEventSchema>;
+
+/**
+ * POST /api/admin/clubs — the admin creates a club and its login.
+ * If the email already has an account, that account becomes the club's
+ * owner; the password is then optional and only replaces the old one when
+ * given.
+ */
+export const adminCreateClubSchema = z.strictObject({
+  name: z.string().trim().min(2, "Club name is too short").max(80),
+  email: z
     .string()
     .trim()
-    .min(2, "Club name is too short")
-    .max(80)
+    .toLowerCase()
+    .email("Invalid email address"),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(128, "Password is too long")
     .optional(),
+  about: z.string().trim().max(500).optional(),
 });
 
-export type PartnerConvertInput = z.infer<typeof partnerConvertSchema>;
+export type AdminCreateClubInput = z.infer<typeof adminCreateClubSchema>;
+
+/** PATCH /api/admin/clubs/[id] — soft remove (false) or restore (true). */
+export const adminClubActiveSchema = z.strictObject({
+  is_active: z.boolean(),
+});
+
+/** PATCH /api/admin/users/[id] — block/unblock and/or change role. */
+export const adminUpdateUserSchema = z
+  .strictObject({
+    is_active: z.boolean().optional(),
+    role: z.enum(["user", "club", "admin", "faculty"]).optional(),
+  })
+  .refine((v) => v.is_active !== undefined || v.role !== undefined, {
+    message: "Nothing to change",
+  });
+
+export type AdminUpdateUserInput = z.infer<typeof adminUpdateUserSchema>;
 
 // ---------------------------------------------------------------------------
 // PATCH /api/me/password  (JSON body)
@@ -234,3 +329,93 @@ export type EventRegistrationInput = z.infer<typeof eventRegistrationSchema>;
 
 /** Event ID from the route path. */
 export const eventIdSchema = uuid;
+
+// ---------------------------------------------------------------------------
+// Event results (winners) and attendance — club owner or admin
+// ---------------------------------------------------------------------------
+
+/** College roll number (24R21A0501); blank → null. */
+const rollNo = z
+  .string()
+  .trim()
+  .transform((s) => normalizeRoll(s))
+  .refine((s) => s === "" || parseRoll(s) !== null, {
+    message: "Roll number must look like 24R21A0501",
+  })
+  .transform((s) => (s === "" ? null : s))
+  .nullable()
+  .optional();
+
+/** Branch / year / section a club enters (branch and year can also come
+ *  from the roll number on the server). */
+const studentFields = {
+  branch: z
+    .string()
+    .trim()
+    .max(40)
+    .transform((s) => (s === "" ? null : s))
+    .nullable()
+    .optional(),
+  year_of_study: z.number().int().min(1).max(4).nullable().optional(),
+  section: z
+    .string()
+    .trim()
+    .max(10)
+    .transform((s) => (s === "" ? null : s.toUpperCase()))
+    .nullable()
+    .optional(),
+};
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((s) => (s === "" ? null : s))
+    .nullable()
+    .optional();
+
+export const winnerSchema = z.strictObject({
+  position: z.number().int().min(1).max(50),
+  prize: optionalText(80),
+  name: z.string().trim().min(1, "Name is required").max(120),
+  roll_no: rollNo,
+  team_name: optionalText(120),
+  ...studentFields,
+});
+
+/** PUT /api/events/[id]/winners — replaces the whole winners list. */
+export const putWinnersSchema = z.strictObject({
+  winners: z.array(winnerSchema).max(100, "At most 100 winners"),
+});
+
+export type WinnerInput = z.infer<typeof winnerSchema>;
+
+export const attendeeSchema = z.strictObject({
+  name: z.string().trim().min(1, "Name is required").max(120),
+  roll_no: rollNo,
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Invalid email")
+    .nullable()
+    .optional(),
+  participant_id: uuid.nullable().optional(),
+  ...studentFields,
+});
+
+/** POST /api/events/[id]/attendance — add one or many attendees. */
+export const postAttendanceSchema = z.strictObject({
+  attendees: z
+    .array(attendeeSchema)
+    .min(1, "Add at least one person")
+    .max(2000, "At most 2000 at a time"),
+});
+
+export type AttendeeInput = z.infer<typeof attendeeSchema>;
+
+/** PUT /api/events/[id]/attendance — replace the whole list (may be empty). */
+export const putAttendanceSchema = z.strictObject({
+  attendees: z.array(attendeeSchema).max(5000, "At most 5000 people"),
+});

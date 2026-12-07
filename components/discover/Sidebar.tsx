@@ -14,7 +14,6 @@ import {
   CalendarPlus,
   CalendarDays,
   GraduationCap,
-  Handshake,
   Home,
   LayoutList,
   LayoutDashboard,
@@ -24,6 +23,7 @@ import {
   PanelLeftOpen,
   Search,
   Ticket,
+  UserCog,
   UsersRound,
 } from "lucide-react";
 import {
@@ -144,12 +144,32 @@ const CLUB_MAIN: Item[] = [
 ];
 
 // Admin console: sections of /admin picked by ?tab= (approvals is default).
+const isApprovalsTab = (tab: string | null) =>
+  !tab || !["iic", "events", "clubs", "users"].includes(tab);
 const ADMIN_MAIN: Item[] = [
   {
     label: "Approvals",
     href: "/admin?tab=approvals",
     icon: BadgeCheck,
-    isActive: (p, q) => p === "/admin" && q.get("tab") !== "iic",
+    isActive: (p, q) => p === "/admin" && isApprovalsTab(q.get("tab")),
+  },
+  {
+    label: "All events",
+    href: "/admin?tab=events",
+    icon: LayoutList,
+    isActive: (p, q) => p === "/admin" && q.get("tab") === "events",
+  },
+  {
+    label: "Manage clubs",
+    href: "/admin?tab=clubs",
+    icon: Building2,
+    isActive: (p, q) => p === "/admin" && q.get("tab") === "clubs",
+  },
+  {
+    label: "Accounts",
+    href: "/admin?tab=users",
+    icon: UserCog,
+    isActive: (p, q) => p === "/admin" && q.get("tab") === "users",
   },
   {
     label: "IIC calendar",
@@ -219,14 +239,6 @@ const ACCOUNT_HREF: Record<UserRole, string> = {
   faculty: "/faculty",
   club: "/club/profile",
   admin: "/admin",
-};
-
-const ORGANIZER: Item = {
-  label: "Become an Organizer",
-  href: "/user/profile",
-  icon: Handshake,
-  // The convert action lives on the profile page.
-  isActive: () => false,
 };
 
 const NOTIFICATIONS: Item = {
@@ -367,7 +379,7 @@ export function Sidebar({
   const profileActive =
     role === "student"
       ? pathname === "/user/profile" &&
-        !["certificates", "partner"].includes(params.get("tab") ?? "")
+        !["certificates"].includes(params.get("tab") ?? "")
       : role === "club"
         ? pathname.startsWith("/club/profile")
         : false;
@@ -442,13 +454,6 @@ export function Sidebar({
         {/* Profile / account */}
         {signedIn ? (
           <>
-            {isStudent && (
-              <NavRow
-                item={ORGANIZER}
-                active={ORGANIZER.isActive(pathname, params)}
-                onNavigate={onNavigate}
-              />
-            )}
             <Link
               href={accountHref}
               onClick={onNavigate}

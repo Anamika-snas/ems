@@ -40,12 +40,14 @@ export default function ClubPage() {
       let { data: found } = await supabase
         .from("clubs")
         .select(select)
+        .eq("is_active", true)
         .ilike("name", name)
         .limit(1);
       if (!found?.length) {
         ({ data: found } = await supabase
           .from("clubs")
           .select(select)
+          .eq("is_active", true)
           .ilike("name", `${name}%`)
           .limit(1));
       }

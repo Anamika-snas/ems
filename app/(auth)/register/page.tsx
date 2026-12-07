@@ -20,9 +20,9 @@ import {
   Loader2,
 } from "lucide-react";
 import { HeroBackdrop } from "@/components/landing/HeroBackdrop";
+import { isCollegeEmail } from "@/lib/college/roll";
 import { HeroStar, StarMark } from "@/components/landing/HeroStar";
 
-const ALLOWED_DOMAINS = ["gmail.com", "mlrit.ac.in"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
 
@@ -30,10 +30,7 @@ type Mode = "signin" | "signup";
 type Field = "fullName" | "email" | "password";
 type Status = "idle" | "submitting" | "success";
 
-const isValidEmailDomain = (value: string) => {
-  const domain = value.trim().toLowerCase().split("@")[1] ?? "";
-  return ALLOWED_DOMAINS.includes(domain);
-};
+const isValidEmailDomain = (value: string) => isCollegeEmail(value);
 
 /**
  * Where to go after signing in. Only same-site paths are honoured, so a
@@ -57,7 +54,7 @@ function validate(
   else if (!EMAIL_RE.test(email))
     errors.email = "Enter a valid email, like you@mlrit.ac.in.";
   else if (mode === "signup" && !isValidEmailDomain(email))
-    errors.email = "Use an @mlrit.ac.in or @gmail.com address.";
+    errors.email = "Use your college email (@mlrit.ac.in).";
   if (!values.password) errors.password = "Enter your password.";
   else if (mode === "signup" && values.password.length < MIN_PASSWORD)
     errors.password = `Use at least ${MIN_PASSWORD} characters.`;
@@ -356,7 +353,7 @@ function SignInView() {
 
             {mode === "signup" && (
               <p className="az-note az-note--info">
-                Only @mlrit.ac.in or @gmail.com addresses. Passwords need{" "}
+                Students sign up with their college email (@mlrit.ac.in). Passwords need{" "}
                 {MIN_PASSWORD}+ characters.
               </p>
             )}

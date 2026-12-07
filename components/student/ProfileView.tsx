@@ -240,7 +240,6 @@ export function ProfileView() {
 
         <PasswordForm />
 
-        <BecomeOrganizer />
       </div>
     </div>
   );
@@ -342,53 +341,5 @@ function PasswordForm() {
         </button>
       </div>
     </form>
-  );
-}
-
-/** Turns this account into a club (organizer) account. One-way. */
-function BecomeOrganizer() {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const convert = async () => {
-    if (
-      !window.confirm(
-        "Convert your account to an organizer (club) account? You'll manage events instead of registering as a student. This can't be undone."
-      )
-    )
-      return;
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/partner/convert", { method: "PATCH" });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        setError(body?.error || "Couldn't convert your account.");
-        return;
-      }
-      window.location.replace("/club");
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div
-      className="og-rise flex flex-wrap items-center gap-3"
-      style={{ ["--i" as string]: 3 }}
-    >
-      <p className="og-sub">Run a club?</p>
-      <button
-        type="button"
-        onClick={convert}
-        disabled={busy}
-        className="og-link !text-[var(--og-text)]"
-      >
-        {busy ? "Converting…" : "Convert to an organizer account"}
-      </button>
-      {error && (
-        <p role="alert" className="w-full text-xs text-[var(--og-bad-text)]">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }

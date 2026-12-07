@@ -29,7 +29,13 @@ function CalendarView() {
   // IIC management tools below (semester calendar, add/delete, reports).
   const isStaff = role === "admin" || role === "faculty";
   const createHref =
-    role === "club" ? "/club/event/create" : isStaff ? "#manage" : null;
+    role === "club"
+      ? "/club/event/create"
+      : role === "admin"
+        ? "/admin?tab=events"
+        : isStaff
+          ? "#manage"
+          : null;
 
   return (
     <div className="flex flex-col gap-8">

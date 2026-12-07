@@ -10,9 +10,9 @@ import logger from "@/lib/logger";
 import { supabase } from "@/lib/supabase/browserClient";
 import { ROLE_HOME, toUserRole } from "@/components/discover/useUserRole";
 import { ThemeButton } from "@/components/shell/ThemeButton";
+import { isCollegeEmail } from "@/lib/college/roll";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ALLOWED_DOMAINS = ["gmail.com", "mlrit.ac.in"];
 const MIN_PASSWORD = 8;
 
 export type Portal = "student" | "club" | "admin";
@@ -22,7 +22,7 @@ const PORTAL_TITLE: Record<Portal, string> = {
   admin: "College admin",
 };
 
-type Field = "name" | "email" | "org" | "password";
+type Field = "name" | "email" | "password";
 type Errors = Partial<Record<Field, string>>;
 
 export function Brand() {
@@ -243,17 +243,20 @@ export function PortalLogin({ portal }: { portal: Portal }) {
               reset it for you.
             </p>
           )}
-          {portal !== "admin" && (
+          {portal === "student" && (
             <p className="og-sub">
-              {portal === "club" ? "New club?" : "New here?"}{" "}
+              New here?{" "}
               <Link
-                href={`/signup/${portal}${callback ? `?callbackUrl=${encodeURIComponent(callback)}` : ""}`}
+                href={`/signup/student${callback ? `?callbackUrl=${encodeURIComponent(callback)}` : ""}`}
                 className="og-link !text-[var(--og-text)]"
               >
-                {portal === "club"
-                  ? "Create an organizer account"
-                  : "Create an account"}
+                Create an account
               </Link>
+            </p>
+          )}
+          {portal === "club" && (
+            <p className="og-sub text-center">
+              New club? Club accounts are set up by the EMS admin.
             </p>
           )}
           <Link href="/welcome" className="og-link">
@@ -267,14 +270,14 @@ export function PortalLogin({ portal }: { portal: Portal }) {
 
 /* ─────────────────────────────── Signup ────────────────────────────── */
 
-export type SignupKind = "student" | "club";
-
-export function PortalSignup({ kind }: { kind: SignupKind }) {
-  const isClub = kind === "club";
+/**
+ * Student signup. Club accounts are created by the EMS admin from the admin
+ * console, so there is no club signup form.
+ */
+export function PortalSignup() {
   const callback = useCallbackPath();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [org, setOrg] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -290,10 +293,8 @@ export function PortalSignup({ kind }: { kind: SignupKind }) {
     const errs: Errors = {};
     if (!name.trim()) errs.name = "Enter your name.";
     if (!EMAIL_RE.test(clean)) errs.email = "Enter a valid email.";
-    else if (!ALLOWED_DOMAINS.includes(clean.split("@")[1] ?? ""))
-      errs.email = "Use an @mlrit.ac.in or @gmail.com address.";
-    if (isClub && org.trim().length < 2)
-      errs.org = "Enter your club or organization.";
+    else if (!isCollegeEmail(clean))
+      errs.email = "Use your college email (@mlrit.ac.in).";
     if (password.length < MIN_PASSWORD)
       errs.password = `Use at least ${MIN_PASSWORD} characters.`;
     setErrors(errs);
@@ -320,12 +321,10 @@ export function PortalSignup({ kind }: { kind: SignupKind }) {
           ) : regJson.error?.includes("already exists") ? (
             <>
               That email already has an account.{" "}
-              <Link href={`/login/${kind}`} className="underline">
+              <Link href="/login/student" className="underline">
                 Log in
-              </Link>
-              {isClub
-                ? " and choose “Convert to an organizer account” on your profile."
-                : " instead."}
+              </Link>{" "}
+              instead.
             </>
           ) : (
             regJson.error || "Registration failed. Please try again."
@@ -345,28 +344,10 @@ export function PortalSignup({ kind }: { kind: SignupKind }) {
         return;
       }
 
-      if (!isClub) {
-        setStep("All set. Taking you in…");
-        window.location.replace(callback ?? "/discover");
-        return;
-      }
-
-      setStep("Setting up your club…");
-      const conv = await fetch("/api/partner/convert", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ club_name: org.trim() }),
-      });
-      if (!conv.ok) {
-        setError(
-          "Your account is ready, but the club setup didn't finish. Open your profile and choose “Convert to an organizer account” to retry."
-        );
-        return;
-      }
-      setStep("All set. Opening your workspace…");
-      window.location.replace("/club");
+      setStep("All set. Taking you in…");
+      window.location.replace(callback ?? "/discover");
     } catch (err) {
-      logger.error(`[${kind}-signup] failed:`, err);
+      logger.error("[student-signup] failed:", err);
       setError("Something went wrong. Please try again.");
     } finally {
       setBusy(false);
@@ -383,7 +364,7 @@ export function PortalSignup({ kind }: { kind: SignupKind }) {
         className="og-form og-rise"
       >
         <h1 className="og-auth-title !text-[28px]">
-          {isClub ? "Club admin" : "Student"} <em>Signup</em>
+          Student <em>Signup</em>
         </h1>
         <div className="mt-9 space-y-4">
           {error && (
@@ -406,14 +387,6 @@ export function PortalSignup({ kind }: { kind: SignupKind }) {
             onChange: (e) => setEmail(e.target.value),
             disabled: busy,
           })}
-          {isClub &&
-            field("org", "Club / college organization", {
-              autoComplete: "organization",
-              value: org,
-              onChange: (e) => setOrg(e.target.value),
-              disabled: busy,
-              maxLength: 80,
-            })}
           {field(
             "password",
             `Password (${MIN_PASSWORD}+ characters)`,
@@ -438,9 +411,9 @@ export function PortalSignup({ kind }: { kind: SignupKind }) {
             </p>
           )}
           <p className="og-sub">
-            {isClub ? "Already organizing?" : "Have an account?"}{" "}
+            Have an account?{" "}
             <Link
-              href={`/login/${kind}${callback ? `?callbackUrl=${encodeURIComponent(callback)}` : ""}`}
+              href={`/login/student${callback ? `?callbackUrl=${encodeURIComponent(callback)}` : ""}`}
               className="og-link !text-[var(--og-text)]"
             >
               Log in

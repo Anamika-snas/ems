@@ -31,10 +31,29 @@ function toCsv(rows: Registration[]) {
     const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
     return `"${safe.replace(/"/g, '""')}"`;
   };
-  const head = ["Name", "Email", "Registered at", "Ticket", "Amount", "Status"];
+  const head = [
+    "Name",
+    "Roll No",
+    "Department",
+    "Branch",
+    "Year",
+    "Section",
+    "Phone",
+    "Email",
+    "Registered at",
+    "Ticket",
+    "Amount (INR)",
+    "Status",
+  ];
   const body = rows.map((r) =>
     [
       r.name,
+      r.roll_no ?? "",
+      r.department ?? "",
+      r.branch ?? "",
+      r.year_of_study ?? "",
+      r.section ?? "",
+      r.phone ?? "",
       r.email,
       new Date(r.registration_date).toISOString(),
       r.ticketName ?? "",
@@ -70,7 +89,8 @@ export function ParticipantsSection({
       return (
         !q ||
         r.name.toLowerCase().includes(q) ||
-        r.email.toLowerCase().includes(q)
+        r.email.toLowerCase().includes(q) ||
+        (r.roll_no ?? "").toLowerCase().includes(q)
       );
     });
   }, [registrations, list, filter, query]);
@@ -168,7 +188,7 @@ export function ParticipantsSection({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search name or email"
+            placeholder="Search name, email or roll no"
           />
           <Search className="size-3.5" aria-hidden />
         </label>
@@ -277,7 +297,21 @@ export function ParticipantsSection({
                     aria-label={`Select ${r.name}`}
                   />
                 </td>
-                <td className="max-w-[160px] truncate font-medium">{r.name}</td>
+                <td className="max-w-[180px] font-medium">
+                  <span className="block truncate">{r.name}</span>
+                  {(r.roll_no || r.branch) && (
+                    <span className="block truncate text-xs font-normal text-[var(--og-paper-muted)]">
+                      {[
+                        r.roll_no,
+                        r.department ?? r.branch,
+                        r.year_of_study && `Y${r.year_of_study}`,
+                        r.section && `Sec ${r.section}`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  )}
+                </td>
                 <td className="max-w-[220px] truncate text-[var(--og-paper-muted)]">
                   {r.email}
                 </td>

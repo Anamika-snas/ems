@@ -53,6 +53,27 @@ vi.mock("@/lib/auth/actor", () => ({
       : null;
   },
 }));
+const profileRoll = vi.hoisted(() => ({
+  current: "23R21A0501" as string | null,
+}));
+vi.mock("@/lib/college/student-profile", async (orig) => {
+  const real = await orig<typeof import("@/lib/college/student-profile")>();
+  return {
+    ...real,
+    loadStudentProfile: async (email: string) => ({
+      email,
+      name: "Test Student",
+      roll_no: profileRoll.current,
+      branch: "CSE",
+      year_of_study: 3,
+      department_id: "d-cse",
+      department: "CSE",
+      section: "A",
+      phone: "9876543210",
+    }),
+    saveParticipantDetails: async () => {},
+  };
+});
 vi.mock("@/lib/logger", () => ({
   default: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
@@ -124,7 +145,7 @@ describe("POST /api/events/[id]/registration", () => {
     expect(res.status).toBe(201);
     expect(rpc).toHaveBeenCalledWith("register_for_event", {
       p_event_id: EVENT,
-      p_name: "Asha",
+      p_name: "Test Student",
       p_email: "asha@mlrit.ac.in",
       p_ticket_id: TICKET,
     });
@@ -231,6 +252,27 @@ describe("POST before go-live", () => {
     expect((await res.json()).error).toMatch(/full/);
     expect(rpc).not.toHaveBeenCalled();
   });
+  it("needs a college roll number", async () => {
+    eventRow.current = { ...LIVE };
+    profileRoll.current = null;
+    const res = await post({});
+    profileRoll.current = "23R21A0501";
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/roll number/);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("refuses students outside the eligible departments", async () => {
+    eventRow.current = { ...LIVE, target_department_ids: ["d-ece"] };
+    getServerSession.mockResolvedValue({
+      user: { id: "u1", name: "Ravi", email: "23r21a0501@mlrit.ac.in" },
+    });
+    const res = await post({});
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/departments/);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("refuses clubs and other non-student accounts", async () => {
     eventRow.current = { ...LIVE };
     actorRole.current = "club";

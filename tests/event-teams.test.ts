@@ -20,6 +20,27 @@ const tables: Record<string, Row[]> = {};
 vi.mock("@/lib/auth/actor", () => ({
   getActor: async () => actor.current,
 }));
+const profileRoll = vi.hoisted(() => ({
+  current: "23R21A0501" as string | null,
+}));
+vi.mock("@/lib/college/student-profile", async (orig) => {
+  const real = await orig<typeof import("@/lib/college/student-profile")>();
+  return {
+    ...real,
+    loadStudentProfile: async (email: string) => ({
+      email,
+      name: "Test Student",
+      roll_no: profileRoll.current,
+      branch: "CSE",
+      year_of_study: 3,
+      department_id: "d-cse",
+      department: "CSE",
+      section: "A",
+      phone: "9876543210",
+    }),
+    saveParticipantDetails: async () => {},
+  };
+});
 vi.mock("@/lib/logger", () => ({
   default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }));
@@ -141,7 +162,7 @@ describe("POST create / join", () => {
       p_event_id: EVENT_ID,
       p_team_name: "Gamma",
       p_email: student.email,
-      p_name: "Ravi",
+      p_name: "Test Student",
       p_ticket_id: null,
     });
   });

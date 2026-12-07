@@ -15,6 +15,14 @@ export type Registration = {
   /** Ticket price at read time (0 for free / no ticket). */
   amount: number;
   ticketName: string | null;
+  // College details given at registration (portal audit migration).
+  roll_no?: string | null;
+  department?: string | null;
+  branch?: string | null;
+  year_of_study?: number | null;
+  section?: string | null;
+  phone?: string | null;
+  team_id?: string | null;
 };
 
 export type LedgerTicket = {
@@ -46,7 +54,8 @@ export function useEventLedger(eventId: string | undefined) {
       db
         .from("event_participants")
         .select(
-          "id, name, email, pass_type, registration_status, registration_date, ticket_id"
+          // "*" so the newer detail columns come along when they exist.
+          "*"
         )
         .eq("event_id", eventId)
         .order("registration_date", { ascending: false }),

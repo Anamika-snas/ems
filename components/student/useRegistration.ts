@@ -78,20 +78,39 @@ export function useRegistration(
     };
   }, [eventId, apply, sessionStatus]);
 
-  const register = async () => {
+  const register = async (details?: {
+    name: string;
+    section: string;
+    phone: string;
+  }): Promise<boolean> => {
     setBusy(true);
     setActionError(null);
     try {
       const res = await fetch(`/api/events/${eventId}/registration`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(selected ? { ticket_id: selected } : {}),
+        body: JSON.stringify({
+          ...(selected ? { ticket_id: selected } : {}),
+          ...(details
+            ? {
+                details: {
+                  name: details.name.trim(),
+                  ...(details.section.trim()
+                    ? { section: details.section.trim() }
+                    : {}),
+                  phone: details.phone.trim(),
+                },
+              }
+            : {}),
+        }),
       });
       if (!res.ok)
         throw new Error((await readError(res)) ?? "Could not register");
       await load();
+      return true;
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "Could not register");
+      return false;
     } finally {
       setBusy(false);
     }

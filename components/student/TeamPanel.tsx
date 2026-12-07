@@ -3,6 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Crown, LogOut, UserMinus, Users } from "lucide-react";
 import type { TeamsInfo, Team } from "@/app/api/events/[id]/teams/route";
+import type { StudentProfile } from "@/lib/college/student-profile";
+import {
+  StudentDetailsForm,
+  detailsFrom,
+  detailsProblem,
+} from "./StudentDetailsForm";
 
 async function send(eventId: string, body: Record<string, unknown>) {
   const res = await fetch(`/api/events/${eventId}/teams`, {
@@ -31,6 +37,7 @@ export function TeamPanel({
   blockedReason,
   onChanged,
   myEmail,
+  profile,
 }: {
   eventId: string;
   /** Chosen pass, when the event sells passes. */
@@ -40,6 +47,8 @@ export function TeamPanel({
   blockedReason: string | null;
   onChanged: () => void;
   myEmail: string | null;
+  /** The student's college details, to confirm with create / join. */
+  profile: StudentProfile | null;
 }) {
   const [info, setInfo] = useState<TeamsInfo | null>(null);
   const [mode, setMode] = useState<"create" | "join">("create");
@@ -48,6 +57,7 @@ export function TeamPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [details, setDetails] = useState(() => detailsFrom(profile));
 
   const load = useCallback(async () => {
     try {
@@ -161,10 +171,32 @@ export function TeamPanel({
             className="mt-4 flex flex-wrap items-end gap-3"
             onSubmit={(e) => {
               e.preventDefault();
+              const problem = detailsProblem(details);
+              if (problem) {
+                setError(problem);
+                return;
+              }
+              const d = {
+                name: details.name.trim(),
+                phone: details.phone.trim(),
+                ...(details.section.trim()
+                  ? { section: details.section.trim() }
+                  : {}),
+              };
               void act(
                 mode === "create"
-                  ? { action: "create", name, ticket_id: ticketId ?? undefined }
-                  : { action: "join", code, ticket_id: ticketId ?? undefined }
+                  ? {
+                      action: "create",
+                      name,
+                      details: d,
+                      ticket_id: ticketId ?? undefined,
+                    }
+                  : {
+                      action: "join",
+                      code,
+                      details: d,
+                      ticket_id: ticketId ?? undefined,
+                    }
               );
             }}
           >
@@ -192,6 +224,18 @@ export function TeamPanel({
                 />
               )}
             </label>
+            {profile && (
+              <div className="w-full rounded-lg border border-[var(--og-line)] p-4">
+                <p className="og-label mb-3">
+                  Your details{mode === "create" ? " (team leader)" : ""}
+                </p>
+                <StudentDetailsForm
+                  profile={profile}
+                  value={details}
+                  onChange={setDetails}
+                />
+              </div>
+            )}
             <button type="submit" className="og-btn" disabled={busy}>
               {busy
                 ? "Please wait…"

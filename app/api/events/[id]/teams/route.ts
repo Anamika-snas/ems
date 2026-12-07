@@ -23,6 +23,11 @@ import { allowsTeams } from "@/lib/events/lifecycle";
 import { eventIdSchema, teamActionSchema } from "@/lib/api/schemas";
 import { parseRoll, rollFromEmail } from "@/lib/college/roll";
 import {
+  loadStudentProfile,
+  participantDetails,
+  saveParticipantDetails,
+} from "@/lib/college/student-profile";
+import {
   badRequest,
   conflict,
   created,
@@ -258,18 +263,26 @@ export async function POST(req: Request, ctx: RouteContext) {
   if (!allowsTeams(ev.participation))
     return conflict("This is not a team event.");
 
-  const { data: user } = await supabaseAdmin
-    .from("users")
-    .select("name")
-    .eq("id", actor.id)
-    .maybeSingle();
-  const name = (user?.name as string | null) ?? "";
+  const profile = await loadStudentProfile(actor.email);
 
   if (input.action === "create" || input.action === "join") {
     // Same rules as solo registration, for this student. Team count is
     // checked inside team_create; a team that exists may still take members.
-    const check = checkRegistration(ev, actor, 0);
+    // Each member is a real student with a college roll number.
+    if (!profile.roll_no) {
+      return conflict(
+        "Join with your college account (roll number email, like 24r21a0501@mlrit.ac.in)."
+      );
+    }
+    const details = participantDetails(profile, input.details);
+    if (!details.phone) return badRequest("Add your contact number.");
+    const check = checkRegistration(
+      ev,
+      { ...actor, departmentId: profile.department_id },
+      0
+    );
     if (!check.ok) return conflict(check.reason);
+    const name = details.name;
 
     const { data: teamId, error: rpcErr } =
       input.action === "create"
@@ -293,6 +306,7 @@ export async function POST(req: Request, ctx: RouteContext) {
       logger.error(`[teams] ${input.action} error:`, rpcErr.message);
       return serverError("Could not update the team. Please try again.");
     }
+    await saveParticipantDetails(eventId, actor.email, details, input.details);
     return created({ team_id: teamId });
   }
 

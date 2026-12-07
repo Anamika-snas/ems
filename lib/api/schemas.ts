@@ -317,9 +317,26 @@ export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 // POST /api/events/[id]/registration  (JSON body)
 // ---------------------------------------------------------------------------
 
+/** What a student confirms or fills in on the registration form. */
+export const studentDetailsSchema = z.strictObject({
+  name: z.string().trim().min(2, "Enter your full name").max(100).optional(),
+  section: z
+    .string()
+    .trim()
+    .max(5)
+    .regex(/^[A-Za-z0-9]*$/, "Section is a letter or number, like A")
+    .optional(),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[6-9]\d{9}$/, "Enter a 10-digit mobile number")
+    .optional(),
+});
+
 export const eventRegistrationSchema = z.object({
   /** Required when the event sells tickets; ignored otherwise. */
   ticket_id: uuid.optional(),
+  details: studentDetailsSchema.optional(),
 });
 
 export type EventRegistrationInput = z.infer<typeof eventRegistrationSchema>;
@@ -476,6 +493,7 @@ export const updateDepartmentSchema = z
 export const teamActionSchema = z.discriminatedUnion("action", [
   z.strictObject({
     action: z.literal("create"),
+    details: studentDetailsSchema.optional(),
     name: z
       .string()
       .trim()
@@ -485,6 +503,7 @@ export const teamActionSchema = z.discriminatedUnion("action", [
   }),
   z.strictObject({
     action: z.literal("join"),
+    details: studentDetailsSchema.optional(),
     code: z
       .string()
       .trim()

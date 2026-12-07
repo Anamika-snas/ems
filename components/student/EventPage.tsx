@@ -34,6 +34,12 @@ import { SafeImg } from "./SafeImg";
 import { Poster } from "./Poster";
 import { EventWinners } from "./EventWinners";
 import { TeamPanel } from "./TeamPanel";
+import {
+  StudentDetailsForm,
+  detailsFrom,
+  detailsProblem,
+  type DetailsInput,
+} from "./StudentDetailsForm";
 import { useSession } from "next-auth/react";
 
 type EventDetail = {
@@ -343,6 +349,30 @@ function Passes({ event }: { event: EventDetail }) {
     event.end_datetime ?? event.start_datetime
   );
   const chosen = r.chosen;
+  // Registration form (college details), opened by Register.
+  const [details, setDetails] = useState<DetailsInput | null>(null);
+  const [detailsError, setDetailsError] = useState<string | null>(null);
+  const openForm = () => {
+    setDetailsError(null);
+    setDetails(detailsFrom(r.info?.profile ?? null));
+    setTimeout(
+      () =>
+        document
+          .getElementById("reg-form")
+          ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+      50
+    );
+  };
+  const confirm = async () => {
+    if (!details) return;
+    const problem = detailsProblem(details);
+    if (problem) {
+      setDetailsError(problem);
+      return;
+    }
+    setDetailsError(null);
+    if (await r.register(details)) setDetails(null);
+  };
   // "team": teams only. "both": solo register button and the team panel.
   const team = event.participation === "team";
   const teamsToo = allowsTeams(event.participation);
@@ -422,11 +452,11 @@ function Passes({ event }: { event: EventDetail }) {
     return (
       <button
         type="button"
-        onClick={r.register}
+        onClick={openForm}
         disabled={r.busy || (r.passes.length > 0 && !r.selected)}
         className="og-btn og-btn--sm mt-4 w-full"
       >
-        {r.busy ? "Registering…" : r.full ? "Join waitlist" : "Register"}
+        {r.full ? "Join waitlist" : "Register"}
       </button>
     );
   })();
@@ -542,6 +572,47 @@ function Passes({ event }: { event: EventDetail }) {
           )}
         </aside>
       </div>
+      {details && !r.reg && r.info?.profile && (
+        <form
+          id="reg-form"
+          className="st-dash mt-6 p-5"
+          aria-labelledby="reg-form-h"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void confirm();
+          }}
+        >
+          <h3 id="reg-form-h" className="mb-4 text-sm font-semibold">
+            Your details for this registration
+          </h3>
+          <StudentDetailsForm
+            profile={r.info.profile}
+            value={details}
+            onChange={setDetails}
+          />
+          {(detailsError || r.actionError) && (
+            <p role="alert" className="og-note og-note--err mt-4">
+              {detailsError ?? r.actionError}
+            </p>
+          )}
+          <div className="mt-5 flex flex-wrap gap-2">
+            <button type="submit" className="og-btn" disabled={r.busy}>
+              {r.busy
+                ? "Registering…"
+                : r.full
+                  ? "Confirm and join waitlist"
+                  : "Confirm registration"}
+            </button>
+            <button
+              type="button"
+              className="og-ghost"
+              onClick={() => setDetails(null)}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
       {teamsToo && r.info && (
         <TeamPanel
           eventId={event.id}
@@ -557,6 +628,7 @@ function Passes({ event }: { event: EventDetail }) {
           }
           onChanged={r.reload}
           myEmail={session?.user?.email ?? null}
+          profile={r.info.profile}
         />
       )}
     </section>

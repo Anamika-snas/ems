@@ -17,10 +17,16 @@ export type RuleEvent = LifecycleEvent & {
   max_participants?: number | null;
   eligible_years?: number[] | null;
   eligible_branches?: string[] | null;
+  target_department_ids?: string[] | null;
 };
 
 /** role: the caller's account role; only students may register. */
-export type Student = { email: string; role?: string };
+export type Student = {
+  email: string;
+  role?: string;
+  /** Department from the roll number (departments.branch_codes). */
+  departmentId?: string | null;
+};
 
 export type RegistrationCheck =
   { ok: true } | { ok: false; reason: string; code: RegistrationBlock };
@@ -33,7 +39,8 @@ export type RegistrationBlock =
   | "year"
   | "branch"
   | "no_roll"
-  | "not_student";
+  | "not_student"
+  | "department";
 
 const no = (code: RegistrationBlock, reason: string): RegistrationCheck => ({
   ok: false,
@@ -86,7 +93,8 @@ export function checkRegistration(
 
   const years = event.eligible_years ?? [];
   const branches = event.eligible_branches ?? [];
-  if (!years.length && !branches.length) return { ok: true };
+  const depts = event.target_department_ids ?? [];
+  if (!years.length && !branches.length && !depts.length) return { ok: true };
 
   const roll = student ? rollFromEmail(student.email) : null;
   const info = roll ? parseRoll(roll, now) : null;
@@ -104,6 +112,13 @@ export function checkRegistration(
   }
   if (branches.length && (!info.branch || !branches.includes(info.branch))) {
     return no("branch", `Only for ${branches.join(", ")} students.`);
+  }
+  if (
+    depts.length &&
+    student?.departmentId !== undefined &&
+    (!student.departmentId || !depts.includes(student.departmentId))
+  ) {
+    return no("department", "Only for students of the listed departments.");
   }
   return { ok: true };
 }

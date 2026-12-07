@@ -19,6 +19,12 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getActor } from "@/lib/auth/actor";
 import { isLive } from "@/lib/events/visibility";
 import {
+  loadStudentProfile,
+  participantDetails,
+  saveParticipantDetails,
+  type StudentProfile,
+} from "@/lib/college/student-profile";
+import {
   checkRegistration,
   type RegistrationCheck,
 } from "@/lib/events/registration-rules";
@@ -61,6 +67,8 @@ export interface RegistrationInfo {
   registration: MyRegistration | null;
   /** Window, seats and year/branch rules for the caller. */
   check: RegistrationCheck;
+  /** The signed-in student's details (roll, branch…) for the form. */
+  profile: StudentProfile | null;
 }
 
 /** Messages raised by the SQL functions → HTTP responses. */
@@ -90,6 +98,11 @@ export async function GET(_req: Request, ctx: RouteContext) {
   const email = session?.user?.email?.trim().toLowerCase() ?? null;
   // Clubs, faculty and the admin see the event but can't register.
   const actor = email ? await getActor() : null;
+  // The student's own college details, to prefill the form.
+  const profile: StudentProfile | null =
+    email && actor?.role === "student"
+      ? await loadStudentProfile(email).catch(() => null)
+      : null;
 
   try {
     const [eventRes, ticketsRes, takenRes, mineRes] = await Promise.all([
@@ -154,9 +167,12 @@ export async function GET(_req: Request, ctx: RouteContext) {
       registration: (mineRes.data as MyRegistration | null) ?? null,
       check: checkRegistration(
         eventRes.data,
-        email ? { email, role: actor?.role } : null,
+        email
+          ? { email, role: actor?.role, departmentId: profile?.department_id }
+          : null,
         takenRes.count ?? 0
       ),
+      profile,
     };
     return ok(info);
   } catch (err) {
@@ -207,17 +223,30 @@ export async function POST(req: Request, ctx: RouteContext) {
       .neq("pass_type", "waitlist"),
   ]);
   if (!ev) return notFound("Event not found");
+  // Every registration carries a valid college roll number.
+  const profile = await loadStudentProfile(email);
+  if (!profile.roll_no) {
+    return conflict(
+      "Register with your college account (roll number email, like 24r21a0501@mlrit.ac.in)."
+    );
+  }
+  const details = participantDetails(profile, parsed.data.details);
+  if (!details.phone) return badRequest("Add your contact number.");
   if (ev.participation === "team") {
     return conflict("This is a team event. Create a team or join one.");
   }
   if (!mine) {
-    const check = checkRegistration(ev, { email }, count ?? 0);
+    const check = checkRegistration(
+      ev,
+      { email, departmentId: profile.department_id },
+      count ?? 0
+    );
     if (!check.ok) return conflict(check.reason);
   }
 
   const { data, error } = await supabaseAdmin.rpc("register_for_event", {
     p_event_id: eventId,
-    p_name: session.user?.name ?? "",
+    p_name: details.name,
     p_email: email,
     p_ticket_id: parsed.data.ticket_id ?? null,
   });
@@ -232,6 +261,8 @@ export async function POST(req: Request, ctx: RouteContext) {
   const row = (Array.isArray(data) ? data[0] : data) as
     (MyRegistration & { already_registered: boolean }) | undefined;
   if (!row) return serverError("Could not register. Please try again.");
+
+  await saveParticipantDetails(eventId, email, details, parsed.data.details);
 
   const { already_registered, ...registration } = row;
   return already_registered ? ok(registration) : created(registration);

@@ -16,6 +16,7 @@ import logger from "@/lib/logger";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { getActor } from "@/lib/auth/actor";
 import {
   checkRegistration,
   type RegistrationCheck,
@@ -25,6 +26,7 @@ import {
   badRequest,
   conflict,
   created,
+  forbidden,
   notFound,
   ok,
   serverError,
@@ -85,14 +87,12 @@ export async function GET(_req: Request, ctx: RouteContext) {
 
   const session = await getServerSession(authOptions);
   const email = session?.user?.email?.trim().toLowerCase() ?? null;
+  // Clubs, faculty and the admin see the event but can't register.
+  const actor = email ? await getActor() : null;
 
   try {
     const [eventRes, ticketsRes, takenRes, mineRes] = await Promise.all([
-      supabaseAdmin
-        .from("events")
-        .select("*")
-        .eq("id", eventId)
-        .maybeSingle(),
+      supabaseAdmin.from("events").select("*").eq("id", eventId).maybeSingle(),
       supabaseAdmin
         .from("event_tickets")
         .select(
@@ -143,7 +143,7 @@ export async function GET(_req: Request, ctx: RouteContext) {
       registration: (mineRes.data as MyRegistration | null) ?? null,
       check: checkRegistration(
         eventRes.data,
-        email ? { email } : null,
+        email ? { email, role: actor?.role } : null,
         takenRes.count ?? 0
       ),
     };
@@ -158,6 +158,13 @@ export async function POST(req: Request, ctx: RouteContext) {
   const session = await getServerSession(authOptions);
   const email = session?.user?.email;
   if (!email) return unauthorized("Sign in to register");
+  const actor = await getActor();
+  if (!actor) return unauthorized("Sign in to register");
+  if (actor.role !== "student") {
+    return forbidden(
+      "Only students can register. Sign in with a student account."
+    );
+  }
 
   const eventId = await readEventId(ctx);
   if (!eventId) return badRequest("Invalid event id");

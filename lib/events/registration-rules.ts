@@ -19,7 +19,8 @@ export type RuleEvent = LifecycleEvent & {
   eligible_branches?: string[] | null;
 };
 
-export type Student = { email: string };
+/** role: the caller's account role; only students may register. */
+export type Student = { email: string; role?: string };
 
 export type RegistrationCheck =
   { ok: true } | { ok: false; reason: string; code: RegistrationBlock };
@@ -31,7 +32,8 @@ export type RegistrationBlock =
   | "full"
   | "year"
   | "branch"
-  | "no_roll";
+  | "no_roll"
+  | "not_student";
 
 const no = (code: RegistrationBlock, reason: string): RegistrationCheck => ({
   ok: false,
@@ -56,6 +58,12 @@ export function checkRegistration(
   registeredCount: number,
   now = new Date()
 ): RegistrationCheck {
+  if (student?.role && student.role !== "student") {
+    return no(
+      "not_student",
+      "Only students can register. Sign in with a student account."
+    );
+  }
   const stage = eventStage(event, now);
   if (stage === "published") {
     return no("not_open_yet", "Registration hasn't opened yet.");

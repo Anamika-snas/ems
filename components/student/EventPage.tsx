@@ -25,6 +25,7 @@ import {
 } from "@/components/discover/types";
 import { shortRange } from "@/components/organizer/format";
 import { categoryLabel } from "@/lib/events/lifecycle";
+import { fetchMyRole, toUserRole } from "@/components/discover/useUserRole";
 import { Footer } from "./Footer";
 import { Carousel } from "./Carousel";
 import { useRegistration } from "./useRegistration";
@@ -95,6 +96,13 @@ export function EventPage({ eventId }: { eventId: string }) {
   const [past, setPast] = useState<DiscoverEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  // Only students register; clubs, faculty and the admin just view.
+  const [viewerIsStudent, setViewerIsStudent] = useState(true);
+  useEffect(() => {
+    fetchMyRole().then(({ role }) => {
+      if (role) setViewerIsStudent(toUserRole(role) === "student");
+    });
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -200,9 +208,11 @@ export function EventPage({ eventId }: { eventId: string }) {
               className="og-rise mt-5 flex flex-wrap gap-2"
               style={{ ["--i" as string]: 1 }}
             >
-              <a href="#passes" className="og-btn og-btn--sm">
-                Register
-              </a>
+              {viewerIsStudent && (
+                <a href="#passes" className="og-btn og-btn--sm">
+                  Register
+                </a>
+              )}
               <button
                 type="button"
                 onClick={share}
@@ -372,7 +382,9 @@ function Passes({ event }: { event: EventDetail }) {
                 ? "Registration closed"
                 : r.blocked.code === "not_open_yet"
                   ? "Registration not open yet"
-                  : "Not eligible"}
+                  : r.blocked.code === "not_student"
+                    ? "Students only"
+                    : "Not eligible"}
           </button>
           <p className="mt-2 text-center text-xs text-[var(--og-muted)]">
             {r.blocked.reason}

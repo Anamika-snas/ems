@@ -43,6 +43,15 @@ vi.mock("@/lib/supabase/admin", () => ({
     },
   },
 }));
+const actorRole = { current: "student" };
+vi.mock("@/lib/auth/actor", () => ({
+  getActor: async () => {
+    const s = await getServerSession();
+    return s?.user?.email
+      ? { id: "u1", email: s.user.email, role: actorRole.current }
+      : null;
+  },
+}));
 vi.mock("@/lib/logger", () => ({
   default: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
@@ -219,6 +228,15 @@ describe("POST before go-live", () => {
     const res = await post({});
     expect(res.status).toBe(409);
     expect((await res.json()).error).toMatch(/full/);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it("refuses clubs and other non-student accounts", async () => {
+    eventRow.current = { ...LIVE };
+    actorRole.current = "club";
+    const res = await post({});
+    actorRole.current = "student";
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toMatch(/Only students/);
     expect(rpc).not.toHaveBeenCalled();
   });
 });

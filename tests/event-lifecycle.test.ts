@@ -55,6 +55,15 @@ describe("checkRegistration", () => {
   const cse3 = { email: "24r21a0501@mlrit.ac.in" }; // CSE, 3rd year in Dec 2026
   const ece2 = { email: "25r21a0401@mlrit.ac.in" }; // ECE, 2nd year
 
+  it("only students can register", () => {
+    expect(
+      checkRegistration(live, { email: "club@x.in", role: "club" }, 0, now)
+    ).toMatchObject({ ok: false, code: "not_student" });
+    expect(
+      checkRegistration(live, { ...cse3, role: "student" }, 0, now)
+    ).toEqual({ ok: true });
+  });
+
   it("needs an open window", () => {
     expect(
       checkRegistration({ ...live, registration_opens_at: at(1) }, cse3, 0, now)

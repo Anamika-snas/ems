@@ -10,6 +10,7 @@
  *   archive / unarchive
  */
 
+import { audit } from "@/lib/audit/log";
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -106,5 +107,12 @@ export async function POST(req: Request, { params }: RouteContext) {
     return serverError("Could not update the event");
   }
   logger.info(`[review] ${guard.admin.email} ${action} event ${id}`);
+  await audit({
+    actor: { ...guard.admin, role: "admin" },
+    action: `event.${action}`,
+    entity: "event",
+    entityId: id,
+    details: feedback ? { feedback } : {},
+  });
   return ok({ event: saved });
 }

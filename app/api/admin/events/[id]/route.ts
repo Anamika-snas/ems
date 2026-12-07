@@ -7,6 +7,7 @@
  *          registered (that would delete their tickets too); hide it instead.
  */
 
+import { audit } from "@/lib/audit/log";
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -79,6 +80,13 @@ export async function PATCH(req: Request, { params }: RouteContext) {
   }
   if (!data) return notFound("Event not found");
 
+  await audit({
+    actor: { ...guard.admin, role: "admin" },
+    action: "event.update",
+    entity: "event",
+    entityId: id,
+    details: change,
+  });
   return ok({ event: data });
 }
 
@@ -116,5 +124,11 @@ export async function DELETE(_req: Request, { params }: RouteContext) {
   }
   if (!data) return notFound("Event not found");
 
+  await audit({
+    actor: { ...guard.admin, role: "admin" },
+    action: "event.delete",
+    entity: "event",
+    entityId: id,
+  });
   return ok({ id });
 }

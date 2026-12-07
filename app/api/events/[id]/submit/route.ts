@@ -7,6 +7,8 @@
  */
 
 import logger from "@/lib/logger";
+import { audit } from "@/lib/audit/log";
+import { getActor } from "@/lib/auth/actor";
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireEventManager } from "@/lib/auth/require-event-manager";
@@ -57,6 +59,16 @@ export async function POST(_req: Request, { params }: RouteContext) {
   if (upErr) {
     logger.error("[submit] update error:", upErr.message);
     return serverError("Could not submit the event");
+  }
+  const actor = await getActor();
+  if (actor) {
+    await audit({
+      actor,
+      action: "event.submit",
+      entity: "event",
+      entityId: id,
+      details: { name: event.name },
+    });
   }
   return ok({ status: "pending_approval" });
 }

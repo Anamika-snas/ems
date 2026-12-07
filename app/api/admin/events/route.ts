@@ -7,6 +7,7 @@
  *        admin saves it as pending. No approval step for the admin.
  */
 
+import { audit } from "@/lib/audit/log";
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -166,5 +167,12 @@ export async function POST(req: Request) {
     return serverError("Could not add the event");
   }
 
+  await audit({
+    actor: { ...guard.admin, role: "admin" },
+    action: "event.create",
+    entity: "event",
+    entityId: data.id,
+    details: { name: v.name },
+  });
   return created({ id: data.id });
 }

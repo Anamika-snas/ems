@@ -5,6 +5,7 @@
  * Removed departments stay linked to their past events.
  */
 
+import { audit } from "@/lib/audit/log";
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -44,5 +45,12 @@ export async function PATCH(req: Request, { params }: RouteContext) {
     return serverError("Could not save the department");
   }
   if (!data) return notFound("Department not found");
+  await audit({
+    actor: { ...guard.admin, role: "admin" },
+    action: "department.update",
+    entity: "department",
+    entityId: id,
+    details: parsed.data,
+  });
   return ok({ department: data });
 }

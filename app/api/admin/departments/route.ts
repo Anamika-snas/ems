@@ -7,6 +7,7 @@
  * database (read-only policy), so no public route is needed.
  */
 
+import { audit } from "@/lib/audit/log";
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -78,5 +79,12 @@ export async function POST(req: Request) {
     logger.error("[admin/departments] insert error:", error.message);
     return serverError("Could not add the department");
   }
+  await audit({
+    actor: { ...guard.admin, role: "admin" },
+    action: "department.create",
+    entity: "department",
+    entityId: data.id,
+    details: { code: data.code },
+  });
   return created({ department: { ...data, events: 0 } });
 }

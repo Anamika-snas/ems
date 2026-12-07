@@ -8,6 +8,7 @@
  * Shape follows the rest of the app: clubs.id = clubs.owner_id = users.id.
  */
 
+import { audit } from "@/lib/audit/log";
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -179,5 +180,12 @@ export async function POST(req: Request) {
     return serverError("Login created, but the club row failed. Try again.");
   }
 
+  await audit({
+    actor: { ...guard.admin, role: "admin" },
+    action: "club.create",
+    entity: "club",
+    entityId: club.id,
+    details: { name },
+  });
   return created({ club });
 }

@@ -6,6 +6,7 @@
  * login; nothing is deleted, so restoring brings everything back.
  */
 
+import { audit } from "@/lib/audit/log";
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -59,5 +60,11 @@ export async function PATCH(req: Request, { params }: RouteContext) {
     }
   }
 
+  await audit({
+    actor: { ...guard.admin, role: "admin" },
+    action: is_active ? "club.restore" : "club.remove",
+    entity: "club",
+    entityId: club.id,
+  });
   return ok({ club: { id: club.id, is_active } });
 }

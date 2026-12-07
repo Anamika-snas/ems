@@ -517,3 +517,43 @@ export const teamActionSchema = z.discriminatedUnion("action", [
   }),
 ]);
 export type TeamAction = z.infer<typeof teamActionSchema>;
+
+// ---------------------------------------------------------------------------
+// Admin: categories and announcements
+// ---------------------------------------------------------------------------
+
+export const createCategorySchema = z.strictObject({
+  label: z.string().trim().min(2, "Name is too short").max(60),
+  slug: z
+    .string()
+    .trim()
+    .regex(/^[a-z][a-z0-9_]{1,39}$/, "Use lower-case letters, digits and _")
+    .optional(),
+  sort_order: z.number().int().min(0).max(999).optional(),
+});
+
+export const updateCategorySchema = z
+  .strictObject({
+    label: z.string().trim().min(2).max(60).optional(),
+    sort_order: z.number().int().min(0).max(999).optional(),
+    is_active: z.boolean().optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, { message: "Nothing to change" });
+
+export const announcementSchema = z.strictObject({
+  title: z.string().trim().min(3, "Title is too short").max(120),
+  body: z.string().trim().min(5, "Write the message").max(4000),
+  audience: z.enum(["all", "students", "clubs"]).default("all"),
+  event_id: uuid.optional(),
+});
+
+export const updateAnnouncementSchema = z
+  .strictObject({
+    id: uuid.optional(),
+    title: z.string().trim().min(3).max(120).optional(),
+    body: z.string().trim().min(5).max(4000).optional(),
+    is_active: z.boolean().optional(),
+  })
+  .refine((v) => Object.keys(v).some((k) => k !== "id"), {
+    message: "Nothing to change",
+  });

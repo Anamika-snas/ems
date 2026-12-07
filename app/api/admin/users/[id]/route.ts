@@ -7,6 +7,7 @@
  * the console can never be locked out by mistake.
  */
 
+import { audit } from "@/lib/audit/log";
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -60,6 +61,13 @@ export async function PATCH(req: Request, { params }: RouteContext) {
   }
   if (!data) return notFound("Account not found");
 
+  await audit({
+    actor: { ...guard.admin, role: "admin" },
+    action: "user.update",
+    entity: "user",
+    entityId: id,
+    details: { is_active, role },
+  });
   return ok({
     user: {
       id,

@@ -14,6 +14,7 @@ import { AdminRegistrations } from "@/components/admin/AdminRegistrations";
 import { ManageCategories } from "@/components/admin/ManageCategories";
 import { AdminAnnouncements } from "@/components/admin/AdminAnnouncements";
 import { AuditLog } from "@/components/admin/AuditLog";
+import { ChangePassword } from "@/components/change-password";
 
 // Sections of the admin console, picked by ?tab= from the sidebar.
 // The admin is the super admin: approves every club event, adds, edits and
@@ -76,6 +77,10 @@ const SECTIONS = {
     subtitle:
       "Events held, attendance by branch and year, and winners for a semester or academic year. Download one Excel file for NAAC / IIC.",
   },
+  account: {
+    title: "Your account",
+    subtitle: "Change the password you sign in with.",
+  },
   iic: {
     title: "IIC calendar",
     subtitle: "Plan and track IIC activities by semester and quarter.",
@@ -105,7 +110,9 @@ export default function AdminPage() {
       {/* The shell's `dark` class switches the shadcn pieces to dark tokens;
           dz-calendar trims the older components' own page wrappers. */}
       <section className="dz-panel dz-calendar rounded-2xl p-5 text-ui max-md:p-3.5">
-        {section === "dashboard" ? (
+        {section === "account" ? (
+          <ChangePassword />
+        ) : section === "dashboard" ? (
           <AdminDashboard />
         ) : section === "students" ? (
           <AdminStudents />

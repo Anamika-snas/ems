@@ -1,6 +1,7 @@
 "use client";
 
 import { IICEventCalendar } from "@/components/iic-event-calendar";
+import { ChangePassword } from "@/components/change-password";
 
 export default function FacultyPage() {
   // Access is checked by RoleGate in app/faculty/layout.tsx.
@@ -21,6 +22,10 @@ export default function FacultyPage() {
       {/* Same panel as the admin console's IIC section. */}
       <section className="dz-panel dz-calendar rounded-2xl p-5 text-ui max-md:p-3.5">
         <IICEventCalendar />
+      </section>
+
+      <section id="account" className="scroll-mt-20">
+        <ChangePassword />
       </section>
     </div>
   );

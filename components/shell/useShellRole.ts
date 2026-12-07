@@ -32,8 +32,8 @@ export const PROFILE_OF: Record<ShellRole, string> = {
   guest: "/login/student",
   student: "/user/profile",
   club: "/club/profile",
-  admin: "/admin",
-  faculty: "/faculty",
+  admin: "/admin?tab=account",
+  faculty: "/faculty#account",
 };
 
 export const ROLE_LABEL: Record<ShellRole, string> = {

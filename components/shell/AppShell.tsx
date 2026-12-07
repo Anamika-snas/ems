@@ -45,6 +45,7 @@ const ADMIN_TABS = [
   "users",
   "reports",
   "iic",
+  "account",
 ];
 
 type Item = {

@@ -59,7 +59,9 @@ describe("app/actions/auth.ts — createOrUpdateUser", () => {
     });
 
     mockSupabase = { from: mockFrom };
-    vi.mocked(supabaseAdmin.from).mockImplementation(mockSupabase.from as never);
+    vi.mocked(supabaseAdmin.from).mockImplementation(
+      mockSupabase.from as never
+    );
   });
 
   it("inserts new user successfully when user does not exist", async () => {

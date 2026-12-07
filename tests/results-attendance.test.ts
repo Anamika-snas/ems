@@ -17,7 +17,13 @@ describe("putWinnersSchema", () => {
   it("uppercases roll numbers and blanks become null", () => {
     const r = putWinnersSchema.parse({
       winners: [
-        { position: 1, name: " Asha ", roll_no: "24r21a0501", prize: "", team_name: "" },
+        {
+          position: 1,
+          name: " Asha ",
+          roll_no: "24r21a0501",
+          prize: "",
+          team_name: "",
+        },
       ],
     });
     expect(r.winners[0]).toMatchObject({
@@ -34,10 +40,12 @@ describe("putWinnersSchema", () => {
 
   it("rejects a winner without a name or a bad place", () => {
     expect(
-      putWinnersSchema.safeParse({ winners: [{ position: 1, name: " " }] }).success
+      putWinnersSchema.safeParse({ winners: [{ position: 1, name: " " }] })
+        .success
     ).toBe(false);
     expect(
-      putWinnersSchema.safeParse({ winners: [{ position: 0, name: "A" }] }).success
+      putWinnersSchema.safeParse({ winners: [{ position: 0, name: "A" }] })
+        .success
     ).toBe(false);
   });
 
@@ -52,7 +60,9 @@ describe("putWinnersSchema", () => {
 
 describe("postAttendanceSchema", () => {
   it("needs at least one person", () => {
-    expect(postAttendanceSchema.safeParse({ attendees: [] }).success).toBe(false);
+    expect(postAttendanceSchema.safeParse({ attendees: [] }).success).toBe(
+      false
+    );
   });
   it("accepts a walk-in with just a name", () => {
     expect(

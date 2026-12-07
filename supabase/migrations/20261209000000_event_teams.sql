@@ -102,7 +102,7 @@ begin
   if not found then
     raise exception 'EVENT_NOT_FOUND';
   end if;
-  if v_part is distinct from 'team' then
+  if v_part is null or v_part not in ('team', 'both') then
     raise exception 'NOT_TEAM_EVENT';
   end if;
 

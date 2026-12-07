@@ -63,24 +63,58 @@ export const STAGE_TONE: Record<
   archived: "muted",
 };
 
+/**
+ * Default categories. The live list is the event_categories table (the
+ * admin adds and hides categories); this copy is the fallback and the
+ * source of short badge text.
+ */
 export const CATEGORIES = [
-  { value: "hackathon", label: "Hackathon" },
-  { value: "workshop", label: "Workshop" },
-  { value: "technical_competition", label: "Technical competition" },
-  { value: "seminar", label: "Seminar" },
-  { value: "tech_talk", label: "Tech talk" },
-  { value: "bootcamp", label: "Bootcamp" },
-  { value: "cultural", label: "Cultural" },
-  { value: "sports", label: "Sports" },
-  { value: "other", label: "Other" },
+  { value: "hackathon", label: "Hackathon", badge: "HACKATHON" },
+  { value: "technical", label: "Technical Event", badge: "TECHNICAL" },
+  { value: "cultural", label: "Cultural Event", badge: "CULTURAL" },
+  { value: "workshop", label: "Workshop", badge: "WORKSHOP" },
+  { value: "seminar", label: "Seminar", badge: "SEMINAR" },
+  { value: "webinar", label: "Webinar", badge: "WEBINAR" },
+  { value: "competition", label: "Competition", badge: "COMPETITION" },
+  { value: "sports", label: "Sports Event", badge: "SPORTS" },
+  { value: "symposium", label: "Symposium", badge: "SYMPOSIUM" },
+  { value: "conference", label: "Conference", badge: "CONFERENCE" },
+  {
+    value: "entrepreneurship",
+    label: "Entrepreneurship / Startup Event",
+    badge: "STARTUP",
+  },
+  { value: "other", label: "Other", badge: "OTHER" },
 ] as const;
-export type Category = (typeof CATEGORIES)[number]["value"];
-export const CATEGORY_VALUES = CATEGORIES.map((c) => c.value) as [
-  Category,
-  ...Category[],
-];
+
+/** Values from the first version, still valid on older events. */
+const OLD_CATEGORIES: Record<string, string> = {
+  technical_competition: "Technical Competition",
+  tech_talk: "Tech Talk",
+  bootcamp: "Bootcamp",
+};
+
+export type CategoryOption = { value: string; label: string };
+
 export const categoryLabel = (v: string | null | undefined) =>
-  CATEGORIES.find((c) => c.value === v)?.label ?? null;
+  !v
+    ? null
+    : (CATEGORIES.find((c) => c.value === v)?.label ??
+      OLD_CATEGORIES[v] ??
+      v.replace(/_/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase()));
+
+/** Short upper-case badge text: HACKATHON, CULTURAL… */
+export const categoryBadge = (v: string | null | undefined) =>
+  !v
+    ? null
+    : (CATEGORIES.find((c) => c.value === v)?.badge ??
+      (categoryLabel(v) ?? v).split(/[\s/]+/)[0].toUpperCase());
+
+/** Registration type: solo, team, or both. */
+export type Participation = "individual" | "team" | "both";
+export const allowsTeams = (p: string | null | undefined) =>
+  p === "team" || p === "both";
+export const allowsSolo = (p: string | null | undefined) => p !== "team";
 
 export type LifecycleEvent = {
   status?: string | null;

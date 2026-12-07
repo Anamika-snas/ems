@@ -88,7 +88,7 @@ export default function CouponsTab({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="percentage">Percentage (%)</SelectItem>
-                  <SelectItem value="fixed">Fixed Amount ($)</SelectItem>
+                  <SelectItem value="fixed">Fixed amount (₹)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -139,8 +139,10 @@ export default function CouponsTab({
                   </Button>
                 </div>
                 <span className="text-white">
-                  {coupon.discount}
-                  {coupon.type === "percentage" ? "%" : "$"} off
+                  {coupon.type === "percentage"
+                    ? `${coupon.discount}%`
+                    : `₹${Number(coupon.discount).toLocaleString("en-IN")}`}{" "}
+                  off
                 </span>
                 <span className="text-neutral-400">
                   {coupon.currentUses}/{coupon.maxUses} uses

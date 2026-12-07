@@ -19,6 +19,7 @@ import logger from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getActor, type Actor } from "@/lib/auth/actor";
 import { checkRegistration } from "@/lib/events/registration-rules";
+import { allowsTeams } from "@/lib/events/lifecycle";
 import { eventIdSchema, teamActionSchema } from "@/lib/api/schemas";
 import { parseRoll, rollFromEmail } from "@/lib/college/roll";
 import {
@@ -56,7 +57,7 @@ export interface Team {
 }
 
 export interface TeamsInfo {
-  participation: "individual" | "team";
+  participation: "individual" | "team" | "both";
   team_min: number | null;
   team_max: number | null;
   /** Students: their team (or null). */
@@ -170,13 +171,16 @@ export async function GET(_req: Request, ctx: RouteContext) {
   if (!ev) return notFound("Event not found");
 
   const info: TeamsInfo = {
-    participation: ev.participation === "team" ? "team" : "individual",
+    participation:
+      ev.participation === "team" || ev.participation === "both"
+        ? ev.participation
+        : "individual",
     team_min: ev.team_min ?? null,
     team_max: ev.team_max ?? null,
     mine: null,
     teams: null,
   };
-  if (!actor || info.participation !== "team") return ok(info);
+  if (!actor || !allowsTeams(info.participation)) return ok(info);
 
   const on = new Date(ev.start_datetime ?? Date.now());
   const isManager = manages(actor, ev);
@@ -251,7 +255,8 @@ export async function POST(req: Request, ctx: RouteContext) {
     return serverError("Could not update the team");
   }
   if (!ev) return notFound("Event not found");
-  if (ev.participation !== "team") return conflict("This is not a team event.");
+  if (!allowsTeams(ev.participation))
+    return conflict("This is not a team event.");
 
   const { data: user } = await supabaseAdmin
     .from("users")

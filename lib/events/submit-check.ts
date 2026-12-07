@@ -61,7 +61,7 @@ export function submitProblems(e: SubmitEvent): string[] {
     out.push("Registration must close before the event ends.");
   }
 
-  if (e.participation === "team") {
+  if (e.participation === "team" || e.participation === "both") {
     if (!e.team_min || !e.team_max)
       out.push("Set the team size (min and max).");
     else if (e.team_max < e.team_min) {

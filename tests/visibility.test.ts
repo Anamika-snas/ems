@@ -13,7 +13,9 @@ const now = new Date("2026-12-07T10:00:00.000Z");
 describe("isLive / isScheduled", () => {
   it("approved with no go-live time is live", () => {
     expect(isLive({ status: "approved", publish_at: null }, now)).toBe(true);
-    expect(isScheduled({ status: "approved", publish_at: null }, now)).toBe(false);
+    expect(isScheduled({ status: "approved", publish_at: null }, now)).toBe(
+      false
+    );
   });
 
   it("approved with a future go-live time is hidden until then", () => {
@@ -25,11 +27,19 @@ describe("isLive / isScheduled", () => {
 
   it("past go-live time is live; non-approved never is", () => {
     expect(
-      isLive({ status: "approved", publish_at: "2026-12-01T00:00:00.000Z" }, now)
+      isLive(
+        { status: "approved", publish_at: "2026-12-01T00:00:00.000Z" },
+        now
+      )
     ).toBe(true);
-    expect(isLive({ status: "pending_approval", publish_at: null }, now)).toBe(false);
+    expect(isLive({ status: "pending_approval", publish_at: null }, now)).toBe(
+      false
+    );
     expect(
-      isScheduled({ status: "rejected", publish_at: "2027-01-01T00:00:00.000Z" }, now)
+      isScheduled(
+        { status: "rejected", publish_at: "2027-01-01T00:00:00.000Z" },
+        now
+      )
     ).toBe(false);
   });
 
@@ -57,7 +67,8 @@ describe("admin event go-live field", () => {
       adminCreateEventSchema.safeParse({ ...base, publish_at: null }).success
     ).toBe(true);
     expect(
-      adminCreateEventSchema.safeParse({ ...base, publish_at: "next week" }).success
+      adminCreateEventSchema.safeParse({ ...base, publish_at: "next week" })
+        .success
     ).toBe(false);
   });
 });

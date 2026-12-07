@@ -11,7 +11,7 @@ import TicketsTab from "@/components/event-info/tickets-tab";
 import { useEventInfoData } from "@/components/event-info/useEventInfoData";
 import type { Event as InfoEvent } from "@/components/event-info/types";
 import { supabase } from "@/lib/supabase/browserClient";
-import { CATEGORIES } from "@/lib/events/lifecycle";
+import { useCategories } from "@/components/events/useCategories";
 import { BRANCH_OPTIONS } from "@/lib/college/roll";
 
 export type WorkspaceEvent = InfoEvent & {
@@ -72,7 +72,6 @@ const TIMEZONES = [
   "America/New_York",
   "UTC",
 ];
-const CURRENCIES = ["INR", "USD", "EUR", "GBP", "AED"];
 const MODES = [
   { v: "in_person", l: "In-person" },
   { v: "online", l: "Online" },
@@ -134,7 +133,7 @@ type Form = {
   category: string;
   organising_department_id: string;
   meeting_link: string;
-  participation: "individual" | "team";
+  participation: "individual" | "team" | "both";
   team_min: string;
   team_max: string;
   max_participants: string;
@@ -189,7 +188,8 @@ const fromEvent = (e: WorkspaceEvent): Form => ({
   timezone: e.timezone ?? "Asia/Kolkata",
   event_type: e.event_type === "paid" ? "paid" : "free",
   event_mode: e.event_mode ?? "in_person",
-  currency: e.currency ?? "INR",
+  // The platform runs in Indian Rupees only.
+  currency: "INR",
   venue: e.venue ?? "",
   country: e.country ?? "",
   city: e.city ?? "",
@@ -200,7 +200,10 @@ const fromEvent = (e: WorkspaceEvent): Form => ({
   category: e.category ?? "",
   organising_department_id: e.organising_department_id ?? "",
   meeting_link: e.meeting_link ?? "",
-  participation: e.participation === "team" ? "team" : "individual",
+  participation:
+    e.participation === "team" || e.participation === "both"
+      ? e.participation
+      : "individual",
   team_min: numText(e.team_min),
   team_max: numText(e.team_max),
   max_participants: numText(e.max_participants),
@@ -238,6 +241,7 @@ export function EventEditSection({
   const [uploading, setUploading] = useState<string | null>(null);
   const info = useEventInfoData(event, onSaved);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const categories = useCategories();
   // While the admin reviews the event, the club can't change it.
   const locked = event.status === "under_review";
 
@@ -279,7 +283,7 @@ export function EventEditSection({
       e.contact_email = "Enter a valid email.";
     if (form.reg_opens && form.reg_closes && form.reg_closes < form.reg_opens)
       e.reg_closes = "Registration must close after it opens.";
-    if (form.participation === "team") {
+    if (form.participation !== "individual") {
       const lo = toInt(form.team_min);
       const hi = toInt(form.team_max);
       if (!lo || !hi) e.team_max = "Set the min and max team size.";
@@ -333,8 +337,10 @@ export function EventEditSection({
       organising_department_id: form.organising_department_id || null,
       meeting_link: form.meeting_link.trim() || null,
       participation: form.participation,
-      team_min: form.participation === "team" ? toInt(form.team_min) : null,
-      team_max: form.participation === "team" ? toInt(form.team_max) : null,
+      team_min:
+        form.participation !== "individual" ? toInt(form.team_min) : null,
+      team_max:
+        form.participation !== "individual" ? toInt(form.team_max) : null,
       max_participants: toInt(form.max_participants) || null,
       registration_fee: Number(form.registration_fee) || 0,
       registration_opens_at: form.reg_opens
@@ -589,7 +595,7 @@ export function EventEditSection({
               "Category",
               select("category", [
                 { v: "", l: "Pick a category" },
-                ...CATEGORIES.map((c) => ({ v: c.value, l: c.label })),
+                ...categories.map((c) => ({ v: c.value, l: c.label })),
               ])
             )}
             {field(
@@ -644,14 +650,6 @@ export function EventEditSection({
               </div>
             </div>
             {field("event_mode", "Event mode", select("event_mode", MODES))}
-            {field(
-              "currency",
-              "Currency",
-              select(
-                "currency",
-                CURRENCIES.map((c) => ({ v: c, l: c }))
-              )
-            )}
             {field(
               "venue",
               "Venue",
@@ -778,19 +776,23 @@ export function EventEditSection({
                 role="group"
                 aria-labelledby={fid("participation")}
               >
-                {(["individual", "team"] as const).map((t) => (
+                {(["individual", "team", "both"] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
                     aria-pressed={form.participation === t}
                     onClick={() => set("participation")(t)}
                   >
-                    {t === "individual" ? "Individual" : "Team"}
+                    {t === "individual"
+                      ? "Individual"
+                      : t === "team"
+                        ? "Team"
+                        : "Both"}
                   </button>
                 ))}
               </div>
             </div>
-            {form.participation === "team" ? (
+            {form.participation !== "individual" ? (
               <div className="grid grid-cols-2 gap-3">
                 {field(
                   "team_min",

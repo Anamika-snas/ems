@@ -156,8 +156,8 @@ export function ReviewDialog({
     ],
     [
       "Format",
-      event.participation === "team"
-        ? `Teams of ${event.team_min ?? "?"}–${event.team_max ?? "?"}`
+      event.participation === "team" || event.participation === "both"
+        ? `${event.participation === "both" ? "Individual or teams" : "Teams"} of ${event.team_min ?? "?"}–${event.team_max ?? "?"}`
         : "Individual",
     ],
     ["Capacity", event.max_participants ?? "No limit"],

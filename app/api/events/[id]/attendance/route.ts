@@ -120,12 +120,16 @@ export async function POST(req: Request, { params }: RouteContext) {
   let skipped = 0;
   for (const input of parsed.data.attendees) {
     // Registered students with a college email: roll comes from the email.
-    const a = { ...input, roll_no: input.roll_no || rollFromEmail(input.email) };
+    const a = {
+      ...input,
+      roll_no: input.roll_no || rollFromEmail(input.email),
+    };
     const roll = a.roll_no ? a.roll_no.toLowerCase() : null;
     const email = a.email ? a.email.toLowerCase() : null;
-    const reg = a.participant_id && validLinks.has(a.participant_id)
-      ? a.participant_id
-      : null;
+    const reg =
+      a.participant_id && validLinks.has(a.participant_id)
+        ? a.participant_id
+        : null;
     if (
       (roll && seenRoll.has(roll)) ||
       (email && seenEmail.has(email)) ||
@@ -200,7 +204,10 @@ export async function PUT(req: Request, { params }: RouteContext) {
   const rows = [];
   let skipped = 0;
   for (const input of parsed.data.attendees) {
-    const a = { ...input, roll_no: input.roll_no || rollFromEmail(input.email) };
+    const a = {
+      ...input,
+      roll_no: input.roll_no || rollFromEmail(input.email),
+    };
     const roll = a.roll_no ? a.roll_no.toLowerCase() : null;
     const email = a.email ? a.email.toLowerCase() : null;
     if ((roll && seenRoll.has(roll)) || (email && seenEmail.has(email))) {

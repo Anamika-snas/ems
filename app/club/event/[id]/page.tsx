@@ -101,7 +101,8 @@ export default function EventWorkspace() {
 
   const isIic = event?.hosted === "iic";
   // IIC events only allow report submission.
-  const isTeam = event?.participation === "team";
+  const isTeam =
+    event?.participation === "team" || event?.participation === "both";
   const railItems: RailItem[] = (
     isIic
       ? SECTIONS.filter((s) => s.id === "after-event")

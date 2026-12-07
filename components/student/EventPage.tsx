@@ -24,7 +24,8 @@ import {
   type DiscoverEvent,
 } from "@/components/discover/types";
 import { shortRange } from "@/components/organizer/format";
-import { categoryLabel } from "@/lib/events/lifecycle";
+import { allowsTeams } from "@/lib/events/lifecycle";
+import { CategoryBadge } from "@/components/events/CategoryBadge";
 import { fetchMyRole, toUserRole } from "@/components/discover/useUserRole";
 import { Footer } from "./Footer";
 import { Carousel } from "./Carousel";
@@ -198,9 +199,9 @@ export function EventPage({ eventId }: { eventId: string }) {
         {/* Header */}
         <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_280px]">
           <div className="min-w-0">
-            {categoryLabel(event.category) && (
-              <p className="og-rise mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--og-muted)]">
-                {categoryLabel(event.category)}
+            {event.category && (
+              <p className="og-rise mb-3">
+                <CategoryBadge category={event.category} />
               </p>
             )}
             <h1 className="og-rise text-[clamp(40px,6.5vw,72px)] font-extrabold leading-[0.95] tracking-[-0.04em]">
@@ -338,7 +339,9 @@ function Passes({ event }: { event: EventDetail }) {
     event.end_datetime ?? event.start_datetime
   );
   const chosen = r.chosen;
+  // "team": teams only. "both": solo register button and the team panel.
   const team = event.participation === "team";
+  const teamsToo = allowsTeams(event.participation);
   const { data: session } = useSession();
   // Team events: seat cap counts teams (checked by the team API).
   const teamBlock =
@@ -535,7 +538,7 @@ function Passes({ event }: { event: EventDetail }) {
           )}
         </aside>
       </div>
-      {team && r.info && (
+      {teamsToo && r.info && (
         <TeamPanel
           eventId={event.id}
           ticketId={r.selected}
@@ -627,9 +630,11 @@ function EventDetails({ event }: { event: EventDetail }) {
     ],
     [
       "Format",
-      event.participation === "team"
-        ? `Teams of ${event.team_min ?? 1}–${event.team_max ?? event.team_min ?? 1}`
-        : "Individual",
+      event.participation === "both"
+        ? `Individual, or teams of ${event.team_min ?? 1}–${event.team_max ?? event.team_min ?? 1}`
+        : event.participation === "team"
+          ? `Teams of ${event.team_min ?? 1}–${event.team_max ?? event.team_min ?? 1}`
+          : "Individual",
     ],
     ["Fee", fee ? inr(fee) : "Free"],
   ];

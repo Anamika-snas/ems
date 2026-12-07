@@ -302,10 +302,7 @@ export function useEventInfoData(
 
   const removeFormField = async (id: string) => {
     try {
-      const { error } = await db
-        .from("event_forms")
-        .delete()
-        .eq("id", id);
+      const { error } = await db.from("event_forms").delete().eq("id", id);
       if (error) {
         logger.error("Error removing form field:", error);
         alert("Error removing form field. Please try again.");
@@ -419,10 +416,7 @@ export function useEventInfoData(
 
   const removeCoupon = async (id: string) => {
     try {
-      const { error } = await db
-        .from("event_coupons")
-        .delete()
-        .eq("id", id);
+      const { error } = await db.from("event_coupons").delete().eq("id", id);
       if (error) {
         logger.error("Error removing coupon:", error);
         alert("Error removing coupon. Please try again.");
@@ -519,10 +513,7 @@ export function useEventInfoData(
 
   const removeTicket = async (id: string) => {
     try {
-      const { error } = await db
-        .from("event_tickets")
-        .delete()
-        .eq("id", id);
+      const { error } = await db.from("event_tickets").delete().eq("id", id);
       if (error) {
         logger.error("Error removing ticket:", error);
         alert("Error removing ticket. Please try again.");

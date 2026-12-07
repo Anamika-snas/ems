@@ -58,13 +58,19 @@ describe("authorizeCredentials", () => {
       data: dbUser({ is_active: false }),
       error: null,
     });
-    const user = await authorizeCredentials({ email: EMAIL, password: PASSWORD });
+    const user = await authorizeCredentials({
+      email: EMAIL,
+      password: PASSWORD,
+    });
     expect(user).toBeNull();
   });
 
   it("still signs in rows from before the is_active column", async () => {
     maybeSingle.mockResolvedValue({ data: dbUser(), error: null });
-    const user = await authorizeCredentials({ email: EMAIL, password: PASSWORD });
+    const user = await authorizeCredentials({
+      email: EMAIL,
+      password: PASSWORD,
+    });
     expect(user?.email).toBe(EMAIL);
   });
 

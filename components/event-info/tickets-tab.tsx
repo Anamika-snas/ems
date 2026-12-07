@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { formatINR } from "@/components/organizer/format";
 import { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -82,7 +83,7 @@ export default function TicketsTab({
               </Select>
             </div>
             <div>
-              <Label className="text-white">Price ($)</Label>
+              <Label className="text-white">Price (₹)</Label>
               <Input
                 type="number"
                 value={newTicket.price}
@@ -163,7 +164,7 @@ export default function TicketsTab({
                     {ticket.class.toUpperCase()}
                   </Badge>
                   <span className="text-green-400 font-semibold">
-                    ${ticket.price}
+                    {formatINR(Number(ticket.price))}
                   </span>
                 </div>
                 <div className="flex items-center space-x-2">

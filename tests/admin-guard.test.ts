@@ -27,7 +27,8 @@ vi.mock("@/lib/supabase/admin", () => ({
         return {
           eq: () => ({
             select: () => ({
-              maybeSingle: () => Promise.resolve({ data: { id: "x" }, error: null }),
+              maybeSingle: () =>
+                Promise.resolve({ data: { id: "x" }, error: null }),
             }),
           }),
         };
@@ -48,7 +49,12 @@ function session(email = "admin@mlrit.ac.in") {
 
 function row(overrides: Record<string, unknown> = {}) {
   return {
-    data: { id: ADMIN_ID, email: "admin@mlrit.ac.in", role: "admin", ...overrides },
+    data: {
+      id: ADMIN_ID,
+      email: "admin@mlrit.ac.in",
+      role: "admin",
+      ...overrides,
+    },
     error: null,
   };
 }
@@ -128,9 +134,8 @@ describe("PATCH /api/admin/users/[id]", () => {
 });
 
 describe("admin event schemas", async () => {
-  const { adminCreateEventSchema, adminUpdateEventSchema } = await import(
-    "@/lib/api/schemas"
-  );
+  const { adminCreateEventSchema, adminUpdateEventSchema } =
+    await import("@/lib/api/schemas");
   const base = {
     name: "Hack Night",
     start_datetime: "2026-12-10T10:00:00.000Z",
@@ -162,8 +167,8 @@ describe("admin event schemas", async () => {
 
   it("an update needs at least one change", () => {
     expect(adminUpdateEventSchema.safeParse({}).success).toBe(false);
-    expect(adminUpdateEventSchema.safeParse({ status: "rejected" }).success).toBe(
-      true
-    );
+    expect(
+      adminUpdateEventSchema.safeParse({ status: "rejected" }).success
+    ).toBe(true);
   });
 });

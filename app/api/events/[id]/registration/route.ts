@@ -240,8 +240,14 @@ export async function DELETE(_req: Request, ctx: RouteContext) {
     .select("participation")
     .eq("id", eventId)
     .maybeSingle();
-  if (ev?.participation === "team") {
-    return conflict("This is a team event. Leave your team instead.");
+  const { data: inTeam } = await supabaseAdmin
+    .from("event_team_members")
+    .select("id")
+    .eq("event_id", eventId)
+    .ilike("email", email)
+    .maybeSingle();
+  if (ev?.participation === "team" || inTeam) {
+    return conflict("You registered with a team. Leave your team instead.");
   }
 
   const { data, error } = await supabaseAdmin.rpc("cancel_event_registration", {

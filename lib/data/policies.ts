@@ -52,6 +52,8 @@ export type Policy = {
   prepareInsert?: (ctx: Ctx, row: Row) => Row;
   /** Fix up an update's values; throw Denied to refuse. */
   prepareUpdate?: (ctx: Ctx, values: Row) => Row;
+  /** Per-row check of an update against the row as it is now. */
+  checkUpdate?: (ctx: Ctx, before: Row, values: Row) => void;
 };
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -121,6 +123,59 @@ const eventChild = (actions: Action[]): Policy => ({
   write: managesRowEvent,
 });
 
+/** Fields of a live event a club can't change alone. */
+const LIVE_LOCKED = [
+  "name",
+  "start_datetime",
+  "end_datetime",
+  "venue",
+  "event_mode",
+  "registration_fee",
+  "event_type",
+  "category",
+  "organising_department_id",
+  "participation",
+  "team_min",
+  "team_max",
+  "max_participants",
+  "eligible_years",
+  "eligible_branches",
+  "target_department_ids",
+  "registration_opens_at",
+  "registration_closes_at",
+];
+
+/** Same value, ignoring date formats, number strings and list order. */
+function sameValue(a: unknown, b: unknown): boolean {
+  const empty = (v: unknown) =>
+    v === null ||
+    v === undefined ||
+    v === "" ||
+    (Array.isArray(v) && v.length === 0);
+  if (empty(a) && empty(b)) return true;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    const norm = (l: unknown[]) => l.map(String).sort().join("|");
+    return norm(a) === norm(b);
+  }
+  if (typeof a === "string" && typeof b === "string") {
+    if (a === b) return true;
+    const ta = Date.parse(a);
+    const tb = Date.parse(b);
+    if (/^\d{4}-\d{2}-\d{2}T/.test(a) && !Number.isNaN(ta) && ta === tb)
+      return true;
+  }
+  if (
+    a !== null &&
+    b !== null &&
+    a !== "" &&
+    b !== "" &&
+    !Number.isNaN(Number(a)) &&
+    Number(a) === Number(b)
+  )
+    return true;
+  return a === b;
+}
+
 // ── Policies ───────────────────────────────────────────────────────────────
 
 export const POLICIES: Record<string, Policy> = {
@@ -134,11 +189,16 @@ export const POLICIES: Record<string, Policy> = {
     write: (ctx, row) =>
       managesEvent(ctx, eventAsFacts(row)) &&
       !(ctx.actor.role === "club" && row.status === "under_review"),
-    // Clubs can withdraw events that are not live yet; staff anything they manage.
+    // Clubs can withdraw drafts and events sent back to them; not events
+    // that are live or with the admin. Staff: anything they manage.
     remove: (ctx, row) => {
       const ev = eventAsFacts(row);
       if (!managesEvent(ctx, ev)) return false;
-      return ctx.actor.role !== "club" || ev.status !== "approved";
+      return (
+        ctx.actor.role !== "club" ||
+        row.status === "draft" ||
+        row.status === "rejected"
+      );
     },
     prepareInsert: (ctx, row) => {
       if (isAdmin(ctx)) return row;
@@ -150,7 +210,7 @@ export const POLICIES: Record<string, Policy> = {
       }
       if (ctx.actor.role === "club") {
         next.club_id = ctx.actor.id;
-        if (next.hosted !== "iic") next.hosted = "self";
+        next.hosted = "self";
         // New club events start as drafts; "Submit for review" sends them on.
         next.status = "draft";
         return next;
@@ -178,6 +238,19 @@ export const POLICIES: Record<string, Policy> = {
         }
       }
       return next;
+    },
+    // A live event's key facts are what students registered for: a club
+    // can't change them without the admin sending the event back.
+    checkUpdate: (ctx, before, values) => {
+      if (ctx.actor.role !== "club" || before.status !== "approved") return;
+      const changed = LIVE_LOCKED.filter(
+        (k) => k in values && !sameValue(before[k], values[k])
+      );
+      if (changed.length) {
+        throw new Denied(
+          "This event is approved and live. Ask the admin to send it back before changing its name, dates, venue, fee, category or eligibility."
+        );
+      }
     },
   },
 
@@ -213,11 +286,23 @@ export const POLICIES: Record<string, Policy> = {
     prepareUpdate: (_ctx, values) => without(values, ["submitted_by", "id"]),
   },
 
+  // A club's list of IIC activities it reports on. Only IIC events (or
+  // the club's own) can be added, and only staff set the review fields.
   club_event_calendar: {
     actions: ["select", "insert", "update", "delete"],
-    readCols: ["club_id"],
+    eventCol: "event_id",
+    readCols: ["club_id", "event_id"],
     read: (ctx, row) => isStaff(ctx) || ownsClub(ctx, row.club_id),
-    write: (ctx, row) => isStaff(ctx) || ownsClub(ctx, row.club_id),
+    write: (ctx, row) => {
+      if (isStaff(ctx)) return true;
+      if (!ownsClub(ctx, row.club_id)) return false;
+      const ev = ctx.events.get(String(row.event_id));
+      return !!ev && (ev.hosted === "iic" || managesEvent(ctx, ev));
+    },
+    prepareInsert: (ctx, row) =>
+      isStaff(ctx)
+        ? row
+        : without(row, ["report_status", "reviewer_comment", "id"]),
     prepareUpdate: (ctx, values) =>
       isStaff(ctx)
         ? values

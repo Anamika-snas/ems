@@ -204,9 +204,7 @@ function MonthView({
         </div>
         {/* Month highlights fill the rest of the column on desktop. */}
         <div className="hidden flex-1 flex-col p-4 lg:flex">
-          <p className="cc-eyebrow">
-            This month
-          </p>
+          <p className="cc-eyebrow">This month</p>
           {ready && highlights.length === 0 && (
             <p className="mt-2 text-sm text-[var(--cc-muted)]">
               No events this month yet.
@@ -247,7 +245,9 @@ function MonthView({
         <div className="flex items-end justify-between gap-3">
           <h2 className="cc-display text-2xl sm:text-3xl">
             {format(date, "MMMM")}{" "}
-            <span className="text-[var(--cc-faint)]">{format(date, "yyyy")}</span>
+            <span className="text-[var(--cc-faint)]">
+              {format(date, "yyyy")}
+            </span>
           </h2>
           <p className="cc-eyebrow pb-1">
             {inMonth} event{inMonth === 1 ? "" : "s"}
@@ -357,9 +357,7 @@ function WeekView({
               onClick={() => onSelectDay(day)}
               className="flex items-baseline gap-2 rounded-lg text-left md:flex-col md:gap-0"
             >
-              <span className="cc-eyebrow">
-                {format(day, "EEE")}
-              </span>
+              <span className="cc-eyebrow">{format(day, "EEE")}</span>
               <span
                 className={`cc-display text-2xl tabular-nums ${
                   isToday(day)
@@ -466,9 +464,7 @@ function EventDialog({
                 alt=""
                 className="size-full object-cover"
               />
-              <span
-                className="dz-dark-chip absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium"
-              >
+              <span className="dz-dark-chip absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium">
                 <span
                   aria-hidden
                   className={`cc-dot cc-cat-${cat} size-2 rounded-full`}
@@ -489,7 +485,10 @@ function EventDialog({
               <dl className="mt-4 grid gap-2.5 text-sm">
                 <div className="flex items-center gap-2.5">
                   <dt className="sr-only">Date and time</dt>
-                  <Clock className="size-4 shrink-0 text-[var(--cc-faint)]" aria-hidden />
+                  <Clock
+                    className="size-4 shrink-0 text-[var(--cc-faint)]"
+                    aria-hidden
+                  />
                   <dd className="font-medium">
                     {event.start_datetime
                       ? format(
@@ -503,17 +502,26 @@ function EventDialog({
                 </div>
                 <div className="flex items-center gap-2.5">
                   <dt className="sr-only">Venue</dt>
-                  <MapPin className="size-4 shrink-0 text-[var(--cc-faint)]" aria-hidden />
+                  <MapPin
+                    className="size-4 shrink-0 text-[var(--cc-faint)]"
+                    aria-hidden
+                  />
                   <dd>{venue}</dd>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <dt className="sr-only">Organizer</dt>
-                  <Users className="size-4 shrink-0 text-[var(--cc-faint)]" aria-hidden />
+                  <Users
+                    className="size-4 shrink-0 text-[var(--cc-faint)]"
+                    aria-hidden
+                  />
                   <dd>{event.club?.name ?? "Organizer TBA"}</dd>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <dt className="sr-only">Category</dt>
-                  <Tag className="size-4 shrink-0 text-[var(--cc-faint)]" aria-hidden />
+                  <Tag
+                    className="size-4 shrink-0 text-[var(--cc-faint)]"
+                    aria-hidden
+                  />
                   <dd>{event.theme?.trim() || CATEGORY_LABEL[cat]}</dd>
                 </div>
               </dl>
@@ -536,7 +544,10 @@ function EventDialog({
                   >
                     <CalendarPlus className="size-4" aria-hidden />
                     Google Calendar
-                    <ExternalLink className="size-3 text-[var(--cc-faint)]" aria-hidden />
+                    <ExternalLink
+                      className="size-3 text-[var(--cc-faint)]"
+                      aria-hidden
+                    />
                   </a>
                 )}
               </div>
@@ -672,25 +683,17 @@ export function CampusCalendar({
               Today
             </button>
           </div>
-          <p
-            aria-live="polite"
-            className="cc-display mx-1 text-lg sm:text-xl"
-          >
+          <p aria-live="polite" className="cc-display mx-1 text-lg sm:text-xl">
             {rangeLabel(selected, view)}
           </p>
 
-          <div
-            role="group"
-            aria-label="View"
-            className="cc-seg ml-auto"
-          >
+          <div role="group" aria-label="View" className="cc-seg ml-auto">
             {VIEWS.map((v) => (
               <button
                 key={v.key}
                 type="button"
                 aria-pressed={view === v.key}
                 onClick={() => setView(v.key)}
-
               >
                 {v.label}
               </button>
@@ -701,7 +704,10 @@ export function CampusCalendar({
         {/* Search + category filters */}
         <div className="relative mt-4 flex flex-wrap items-center gap-2">
           <label className="cc-input flex h-10 w-full items-center gap-2 rounded-[var(--cc-r-sm)] px-3 sm:w-64">
-            <Search className="size-4 shrink-0 text-[var(--cc-faint)]" aria-hidden />
+            <Search
+              className="size-4 shrink-0 text-[var(--cc-faint)]"
+              aria-hidden
+            />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -752,7 +758,9 @@ export function CampusCalendar({
                   <p className="font-semibold">
                     The calendar couldn&apos;t load events
                   </p>
-                  <p className="text-sm text-[var(--cc-muted)]">{friendlyError(error)}</p>
+                  <p className="text-sm text-[var(--cc-muted)]">
+                    {friendlyError(error)}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -765,10 +773,7 @@ export function CampusCalendar({
               </div>
             )}
             {status === "loading" && (
-              <p
-                role="status"
-                className="text-sm text-[var(--cc-muted)]"
-              >
+              <p role="status" className="text-sm text-[var(--cc-muted)]">
                 Loading events…
               </p>
             )}

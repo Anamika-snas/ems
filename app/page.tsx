@@ -1,4 +1,5 @@
 import { liveFilter } from "@/lib/events/visibility";
+import { getActor } from "@/lib/auth/actor";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import {
@@ -219,6 +220,16 @@ export default async function LandingPage() {
     loadOverview(),
   ]);
   const signedIn = !!session?.user;
+  // Each role opens its own portal.
+  const actor = signedIn ? await getActor().catch(() => null) : null;
+  const appHome =
+    actor?.role === "club"
+      ? "/club"
+      : actor?.role === "admin"
+        ? "/admin"
+        : actor?.role === "faculty"
+          ? "/faculty"
+          : "/discover";
 
   return (
     <div
@@ -238,7 +249,7 @@ export default async function LandingPage() {
           </Link>
           <nav aria-label="Get started" className="flex items-center gap-2">
             {signedIn ? (
-              <Link href="/discover" className="dz-btn dz-btn--accent h-9">
+              <Link href={appHome} className="dz-btn dz-btn--accent h-9">
                 Open app
               </Link>
             ) : (
@@ -290,7 +301,7 @@ export default async function LandingPage() {
             <p className="lp-hero-sub">Event Management System</p>
             {/* Explore launches the rocket, then opens sign-in (or the app). */}
             <LaunchExplore
-              href={signedIn ? "/discover" : "/welcome"}
+              href={signedIn ? appHome : "/welcome"}
               className="lp-explore"
             >
               <span>Explore</span>

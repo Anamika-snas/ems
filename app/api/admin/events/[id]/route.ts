@@ -27,7 +27,8 @@ export async function PATCH(req: Request, { params }: RouteContext) {
   if (guard.error) return guard.error;
 
   const { id } = await params;
-  if (!eventIdSchema.safeParse(id).success) return badRequest("Invalid event id");
+  if (!eventIdSchema.safeParse(id).success)
+    return badRequest("Invalid event id");
 
   const body = await req.json().catch(() => null);
   const parsed = adminUpdateEventSchema.safeParse(body ?? {});
@@ -86,7 +87,8 @@ export async function DELETE(_req: Request, { params }: RouteContext) {
   if (guard.error) return guard.error;
 
   const { id } = await params;
-  if (!eventIdSchema.safeParse(id).success) return badRequest("Invalid event id");
+  if (!eventIdSchema.safeParse(id).success)
+    return badRequest("Invalid event id");
 
   const { count, error: countErr } = await supabaseAdmin
     .from("event_participants")

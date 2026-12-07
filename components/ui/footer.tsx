@@ -66,10 +66,10 @@ export default function Footer() {
                 </li>
                 <li>
                   <Link
-                    href="/bookings"
+                    href="/clubs"
                     className="hover:opacity-90 transition-opacity"
                   >
-                    Bookings
+                    Clubs
                   </Link>
                 </li>
               </ul>

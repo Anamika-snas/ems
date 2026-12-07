@@ -10,6 +10,7 @@ import logger from "@/lib/logger";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { NextResponse } from "next/server";
 import { patchMeSchema } from "@/lib/api/schemas";
 import {
   ok,
@@ -28,7 +29,7 @@ export async function GET() {
   const { data, error } = await supabase
     .from("users")
     .select(
-      "id, email, first_name, last_name, phone_number, full_name, avatar_url, role"
+      "id, email, first_name, last_name, phone_number, full_name, avatar_url, role, is_active, section"
     )
     .eq("email", session.user.email)
     .maybeSingle();
@@ -38,6 +39,12 @@ export async function GET() {
     return serverError("DB error");
   }
 
+  if (data?.is_active === false) {
+    return NextResponse.json(
+      { error: "This account is blocked. Contact the college admin." },
+      { status: 403 }
+    );
+  }
   return ok({ user: data });
 }
 

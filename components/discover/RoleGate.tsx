@@ -30,7 +30,9 @@ export function RoleGate({
   const { role, status: roleStatus } = useUserRoleState(session?.user?.email);
   // A click-through demo (lib/demo.ts) opens the page view-only.
   const demoRole = useDemoRole();
-  const demo = demoRole !== null && allow.includes(demoRole);
+  // Demo only for signed-out visitors: a real account always uses its role.
+  const demo =
+    status !== "authenticated" && demoRole !== null && allow.includes(demoRole);
   const allowed = demo || (role !== null && allow.includes(role));
 
   useEffect(() => {

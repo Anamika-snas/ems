@@ -116,6 +116,53 @@ export function withColumns(
   return missing.length ? `${cols}, ${missing.join(", ")}` : cols;
 }
 
+/**
+ * Nested reads (PostgREST embeds) run with the service key and the row
+ * rules only see the top-level row, so only these embeds are allowed, one
+ * level deep, with plain columns. Anything else is refused.
+ */
+const EMBEDS: Record<string, Record<string, Set<string> | "*">> = {
+  events: {
+    clubs: new Set(["id", "name", "owner_id", "avatar_url", "email", "about"]),
+  },
+  // A club's own calendar rows; the rule only lets IIC events in.
+  club_event_calendar: { events: "*" },
+};
+const COLUMN = /^[a-z_][a-z0-9_]*$/;
+
+/** Null when the column list is safe for this table, else the reason. */
+export function columnsProblem(table: string, cols: string | undefined) {
+  if (!cols || !cols.trim()) return null;
+  if (/[!:]/.test(cols)) return "Aliases and join hints aren't allowed";
+  let depth = 0;
+  let cur = "";
+  const parts: string[] = [];
+  for (const ch of cols) {
+    if (ch === "(") depth++;
+    if (ch === ")") depth--;
+    if (depth < 0 || depth > 1) return "Only one level of nesting is allowed";
+    if (ch === "," && depth === 0) {
+      parts.push(cur.trim());
+      cur = "";
+    } else cur += ch;
+  }
+  if (depth !== 0) return "Unbalanced brackets";
+  parts.push(cur.trim());
+  for (const part of parts) {
+    if (!part || part === "*" || COLUMN.test(part)) continue;
+    const m = /^([a-z_][a-z0-9_]*)\s*\(([^()]*)\)$/.exec(part);
+    if (!m) return `Bad column "${part}"`;
+    const allowed = EMBEDS[table]?.[m[1]];
+    if (!allowed) return `Can't read ${m[1]} from ${table}`;
+    for (const c of m[2].split(",").map((x) => x.trim())) {
+      if (allowed === "*" ? c !== "*" && !COLUMN.test(c) : !allowed.has(c)) {
+        return `Can't read ${m[1]}.${c}`;
+      }
+    }
+  }
+  return null;
+}
+
 type Db = SupabaseClient;
 // The query builder types change with every call; one loose alias is enough.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -174,6 +221,10 @@ export async function runDataRequest(
   if (!policy.actions.includes(req.action)) {
     return denied(`Can't ${req.action} ${req.table}`);
   }
+  const colProblem =
+    columnsProblem(req.table, req.columns) ??
+    columnsProblem(req.table, req.returning);
+  if (colProblem) return denied(colProblem);
   const ctx: Ctx = { actor, events: new Map() };
 
   try {
@@ -277,6 +328,9 @@ export async function runDataRequest(
     const values = policy.prepareUpdate
       ? policy.prepareUpdate(ctx, req.values)
       : req.values;
+    if (policy.checkUpdate) {
+      for (const r of targets) policy.checkUpdate(ctx, r, values);
+    }
     const after = targets.map((r) => ({ ...r, ...values }));
     await loadEvents(db, ctx, policy, after);
     if (![...targets, ...after].every((r) => policy.write(ctx, r))) {

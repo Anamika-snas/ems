@@ -239,7 +239,6 @@ export function ProfileView() {
         </form>
 
         <PasswordForm />
-
       </div>
     </div>
   );

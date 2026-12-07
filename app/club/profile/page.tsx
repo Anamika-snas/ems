@@ -325,9 +325,7 @@ export default function ProfilePage() {
         studentData.id = editingStudent.id;
       }
 
-      const { error } = await db
-        .from("student_council")
-        .upsert(studentData);
+      const { error } = await db.from("student_council").upsert(studentData);
 
       if (error) throw error;
 
@@ -350,10 +348,7 @@ export default function ProfilePage() {
     if (!confirm("Are you sure you want to delete this member?")) return;
 
     try {
-      const { error } = await db
-        .from("student_council")
-        .delete()
-        .eq("id", id);
+      const { error } = await db.from("student_council").delete().eq("id", id);
 
       if (error) throw error;
 
@@ -446,9 +441,7 @@ export default function ProfilePage() {
         facultyData.id = editingFaculty.id;
       }
 
-      const { error } = await db
-        .from("faculty_council")
-        .upsert(facultyData);
+      const { error } = await db.from("faculty_council").upsert(facultyData);
 
       if (error) throw error;
 
@@ -471,10 +464,7 @@ export default function ProfilePage() {
     if (!confirm("Are you sure you want to delete this member?")) return;
 
     try {
-      const { error } = await db
-        .from("faculty_council")
-        .delete()
-        .eq("id", id);
+      const { error } = await db.from("faculty_council").delete().eq("id", id);
 
       if (error) throw error;
 

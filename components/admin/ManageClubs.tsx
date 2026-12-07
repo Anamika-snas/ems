@@ -166,7 +166,9 @@ function ClubTable({
 }) {
   return (
     <section>
-      <h2 className="mb-2 text-sm font-semibold text-[var(--dz-text)]">{title}</h2>
+      <h2 className="mb-2 text-sm font-semibold text-[var(--dz-text)]">
+        {title}
+      </h2>
       {clubs.length === 0 ? (
         <p className="text-sm text-[var(--dz-muted)]">{empty}</p>
       ) : (

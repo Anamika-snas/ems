@@ -259,20 +259,48 @@ describe("events writes", () => {
   });
 
   it("club edits its own event; can't move it to another club", async () => {
+    tables.events.find((e) => e.id === "eA2")!.status = "draft";
     const ok = await run(clubA, {
       table: "events",
       action: "update",
       values: { name: "Renamed", club_id: "clubB" },
-      filters: [{ op: "eq", column: "id", value: "eA" }],
+      filters: [{ op: "eq", column: "id", value: "eA2" }],
     });
     expect(ok.status).toBe(200);
-    expect(tables.events.find((e) => e.id === "eA")).toMatchObject({
+    expect(tables.events.find((e) => e.id === "eA2")).toMatchObject({
       name: "Renamed",
       club_id: "clubA",
     });
   });
 
-  it("club deletes pending, not live, events", async () => {
+  it("live events: key facts locked for the club, the rest editable", async () => {
+    const locked = await run(clubA, {
+      table: "events",
+      action: "update",
+      values: { name: "Renamed", description: "x" },
+      filters: [{ op: "eq", column: "id", value: "eA" }],
+    });
+    expect(locked.status).toBe(403);
+    const same = await run(clubA, {
+      table: "events",
+      action: "update",
+      values: { name: "A live", description: "better words" },
+      filters: [{ op: "eq", column: "id", value: "eA" }],
+    });
+    expect(same.status).toBe(200);
+  });
+
+  it("club deletes drafts, not events with the admin or live", async () => {
+    expect(
+      (
+        await run(clubA, {
+          table: "events",
+          action: "delete",
+          filters: [{ op: "eq", column: "id", value: "eA2" }],
+        })
+      ).status
+    ).toBe(403);
+    tables.events.find((e) => e.id === "eA2")!.status = "draft";
     expect(
       (
         await run(clubA, {
@@ -437,6 +465,58 @@ describe("child rows", () => {
       single: "single",
     });
     expect((r as { data: Row }).data).toEqual({ id: "clubA", name: "A" });
+  });
+});
+
+describe("nested reads and calendar", () => {
+  it("refuses embeds outside the allow-list", async () => {
+    const r = await run(student, {
+      table: "event_participants",
+      action: "select",
+      columns: "*, events(*, event_participants(*))",
+    });
+    expect(r.status).toBe(403);
+    const alias = await run(clubA, {
+      table: "events",
+      action: "select",
+      columns: "id, club_id:hosted",
+    });
+    expect(alias.status).toBe(403);
+    const users = await run(clubA, {
+      table: "events",
+      action: "select",
+      columns: "id, clubs(name, password_hash)",
+    });
+    expect(users.status).toBe(403);
+  });
+
+  it("club calendar takes IIC events only, without review fields", async () => {
+    const bad = await run(clubA, {
+      table: "club_event_calendar",
+      action: "insert",
+      values: { club_id: "clubA", event_id: "eB" },
+    });
+    expect(bad.status).toBe(403);
+    const ok = await run(clubA, {
+      table: "club_event_calendar",
+      action: "insert",
+      values: { club_id: "clubA", event_id: "eI", report_status: "approved" },
+      returning: "*",
+      single: "single",
+    });
+    expect(ok.status).toBe(200);
+    expect((ok as { data: Row }).data.report_status).toBeUndefined();
+  });
+
+  it("clubs can't make IIC events", async () => {
+    const r = await run(clubA, {
+      table: "events",
+      action: "insert",
+      values: { name: "x", hosted: "iic" },
+      returning: "*",
+      single: "single",
+    });
+    expect((r as { data: Row }).data.hosted).toBe("self");
   });
 });
 

@@ -7,8 +7,7 @@
  */
 
 import logger from "@/lib/logger";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { getActor } from "@/lib/auth/actor";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { v4 as uuidv4 } from "uuid";
 import { createEventSchema } from "@/lib/api/schemas";
@@ -35,10 +34,13 @@ function sanitizePathPart(input: string): string {
 
 export async function POST(req: Request) {
   // ── 1. Authentication ──────────────────────────────────────────────────────
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return unauthorized();
-
-  const actingUserId = session.user.id;
+  // Fresh role from the users table; blocked accounts get null.
+  const actor = await getActor();
+  if (!actor) return unauthorized();
+  if (actor.role !== "club" && actor.role !== "admin") {
+    return forbidden("Only clubs can create events here");
+  }
+  const actingUserId = actor.id;
 
   try {
     const form = await req.formData();

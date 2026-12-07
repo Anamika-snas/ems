@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { Outfit } from "next/font/google";
 import "@/components/dashboard/dashboard.css";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { RoleGate } from "@/components/discover/RoleGate";
 
 export const metadata: Metadata = {
   title: "Dashboard | EMS",
@@ -35,5 +36,10 @@ export default async function DashboardLayout({
     redirect("/register?callbackUrl=/dashboard");
   }
 
-  return <div className={outfit.variable}>{children}</div>;
+  // Student dashboard: clubs, faculty and the admin go to their own home.
+  return (
+    <div className={outfit.variable}>
+      <RoleGate allow={["student"]}>{children}</RoleGate>
+    </div>
+  );
 }

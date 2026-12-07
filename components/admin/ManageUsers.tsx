@@ -156,7 +156,10 @@ export function ManageUsers() {
           <tbody>
             {shown.length === 0 && (
               <tr>
-                <td colSpan={5} className="p-6 text-center text-[var(--dz-muted)]">
+                <td
+                  colSpan={5}
+                  className="p-6 text-center text-[var(--dz-muted)]"
+                >
                   No accounts match.
                 </td>
               </tr>
@@ -172,7 +175,11 @@ export function ManageUsers() {
                 >
                   <td className="p-3 text-[var(--dz-text)]">
                     {u.full_name || "—"}
-                    {self && <span className="ml-1.5 text-xs text-[var(--dz-muted)]">(you)</span>}
+                    {self && (
+                      <span className="ml-1.5 text-xs text-[var(--dz-muted)]">
+                        (you)
+                      </span>
+                    )}
                   </td>
                   <td className="p-3 text-[var(--dz-muted)]">{u.email}</td>
                   <td className="p-3">
@@ -199,7 +206,11 @@ export function ManageUsers() {
                         className="h-8 rounded-md border border-[var(--dz-border-strong)] bg-transparent px-2 text-[var(--dz-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dz-accent)]"
                       >
                         {ROLE_CHOICES.map((r) => (
-                          <option key={r} value={r} className="bg-[var(--dz-surface-1)]">
+                          <option
+                            key={r}
+                            value={r}
+                            className="bg-[var(--dz-surface-1)]"
+                          >
                             {ROLE_LABEL[r]}
                           </option>
                         ))}

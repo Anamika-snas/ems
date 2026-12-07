@@ -100,10 +100,13 @@ export function EventPage({ eventId }: { eventId: string }) {
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   // Only students register; clubs, faculty and the admin just view.
-  const [viewerIsStudent, setViewerIsStudent] = useState(true);
+  // null until known; guests count as students (they see "Log in").
+  const [viewerIsStudent, setViewerIsStudent] = useState<boolean | null>(null);
   useEffect(() => {
-    fetchMyRole().then(({ role }) => {
-      if (role) setViewerIsStudent(toUserRole(role) === "student");
+    fetchMyRole().then(({ role, error }) => {
+      setViewerIsStudent(
+        error ? false : !role || toUserRole(role) === "student"
+      );
     });
   }, []);
 
@@ -211,7 +214,7 @@ export function EventPage({ eventId }: { eventId: string }) {
               className="og-rise mt-5 flex flex-wrap gap-2"
               style={{ ["--i" as string]: 1 }}
             >
-              {viewerIsStudent && (
+              {viewerIsStudent === true && (
                 <a href="#passes" className="og-btn og-btn--sm">
                   Register
                 </a>
@@ -279,7 +282,8 @@ export function EventPage({ eventId }: { eventId: string }) {
 
         <EventDetails event={event} />
 
-        <Passes event={event} />
+        {/* Registration is for students; organisers and staff only view. */}
+        {viewerIsStudent === true && <Passes event={event} />}
 
         <EventWinners eventId={event.id} />
 

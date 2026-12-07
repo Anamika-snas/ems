@@ -26,7 +26,8 @@ export async function PATCH(req: Request, { params }: RouteContext) {
   if (guard.error) return guard.error;
 
   const { id } = await params;
-  if (!eventIdSchema.safeParse(id).success) return badRequest("Invalid user id");
+  if (!eventIdSchema.safeParse(id).success)
+    return badRequest("Invalid user id");
 
   const body = await req.json().catch(() => null);
   const parsed = adminUpdateUserSchema.safeParse(body ?? {});
@@ -34,7 +35,8 @@ export async function PATCH(req: Request, { params }: RouteContext) {
   const { is_active, role } = parsed.data;
 
   if (id === guard.admin.id) {
-    if (is_active === false) return badRequest("You can't block your own account");
+    if (is_active === false)
+      return badRequest("You can't block your own account");
     if (role && role !== "admin") {
       return badRequest("You can't remove your own admin role");
     }
@@ -58,5 +60,11 @@ export async function PATCH(req: Request, { params }: RouteContext) {
   }
   if (!data) return notFound("Account not found");
 
-  return ok({ user: { id, ...(is_active !== undefined && { is_active }), ...(role && { role }) } });
+  return ok({
+    user: {
+      id,
+      ...(is_active !== undefined && { is_active }),
+      ...(role && { role }),
+    },
+  });
 }

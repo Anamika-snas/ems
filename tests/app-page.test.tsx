@@ -32,6 +32,7 @@ vi.mock("next/font/google", () => ({
 
 vi.mock("next-auth", () => ({ getServerSession: vi.fn(async () => null) }));
 vi.mock("@/app/api/auth/[...nextauth]/route", () => ({ authOptions: {} }));
+vi.mock("@/lib/auth/actor", () => ({ getActor: vi.fn(async () => null) }));
 
 // The canvas mountains can't run in jsdom; they are decoration only.
 vi.mock("@/components/landing/WireTerrain", () => ({

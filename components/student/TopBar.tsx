@@ -16,6 +16,7 @@ import {
 import { useEvents } from "@/components/discover/useEvents";
 import { formatEventDate } from "@/components/discover/types";
 import { Poster } from "./Poster";
+import { useUserRole } from "@/components/discover/useUserRole";
 import { ThemeButton } from "@/components/shell/ThemeButton";
 import { endDemo, useDemoRole } from "@/lib/demo";
 import {
@@ -237,6 +238,10 @@ function AccountMenu() {
 
 /** App top bar (all roles): brand, event search, notifications, account. Navigation lives in the rail. */
 export function TopBar() {
+  const { data: session } = useSession();
+  const role = useUserRole(session?.user?.email);
+  // Notifications come from a student's own registrations.
+  const showBell = !session?.user || role === "student";
   return (
     <header className="st-top">
       <Link href="/discover" className="st-logo" aria-label="EMS home">
@@ -247,13 +252,15 @@ export function TopBar() {
       </Link>
       <SearchBox />
       <ThemeButton />
-      <Link
-        href="/notifications"
-        className="st-icon"
-        aria-label="Notifications"
-      >
-        <Bell className="size-[18px]" aria-hidden />
-      </Link>
+      {showBell && (
+        <Link
+          href="/notifications"
+          className="st-icon"
+          aria-label="Notifications"
+        >
+          <Bell className="size-[18px]" aria-hidden />
+        </Link>
+      )}
       <AccountMenu />
     </header>
   );

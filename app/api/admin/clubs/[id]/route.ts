@@ -25,7 +25,8 @@ export async function PATCH(req: Request, { params }: RouteContext) {
   if (guard.error) return guard.error;
 
   const { id } = await params;
-  if (!eventIdSchema.safeParse(id).success) return badRequest("Invalid club id");
+  if (!eventIdSchema.safeParse(id).success)
+    return badRequest("Invalid club id");
 
   const body = await req.json().catch(() => null);
   const parsed = adminClubActiveSchema.safeParse(body ?? {});

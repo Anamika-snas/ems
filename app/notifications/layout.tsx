@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { ShowcaseFrame } from "@/components/discover/ShowcaseFrame";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { RoleGate } from "@/components/discover/RoleGate";
 
 export const metadata: Metadata = {
   title: "Notifications | EMS",
@@ -22,5 +23,10 @@ export default async function NotificationsLayout({
     redirect("/register?callbackUrl=/notifications");
   }
 
-  return <ShowcaseFrame>{children}</ShowcaseFrame>;
+  // Built from the student's own registrations.
+  return (
+    <ShowcaseFrame>
+      <RoleGate allow={["student"]}>{children}</RoleGate>
+    </ShowcaseFrame>
+  );
 }

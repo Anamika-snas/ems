@@ -230,7 +230,9 @@ export function CollegeReports() {
                           key={b.branch}
                           className="border-b border-[var(--dz-border)] last:border-0"
                         >
-                          <td className="p-2 text-[var(--dz-text)]">{b.branch}</td>
+                          <td className="p-2 text-[var(--dz-text)]">
+                            {b.branch}
+                          </td>
                           <td className="p-2">
                             <div className="flex items-center gap-2">
                               <span
@@ -277,7 +279,9 @@ export function CollegeReports() {
                           key={y.year}
                           className="border-b border-[var(--dz-border)] last:border-0"
                         >
-                          <td className="p-2 text-[var(--dz-text)]">{y.year}</td>
+                          <td className="p-2 text-[var(--dz-text)]">
+                            {y.year}
+                          </td>
                           <td className="p-2 text-right tabular-nums">
                             {y.attendance}
                           </td>
@@ -324,7 +328,9 @@ export function CollegeReports() {
                         </td>
                         <td className="p-2 text-right tabular-nums">
                           {e.attended || (
-                            <span className="text-[var(--dz-warn)]">not sent</span>
+                            <span className="text-[var(--dz-warn)]">
+                              not sent
+                            </span>
                           )}
                         </td>
                         <td className="p-2 text-right tabular-nums">

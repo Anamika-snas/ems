@@ -17,6 +17,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getActor } from "@/lib/auth/actor";
+import { isLive } from "@/lib/events/visibility";
 import {
   checkRegistration,
   type RegistrationCheck,
@@ -125,6 +126,16 @@ export async function GET(_req: Request, ctx: RouteContext) {
       return serverError("Could not load registration details");
     }
     if (!eventRes.data) return notFound("Event not found");
+    // Drafts and unapproved events stay private to their managers.
+    if (!isLive(eventRes.data)) {
+      const actorNow = email ? await getActor() : null;
+      const ev = eventRes.data;
+      const manager =
+        actorNow?.role === "admin" ||
+        (actorNow?.role === "club" && ev.club_id === actorNow.id) ||
+        (actorNow?.role === "faculty" && ev.hosted === "iic");
+      if (!manager) return notFound("Event not found");
+    }
 
     const limit = Number(eventRes.data.estimated_participants) || 0;
     const info: RegistrationInfo = {

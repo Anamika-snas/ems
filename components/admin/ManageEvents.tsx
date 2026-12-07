@@ -43,11 +43,11 @@ const FILTERS = [
 type Filter = (typeof FILTERS)[number]["value"];
 
 const STATUS: Record<string, { label: string; cls: string }> = {
-  approved: { label: "Live", cls: "text-emerald-300" },
-  pending_approval: { label: "Pending", cls: "text-amber-300" },
-  pending: { label: "Pending", cls: "text-amber-300" },
-  rejected: { label: "Hidden", cls: "text-red-300" },
-  draft: { label: "Draft", cls: "text-zinc-400" },
+  approved: { label: "Live", cls: "text-[var(--dz-ok)]" },
+  pending_approval: { label: "Pending", cls: "text-[var(--dz-warn)]" },
+  pending: { label: "Pending", cls: "text-[var(--dz-warn)]" },
+  rejected: { label: "Hidden", cls: "text-[var(--dz-err)]" },
+  draft: { label: "Draft", cls: "text-[var(--dz-muted)]" },
 };
 
 /** ISO → value for <input type="datetime-local"> in the viewer's time zone. */
@@ -180,14 +180,14 @@ export function ManageEvents() {
 
   if (status === "loading") {
     return (
-      <p className="flex items-center gap-2 text-sm text-zinc-400">
+      <p className="flex items-center gap-2 text-sm text-[var(--dz-muted)]">
         <Loader2 className="size-4 animate-spin" aria-hidden /> Loading events…
       </p>
     );
   }
   if (status === "error") {
     return (
-      <p role="alert" className="text-sm text-red-400">
+      <p role="alert" className="text-sm text-[var(--dz-err)]">
         Could not load events.{" "}
         <button type="button" className="underline" onClick={() => load()}>
           Try again
@@ -205,7 +205,7 @@ export function ManageEvents() {
         </Button>
         <div className="relative w-full max-w-xs">
           <Search
-            className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-zinc-500"
+            className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[var(--dz-faint)]"
             aria-hidden
           />
           <Input
@@ -233,20 +233,20 @@ export function ManageEvents() {
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-[var(--dz-err)]">
           {error}
         </p>
       )}
       {notice && (
-        <p role="status" className="text-sm text-emerald-300">
+        <p role="status" className="text-sm text-[var(--dz-ok)]">
           {notice}
         </p>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-white/10">
+      <div className="overflow-x-auto rounded-xl border border-[var(--dz-border)]">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-white/10 text-left text-zinc-400">
+            <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">
               <th className="p-3 font-medium">Event</th>
               <th className="p-3 font-medium">When</th>
               <th className="p-3 font-medium">Club</th>
@@ -261,7 +261,7 @@ export function ManageEvents() {
           <tbody>
             {shown.length === 0 && (
               <tr>
-                <td colSpan={7} className="p-6 text-center text-zinc-400">
+                <td colSpan={7} className="p-6 text-center text-[var(--dz-muted)]">
                   No events here.
                 </td>
               </tr>
@@ -273,31 +273,31 @@ export function ManageEvents() {
                 <tr
                   key={ev.id}
                   aria-busy={busy}
-                  className="border-b border-white/5 last:border-0"
+                  className="border-b border-[var(--dz-border)] last:border-0"
                 >
                   <td className="max-w-[280px] p-3">
-                    <div className="truncate font-medium text-zinc-100">
+                    <div className="truncate font-medium text-[var(--dz-text)]">
                       {ev.name}
                     </div>
-                    <div className="truncate text-xs text-zinc-500">
+                    <div className="truncate text-xs text-[var(--dz-faint)]">
                       {ev.hosted === "iic" ? "IIC" : ev.theme || ev.event_type}
                     </div>
                   </td>
-                  <td className="whitespace-nowrap p-3 text-zinc-300">
+                  <td className="whitespace-nowrap p-3 text-[var(--dz-muted)]">
                     {formatWhen(ev.start_datetime)}
                   </td>
-                  <td className="p-3 text-zinc-300">
+                  <td className="p-3 text-[var(--dz-muted)]">
                     {ev.club_name ?? "Institution"}
                   </td>
-                  <td className="p-3 tabular-nums text-zinc-300">
+                  <td className="p-3 tabular-nums text-[var(--dz-muted)]">
                     {ev.registrations}
                   </td>
-                  <td className="p-3 tabular-nums text-zinc-300">
+                  <td className="p-3 tabular-nums text-[var(--dz-muted)]">
                     {ev.attended || ev.winners ? (
                       <button
                         type="button"
                         onClick={() => setViewing(ev)}
-                        className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[var(--dz-accent,#b57cff)] hover:bg-white/10"
+                        className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[var(--dz-accent,#b57cff)] hover:bg-[var(--dz-surface-3)]"
                       >
                         {ev.attended}
                         {ev.winners > 0 && (
@@ -305,14 +305,14 @@ export function ManageEvents() {
                         )}
                       </button>
                     ) : (
-                      <span className="text-zinc-500">—</span>
+                      <span className="text-[var(--dz-faint)]">—</span>
                     )}
                   </td>
                   <td className={`p-3 font-medium ${st.cls}`}>
                     {isScheduled(ev) ? (
-                      <span className="text-sky-300">
+                      <span className="text-[var(--dz-info)]">
                         Goes live
-                        <span className="block text-xs font-normal text-zinc-400">
+                        <span className="block text-xs font-normal text-[var(--dz-muted)]">
                           {formatWhen(ev.publish_at)}
                         </span>
                       </span>
@@ -346,7 +346,7 @@ export function ManageEvents() {
                           label={`Hide ${ev.name}`}
                           disabled={busy}
                           onClick={() => setEventStatus(ev, "rejected")}
-                          className="text-amber-300"
+                          className="text-[var(--dz-warn)]"
                         >
                           <EyeOff className="size-4" />
                         </IconAction>
@@ -355,7 +355,7 @@ export function ManageEvents() {
                           label={`Approve ${ev.name}`}
                           disabled={busy}
                           onClick={() => setEventStatus(ev, "approved")}
-                          className="text-emerald-300"
+                          className="text-[var(--dz-ok)]"
                         >
                           <Check className="size-4" />
                         </IconAction>
@@ -364,7 +364,7 @@ export function ManageEvents() {
                         label={`Delete ${ev.name}`}
                         disabled={busy}
                         onClick={() => remove(ev)}
-                        className="text-red-300"
+                        className="text-[var(--dz-err)]"
                       >
                         <Trash2 className="size-4" />
                       </IconAction>
@@ -408,7 +408,7 @@ function IconAction({
   className?: string;
   children: React.ReactNode;
 }) {
-  const cls = `grid size-8 place-items-center rounded-md text-zinc-300 hover:bg-white/10 disabled:opacity-50 ${className}`;
+  const cls = `grid size-8 place-items-center rounded-md text-[var(--dz-muted)] hover:bg-[var(--dz-surface-3)] disabled:opacity-50 ${className}`;
   if (href) {
     return (
       <Link href={href} aria-label={label} title={label} className={cls}>
@@ -676,7 +676,7 @@ function EventFields({
             </Button>
           )}
         </div>
-        <p id="ev-publish-help" className="text-xs text-zinc-400">
+        <p id="ev-publish-help" className="text-xs text-[var(--dz-muted)]">
           Empty = shows as soon as it&apos;s approved. With a date, the event
           stays hidden from students until then, and registration opens then.
         </p>
@@ -693,7 +693,7 @@ function EventFields({
         </label>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-[var(--dz-err)]">
           {error}
         </p>
       )}
@@ -762,14 +762,14 @@ function ResultsBody({ event }: { event: AdminEvent }) {
 
   if (state.status === "loading") {
     return (
-      <p className="flex items-center gap-2 text-sm text-zinc-400">
+      <p className="flex items-center gap-2 text-sm text-[var(--dz-muted)]">
         <Loader2 className="size-4 animate-spin" aria-hidden /> Loading…
       </p>
     );
   }
   if (state.status === "error") {
     return (
-      <p role="alert" className="text-sm text-red-400">
+      <p role="alert" className="text-sm text-[var(--dz-err)]">
         {state.message}
       </p>
     );
@@ -781,7 +781,7 @@ function ResultsBody({ event }: { event: AdminEvent }) {
   return (
     <div className="grid gap-5 text-sm">
       <div className="flex flex-wrap items-center gap-3">
-        <p className="text-zinc-300">
+        <p className="text-[var(--dz-muted)]">
           {event.club_name ?? "Institution"} · {attendees.length} attended ·{" "}
           {event.registrations} registered · {winners.length} winners
         </p>
@@ -819,14 +819,14 @@ function ResultsBody({ event }: { event: AdminEvent }) {
       </div>
 
       <section>
-        <h3 className="mb-2 font-semibold text-zinc-100">Winners</h3>
+        <h3 className="mb-2 font-semibold text-[var(--dz-text)]">Winners</h3>
         {winners.length === 0 ? (
-          <p className="text-zinc-400">No winners declared yet.</p>
+          <p className="text-[var(--dz-muted)]">No winners declared yet.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-white/10">
+          <div className="overflow-x-auto rounded-lg border border-[var(--dz-border)]">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-white/10 text-left text-zinc-400">
+                <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">
                   <th className="p-2 font-medium">Place</th>
                   <th className="p-2 font-medium">Prize</th>
                   <th className="p-2 font-medium">Name</th>
@@ -837,13 +837,13 @@ function ResultsBody({ event }: { event: AdminEvent }) {
               </thead>
               <tbody>
                 {winners.map((w) => (
-                  <tr key={w.id} className="border-b border-white/5 last:border-0">
+                  <tr key={w.id} className="border-b border-[var(--dz-border)] last:border-0">
                     <td className="p-2">{place(w.position)}</td>
-                    <td className="p-2 text-zinc-300">{w.prize ?? "—"}</td>
-                    <td className="p-2 text-zinc-100">{w.name}</td>
+                    <td className="p-2 text-[var(--dz-muted)]">{w.prize ?? "—"}</td>
+                    <td className="p-2 text-[var(--dz-text)]">{w.name}</td>
                     <td className="p-2 font-mono text-xs">{w.roll_no ?? "—"}</td>
-                    <td className="p-2 text-xs text-zinc-300">{studentLine(w)}</td>
-                    <td className="p-2 text-zinc-300">{w.team_name ?? "—"}</td>
+                    <td className="p-2 text-xs text-[var(--dz-muted)]">{studentLine(w)}</td>
+                    <td className="p-2 text-[var(--dz-muted)]">{w.team_name ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -853,16 +853,16 @@ function ResultsBody({ event }: { event: AdminEvent }) {
       </section>
 
       <section>
-        <h3 className="mb-2 font-semibold text-zinc-100">
+        <h3 className="mb-2 font-semibold text-[var(--dz-text)]">
           Attendance ({attendees.length})
         </h3>
         {attendees.length === 0 ? (
-          <p className="text-zinc-400">No attendance list sent yet.</p>
+          <p className="text-[var(--dz-muted)]">No attendance list sent yet.</p>
         ) : (
-          <div className="max-h-80 overflow-auto rounded-lg border border-white/10">
+          <div className="max-h-80 overflow-auto rounded-lg border border-[var(--dz-border)]">
             <table className="w-full">
               <thead className="sticky top-0 bg-[var(--dz-surface-1,#0e0f2a)]">
-                <tr className="border-b border-white/10 text-left text-zinc-400">
+                <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">
                   <th className="p-2 font-medium">Name</th>
                   <th className="p-2 font-medium">Roll no</th>
                   <th className="p-2 font-medium">Branch · Year · Sec</th>
@@ -872,12 +872,12 @@ function ResultsBody({ event }: { event: AdminEvent }) {
               </thead>
               <tbody>
                 {attendees.map((a) => (
-                  <tr key={a.id} className="border-b border-white/5 last:border-0">
-                    <td className="p-2 text-zinc-100">{a.name}</td>
+                  <tr key={a.id} className="border-b border-[var(--dz-border)] last:border-0">
+                    <td className="p-2 text-[var(--dz-text)]">{a.name}</td>
                     <td className="p-2 font-mono text-xs">{a.roll_no ?? "—"}</td>
-                    <td className="p-2 text-xs text-zinc-300">{studentLine(a)}</td>
-                    <td className="p-2 text-zinc-300">{a.email ?? "—"}</td>
-                    <td className="p-2 text-zinc-400">
+                    <td className="p-2 text-xs text-[var(--dz-muted)]">{studentLine(a)}</td>
+                    <td className="p-2 text-[var(--dz-muted)]">{a.email ?? "—"}</td>
+                    <td className="p-2 text-[var(--dz-muted)]">
                       {a.participant_id ? "Registered" : "Walk-in"}
                     </td>
                   </tr>

@@ -250,6 +250,10 @@
   --dz-muted: #5b5683;
   --dz-faint: #7a759c;
   --dz-accent: #7c3aed;
+  --dz-ok: #047857;
+  --dz-err: #b91c1c;
+  --dz-warn: #92400e;
+  --dz-info: #0369a1;
   color: var(--dz-text);
 }
 

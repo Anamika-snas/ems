@@ -104,7 +104,7 @@ export function CollegeReports() {
             id="report-period"
             value={choice}
             onChange={(e) => setChoice(e.target.value)}
-            className="h-9 rounded-md border border-white/15 bg-transparent px-2 text-sm text-zinc-100 [&>option]:bg-zinc-900"
+            className="h-9 rounded-md border border-[var(--dz-border-strong)] bg-transparent px-2 text-sm text-[var(--dz-text)] [&>option]:bg-[var(--dz-surface-1)]"
           >
             {presets.map((p) => (
               <option key={p.key} value={p.key}>
@@ -167,18 +167,18 @@ export function CollegeReports() {
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-[var(--dz-err)]">
           {error}
         </p>
       )}
       {demo && (
-        <p className="rounded-lg border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-sm text-amber-200">
+        <p className="rounded-lg border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-sm text-[var(--dz-warn)]">
           Demo: these are sample numbers. Sign in as admin to see real college
           data.
         </p>
       )}
       {loading && (
-        <p className="flex items-center gap-2 text-sm text-zinc-400">
+        <p className="flex items-center gap-2 text-sm text-[var(--dz-muted)]">
           <Loader2 className="size-4 animate-spin" aria-hidden /> Building
           report…
         </p>
@@ -197,10 +197,10 @@ export function CollegeReports() {
             ].map(([label, value]) => (
               <div
                 key={label}
-                className="rounded-xl border border-white/10 bg-white/[0.03] p-3"
+                className="rounded-xl border border-[var(--dz-border)] bg-[var(--dz-surface-2)] p-3"
               >
-                <dt className="text-xs text-zinc-400">{label}</dt>
-                <dd className="mt-1 text-2xl font-semibold tabular-nums text-zinc-50">
+                <dt className="text-xs text-[var(--dz-muted)]">{label}</dt>
+                <dd className="mt-1 text-2xl font-semibold tabular-nums text-[var(--dz-text)]">
                   {Number(value).toLocaleString("en-IN")}
                 </dd>
               </div>
@@ -208,7 +208,7 @@ export function CollegeReports() {
           </dl>
 
           {s.events === 0 ? (
-            <p className="text-sm text-zinc-400">
+            <p className="text-sm text-[var(--dz-muted)]">
               No approved events in this period.
             </p>
           ) : (
@@ -217,7 +217,7 @@ export function CollegeReports() {
                 <Block title="Attendance by branch">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-white/10 text-left text-zinc-400">
+                      <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">
                         <th className="p-2 font-medium">Branch</th>
                         <th className="p-2 font-medium">Attendance</th>
                         <th className="p-2 text-right font-medium">Students</th>
@@ -228,9 +228,9 @@ export function CollegeReports() {
                       {report.byBranch.map((b) => (
                         <tr
                           key={b.branch}
-                          className="border-b border-white/5 last:border-0"
+                          className="border-b border-[var(--dz-border)] last:border-0"
                         >
-                          <td className="p-2 text-zinc-100">{b.branch}</td>
+                          <td className="p-2 text-[var(--dz-text)]">{b.branch}</td>
                           <td className="p-2">
                             <div className="flex items-center gap-2">
                               <span
@@ -262,7 +262,7 @@ export function CollegeReports() {
                 <Block title="By year of study">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-white/10 text-left text-zinc-400">
+                      <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">
                         <th className="p-2 font-medium">Year</th>
                         <th className="p-2 text-right font-medium">
                           Attendance
@@ -275,9 +275,9 @@ export function CollegeReports() {
                       {report.byYear.map((y) => (
                         <tr
                           key={y.year}
-                          className="border-b border-white/5 last:border-0"
+                          className="border-b border-[var(--dz-border)] last:border-0"
                         >
-                          <td className="p-2 text-zinc-100">{y.year}</td>
+                          <td className="p-2 text-[var(--dz-text)]">{y.year}</td>
                           <td className="p-2 text-right tabular-nums">
                             {y.attendance}
                           </td>
@@ -297,7 +297,7 @@ export function CollegeReports() {
               <Block title={`Events (${report.events.length})`}>
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-white/10 text-left text-zinc-400">
+                    <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">
                       <th className="p-2 font-medium">Event</th>
                       <th className="p-2 font-medium">Date</th>
                       <th className="p-2 font-medium">Club</th>
@@ -310,21 +310,21 @@ export function CollegeReports() {
                     {report.events.map((e) => (
                       <tr
                         key={e.id}
-                        className="border-b border-white/5 last:border-0"
+                        className="border-b border-[var(--dz-border)] last:border-0"
                       >
-                        <td className="max-w-[260px] truncate p-2 text-zinc-100">
+                        <td className="max-w-[260px] truncate p-2 text-[var(--dz-text)]">
                           {e.name}
                         </td>
-                        <td className="whitespace-nowrap p-2 text-zinc-300">
+                        <td className="whitespace-nowrap p-2 text-[var(--dz-muted)]">
                           {reportDate(e.date)}
                         </td>
-                        <td className="p-2 text-zinc-300">{e.club}</td>
+                        <td className="p-2 text-[var(--dz-muted)]">{e.club}</td>
                         <td className="p-2 text-right tabular-nums">
                           {e.registrations}
                         </td>
                         <td className="p-2 text-right tabular-nums">
                           {e.attended || (
-                            <span className="text-amber-300/80">not sent</span>
+                            <span className="text-[var(--dz-warn)]">not sent</span>
                           )}
                         </td>
                         <td className="p-2 text-right tabular-nums">
@@ -339,7 +339,7 @@ export function CollegeReports() {
               <Block title="By club">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-white/10 text-left text-zinc-400">
+                    <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">
                       <th className="p-2 font-medium">Club</th>
                       <th className="p-2 text-right font-medium">Events</th>
                       <th className="p-2 text-right font-medium">Attendance</th>
@@ -350,9 +350,9 @@ export function CollegeReports() {
                     {report.byClub.map((c) => (
                       <tr
                         key={c.club}
-                        className="border-b border-white/5 last:border-0"
+                        className="border-b border-[var(--dz-border)] last:border-0"
                       >
-                        <td className="p-2 text-zinc-100">{c.club}</td>
+                        <td className="p-2 text-[var(--dz-text)]">{c.club}</td>
                         <td className="p-2 text-right tabular-nums">
                           {c.events}
                         </td>
@@ -384,8 +384,8 @@ function Block({
 }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="font-semibold text-zinc-100">{title}</h3>
-      <div className="max-h-[420px] overflow-auto rounded-xl border border-white/10">
+      <h3 className="font-semibold text-[var(--dz-text)]">{title}</h3>
+      <div className="max-h-[420px] overflow-auto rounded-xl border border-[var(--dz-border)]">
         {children}
       </div>
     </section>

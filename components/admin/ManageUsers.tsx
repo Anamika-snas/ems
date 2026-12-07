@@ -100,7 +100,7 @@ export function ManageUsers() {
 
   if (status === "loading") {
     return (
-      <p className="flex items-center gap-2 text-sm text-zinc-400">
+      <p className="flex items-center gap-2 text-sm text-[var(--dz-muted)]">
         <Loader2 className="size-4 animate-spin" aria-hidden /> Loading
         accounts…
       </p>
@@ -108,7 +108,7 @@ export function ManageUsers() {
   }
   if (status === "error") {
     return (
-      <p role="alert" className="text-sm text-red-400">
+      <p role="alert" className="text-sm text-[var(--dz-err)]">
         Could not load accounts.{" "}
         <button type="button" className="underline" onClick={() => load()}>
           Try again
@@ -121,7 +121,7 @@ export function ManageUsers() {
     <div className="flex flex-col gap-4">
       <div className="relative max-w-sm">
         <Search
-          className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-zinc-500"
+          className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[var(--dz-faint)]"
           aria-hidden
         />
         <Input
@@ -135,15 +135,15 @@ export function ManageUsers() {
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-[var(--dz-err)]">
           {error}
         </p>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-white/10">
+      <div className="overflow-x-auto rounded-xl border border-[var(--dz-border)]">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-white/10 text-left text-zinc-400">
+            <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">
               <th className="p-3 font-medium">Name</th>
               <th className="p-3 font-medium">Email</th>
               <th className="p-3 font-medium">Role</th>
@@ -156,7 +156,7 @@ export function ManageUsers() {
           <tbody>
             {shown.length === 0 && (
               <tr>
-                <td colSpan={5} className="p-6 text-center text-zinc-400">
+                <td colSpan={5} className="p-6 text-center text-[var(--dz-muted)]">
                   No accounts match.
                 </td>
               </tr>
@@ -168,16 +168,16 @@ export function ManageUsers() {
                 <tr
                   key={u.id}
                   aria-busy={busy}
-                  className="border-b border-white/5 last:border-0"
+                  className="border-b border-[var(--dz-border)] last:border-0"
                 >
-                  <td className="p-3 text-zinc-100">
+                  <td className="p-3 text-[var(--dz-text)]">
                     {u.full_name || "—"}
-                    {self && <span className="ml-1.5 text-xs text-zinc-400">(you)</span>}
+                    {self && <span className="ml-1.5 text-xs text-[var(--dz-muted)]">(you)</span>}
                   </td>
-                  <td className="p-3 text-zinc-300">{u.email}</td>
+                  <td className="p-3 text-[var(--dz-muted)]">{u.email}</td>
                   <td className="p-3">
                     {u.role === "club" || self ? (
-                      <span className="text-zinc-200">
+                      <span className="text-[var(--dz-text)]">
                         {ROLE_LABEL[u.role] ?? u.role}
                       </span>
                     ) : (
@@ -196,10 +196,10 @@ export function ManageUsers() {
                             return;
                           void patch(u, { role });
                         }}
-                        className="h-8 rounded-md border border-white/15 bg-transparent px-2 text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dz-accent)]"
+                        className="h-8 rounded-md border border-[var(--dz-border-strong)] bg-transparent px-2 text-[var(--dz-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dz-accent)]"
                       >
                         {ROLE_CHOICES.map((r) => (
-                          <option key={r} value={r} className="bg-zinc-900">
+                          <option key={r} value={r} className="bg-[var(--dz-surface-1)]">
                             {ROLE_LABEL[r]}
                           </option>
                         ))}
@@ -208,9 +208,9 @@ export function ManageUsers() {
                   </td>
                   <td className="p-3">
                     {u.is_active ? (
-                      <span className="text-emerald-300">Allowed</span>
+                      <span className="text-[var(--dz-ok)]">Allowed</span>
                     ) : (
-                      <span className="text-red-300">Blocked</span>
+                      <span className="text-[var(--dz-err)]">Blocked</span>
                     )}
                   </td>
                   <td className="p-3 text-right">
@@ -220,7 +220,7 @@ export function ManageUsers() {
                         variant="outline"
                         disabled={busy}
                         onClick={() => toggleBlock(u)}
-                        className={u.is_active ? "text-red-300" : ""}
+                        className={u.is_active ? "text-[var(--dz-err)]" : ""}
                       >
                         {u.is_active ? (
                           <Ban className="size-3.5" aria-hidden />
@@ -238,7 +238,7 @@ export function ManageUsers() {
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-[var(--dz-faint)]">
         Club logins are added and removed from the Clubs tab. Blocking a club
         owner here blocks only the login; the club stays listed.
       </p>

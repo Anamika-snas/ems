@@ -14,6 +14,11 @@
   --dz-muted: #aaa6c4;
   --dz-faint: #8d89aa;
   --dz-accent: #b57cff;
+  /* Status text: ok / error / warning / info (light values in organizer-theme.css). */
+  --dz-ok: #6ee7b7;
+  --dz-err: #f87171;
+  --dz-warn: #fcd34d;
+  --dz-info: #7dd3fc;
   --dz-r-sm: var(--radius-control);
   --dz-r-md: var(--radius-card);
   --dz-r-lg: var(--radius-panel);

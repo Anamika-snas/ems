@@ -130,7 +130,7 @@ export function ManageSelfHostedEvents() {
     switch (status) {
       case "draft":
         return (
-          <Badge className="bg-neutral-600 hover:bg-neutral-700 text-white">
+          <Badge className="bg-neutral-600 hover:bg-[var(--dz-surface-3)] text-white">
             Draft
           </Badge>
         );
@@ -155,7 +155,7 @@ export function ManageSelfHostedEvents() {
         );
       default:
         return (
-          <Badge className="bg-neutral-600 hover:bg-neutral-700 text-white">
+          <Badge className="bg-neutral-600 hover:bg-[var(--dz-surface-3)] text-white">
             Unknown
           </Badge>
         );
@@ -181,26 +181,26 @@ export function ManageSelfHostedEvents() {
         ))}
       </div>
       {actionError && (
-        <p role="alert" className="mb-4 text-sm text-red-400">
+        <p role="alert" className="mb-4 text-sm text-[var(--dz-err)]">
           {actionError}
         </p>
       )}
 
-      <Card className="bg-neutral-800 border-neutral-700">
+      <Card className="bg-[var(--dz-surface-1)] border-[var(--dz-border)]">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-neutral-700">
-                <th className="text-left p-4 text-white font-medium">Club</th>
-                <th className="text-left p-4 text-white font-medium">
+              <tr className="border-b border-[var(--dz-border)]">
+                <th className="text-left p-4 text-[var(--dz-text)] font-medium">Club</th>
+                <th className="text-left p-4 text-[var(--dz-text)] font-medium">
                   Event Details
                 </th>
-                <th className="text-left p-4 text-white font-medium">
+                <th className="text-left p-4 text-[var(--dz-text)] font-medium">
                   Date & Attendees
                 </th>
-                <th className="text-left p-4 text-white font-medium">Budget</th>
-                <th className="text-left p-4 text-white font-medium">Status</th>
-                <th className="text-left p-4 text-white font-medium">
+                <th className="text-left p-4 text-[var(--dz-text)] font-medium">Budget</th>
+                <th className="text-left p-4 text-[var(--dz-text)] font-medium">Status</th>
+                <th className="text-left p-4 text-[var(--dz-text)] font-medium">
                   Actions
                 </th>
               </tr>
@@ -208,7 +208,7 @@ export function ManageSelfHostedEvents() {
             <tbody>
               {!loading && events.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-sm text-neutral-400">
+                  <td colSpan={6} className="p-8 text-center text-sm text-[var(--dz-muted)]">
                     No events here.
                   </td>
                 </tr>
@@ -216,7 +216,7 @@ export function ManageSelfHostedEvents() {
               {events.map((event) => (
                 <tr
                   key={event.id}
-                  className="border-b border-neutral-700 hover:bg-neutral-750"
+                  className="border-b border-[var(--dz-border)] hover:bg-[var(--dz-surface-2)]"
                 >
                   <td className="p-4">
                     <div className="flex items-center gap-3">
@@ -233,10 +233,10 @@ export function ManageSelfHostedEvents() {
                         </AvatarFallback>
                       </Avatar>
                       <div>
-                        <div className="text-white font-medium text-sm">
+                        <div className="text-[var(--dz-text)] font-medium text-sm">
                           {event.clubs?.name || "Unknown Club"}
                         </div>
-                        <div className="text-neutral-400 text-xs">
+                        <div className="text-[var(--dz-muted)] text-xs">
                           {event.clubs?.email || ""}
                         </div>
                       </div>
@@ -244,29 +244,29 @@ export function ManageSelfHostedEvents() {
                   </td>
                   <td className="p-4">
                     <div>
-                      <div className="text-white font-medium text-sm mb-1">
+                      <div className="text-[var(--dz-text)] font-medium text-sm mb-1">
                         {event.name}
                       </div>
-                      <div className="text-neutral-400 text-xs mb-1">
+                      <div className="text-[var(--dz-muted)] text-xs mb-1">
                         {event.event_type || ""}
                       </div>
-                      <div className="text-neutral-400 text-xs max-w-xs truncate">
+                      <div className="text-[var(--dz-muted)] text-xs max-w-xs truncate">
                         {event.additional_details || ""}
                       </div>
                     </div>
                   </td>
                   <td className="p-4">
                     <div>
-                      <div className="text-white text-sm">
+                      <div className="text-[var(--dz-text)] text-sm">
                         {new Date(event.start_datetime).toLocaleDateString()}
                       </div>
-                      <div className="text-neutral-400 text-xs">
+                      <div className="text-[var(--dz-muted)] text-xs">
                         {event.estimated_participants ?? 0} attendees
                       </div>
                     </div>
                   </td>
                   <td className="p-4">
-                    <div className="text-white font-medium text-sm">
+                    <div className="text-[var(--dz-text)] font-medium text-sm">
                       {event.estimated_budget !== null &&
                       event.estimated_budget !== undefined &&
                       event.estimated_budget !== ""
@@ -281,7 +281,7 @@ export function ManageSelfHostedEvents() {
                         size="sm"
                         variant="ghost"
                         aria-label={`View ${event.name}`}
-                        className="h-8 w-8 p-0 text-blue-400 hover:text-blue-300 hover:bg-neutral-700"
+                        className="h-8 w-8 p-0 text-[var(--dz-info)] hover:text-[var(--dz-info)] hover:bg-[var(--dz-surface-3)]"
                         onClick={() => {
                           setSelectedEvent(event);
                           setViewOpen(true);
@@ -299,7 +299,7 @@ export function ManageSelfHostedEvents() {
                           aria-label={`Approve ${event.name}`}
                           title="Approve"
                           onClick={() => decide(event.id, "approved")}
-                          className="h-8 w-8 p-0 text-green-400 hover:text-green-300 hover:bg-neutral-700"
+                          className="h-8 w-8 p-0 text-[var(--dz-ok)] hover:text-[var(--dz-ok)] hover:bg-[var(--dz-surface-3)]"
                         >
                           <Check className="h-4 w-4" />
                         </Button>
@@ -321,7 +321,7 @@ export function ManageSelfHostedEvents() {
                               return;
                             decide(event.id, "rejected");
                           }}
-                          className="h-8 w-8 p-0 text-red-400 hover:text-red-300 hover:bg-neutral-700"
+                          className="h-8 w-8 p-0 text-[var(--dz-err)] hover:text-[var(--dz-err)] hover:bg-[var(--dz-surface-3)]"
                         >
                           <X className="h-4 w-4" />
                         </Button>
@@ -353,15 +353,15 @@ export function ManageSelfHostedEvents() {
                 </div>
                 <div className="space-y-2">
                   <div>
-                    <p className="text-sm text-neutral-400">Name</p>
+                    <p className="text-sm text-[var(--dz-muted)]">Name</p>
                     <p className="font-medium">{selectedEvent?.name ?? "—"}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-neutral-400">Theme</p>
+                    <p className="text-sm text-[var(--dz-muted)]">Theme</p>
                     <p className="font-medium">{selectedEvent?.theme ?? "—"}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-neutral-400">Event Type</p>
+                    <p className="text-sm text-[var(--dz-muted)]">Event Type</p>
                     <Badge variant="secondary">
                       {selectedEvent?.event_type ?? "—"}
                     </Badge>
@@ -377,7 +377,7 @@ export function ManageSelfHostedEvents() {
                 </div>
                 <div className="space-y-2">
                   <div>
-                    <p className="text-sm text-neutral-400">Start</p>
+                    <p className="text-sm text-[var(--dz-muted)]">Start</p>
                     <p className="font-medium">
                       {selectedEvent?.start_datetime
                         ? new Date(
@@ -387,7 +387,7 @@ export function ManageSelfHostedEvents() {
                     </p>
                   </div>
                   <div>
-                    <p className="text-sm text-neutral-400">End</p>
+                    <p className="text-sm text-[var(--dz-muted)]">End</p>
                     <p className="font-medium">
                       {selectedEvent?.end_datetime
                         ? new Date(selectedEvent.end_datetime).toLocaleString()
@@ -405,7 +405,7 @@ export function ManageSelfHostedEvents() {
                 </div>
                 <div className="space-y-2">
                   <div className="flex justify-between">
-                    <span className="text-sm text-neutral-400">Estimated</span>
+                    <span className="text-sm text-[var(--dz-muted)]">Estimated</span>
                     <span className="font-medium">
                       {selectedEvent?.estimated_participants ?? "—"}
                     </span>
@@ -421,7 +421,7 @@ export function ManageSelfHostedEvents() {
               <div className="text-sm font-medium flex items-center gap-2 mb-3">
                 <DollarSign className="h-4 w-4" /> Budget
               </div>
-              <div className="text-2xl font-bold text-green-500">
+              <div className="text-2xl font-bold text-[var(--dz-ok)]">
                 {selectedEvent?.estimated_budget !== null &&
                 selectedEvent?.estimated_budget !== undefined &&
                 selectedEvent?.estimated_budget !== ""
@@ -451,7 +451,7 @@ export function ManageSelfHostedEvents() {
                   </a>
                 </Button>
               ) : (
-                <p className="text-sm text-neutral-400">No file uploaded</p>
+                <p className="text-sm text-[var(--dz-muted)]">No file uploaded</p>
               )}
             </div>
           </Card>

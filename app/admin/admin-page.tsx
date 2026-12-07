@@ -57,7 +57,7 @@ export default function AdminPage() {
         <h1 className="mt-1 text-2xl font-semibold leading-tight tracking-[-0.02em] sm:text-[28px]">
           {SECTIONS[section].title}
         </h1>
-        <p className="mt-1.5 text-sm text-zinc-400">
+        <p className="mt-1.5 text-sm text-[var(--dz-muted)]">
           {SECTIONS[section].subtitle}
         </p>
       </div>

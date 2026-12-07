@@ -85,18 +85,18 @@ export function ManageClubs() {
       <AddClubForm onCreated={load} />
 
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-[var(--dz-err)]">
           {error}
         </p>
       )}
 
       {status === "loading" && (
-        <p className="flex items-center gap-2 text-sm text-zinc-400">
+        <p className="flex items-center gap-2 text-sm text-[var(--dz-muted)]">
           <Loader2 className="size-4 animate-spin" aria-hidden /> Loading clubs…
         </p>
       )}
       {status === "error" && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-[var(--dz-err)]">
           Could not load clubs.{" "}
           <button type="button" className="underline" onClick={() => load()}>
             Try again
@@ -117,7 +117,7 @@ export function ManageClubs() {
                 variant="outline"
                 disabled={busyId === c.id}
                 onClick={() => setActive(c, false)}
-                className="text-red-300"
+                className="text-[var(--dz-err)]"
               >
                 <Trash2 className="size-3.5" aria-hidden />
                 Remove
@@ -166,14 +166,14 @@ function ClubTable({
 }) {
   return (
     <section>
-      <h2 className="mb-2 text-sm font-semibold text-zinc-200">{title}</h2>
+      <h2 className="mb-2 text-sm font-semibold text-[var(--dz-text)]">{title}</h2>
       {clubs.length === 0 ? (
-        <p className="text-sm text-zinc-400">{empty}</p>
+        <p className="text-sm text-[var(--dz-muted)]">{empty}</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-white/10">
+        <div className="overflow-x-auto rounded-xl border border-[var(--dz-border)]">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-white/10 text-left text-zinc-400">
+              <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">
                 <th className="p-3 font-medium">Club</th>
                 <th className="p-3 font-medium">Login email</th>
                 <th className="p-3 font-medium">Login</th>
@@ -187,19 +187,19 @@ function ClubTable({
                 <tr
                   key={c.id}
                   aria-busy={busyId === c.id}
-                  className="border-b border-white/5 last:border-0"
+                  className="border-b border-[var(--dz-border)] last:border-0"
                 >
-                  <td className="p-3 font-medium text-zinc-100">
+                  <td className="p-3 font-medium text-[var(--dz-text)]">
                     {c.name || "Unnamed club"}
                   </td>
-                  <td className="p-3 text-zinc-300">
+                  <td className="p-3 text-[var(--dz-muted)]">
                     {c.owner?.email || c.email || "—"}
                   </td>
                   <td className="p-3">
                     {c.owner?.is_active === false ? (
-                      <span className="text-red-300">Blocked</span>
+                      <span className="text-[var(--dz-err)]">Blocked</span>
                     ) : (
-                      <span className="text-emerald-300">Can sign in</span>
+                      <span className="text-[var(--dz-ok)]">Can sign in</span>
                     )}
                   </td>
                   <td className="p-3 text-right">{action(c)}</td>
@@ -264,7 +264,7 @@ function AddClubForm({ onCreated }: { onCreated: () => void }) {
           Add club
         </Button>
         {note?.ok && (
-          <p role="status" className="mt-2 text-sm text-emerald-300">
+          <p role="status" className="mt-2 text-sm text-[var(--dz-ok)]">
             {note.text}
           </p>
         )}
@@ -275,7 +275,7 @@ function AddClubForm({ onCreated }: { onCreated: () => void }) {
   return (
     <form
       onSubmit={submit}
-      className="grid gap-4 rounded-xl border border-white/10 p-4 sm:grid-cols-3"
+      className="grid gap-4 rounded-xl border border-[var(--dz-border)] p-4 sm:grid-cols-3"
       aria-busy={busy}
     >
       <div className="grid gap-1.5">
@@ -314,7 +314,7 @@ function AddClubForm({ onCreated }: { onCreated: () => void }) {
           onChange={(e) => setPassword(e.target.value)}
           disabled={busy}
         />
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-[var(--dz-muted)]">
           Leave empty only if this email already has an account.
         </p>
       </div>
@@ -337,7 +337,7 @@ function AddClubForm({ onCreated }: { onCreated: () => void }) {
         {note && (
           <p
             role={note.ok ? "status" : "alert"}
-            className={`text-sm ${note.ok ? "text-emerald-300" : "text-red-400"}`}
+            className={`text-sm ${note.ok ? "text-[var(--dz-ok)]" : "text-[var(--dz-err)]"}`}
           >
             {note.text}
           </p>

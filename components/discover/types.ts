@@ -1,3 +1,4 @@
+import { categoryLabel } from "@/lib/events/lifecycle";
 import { toEventCategory } from "@/components/ui/category-badge";
 
 export type DiscoverEvent = {
@@ -12,12 +13,14 @@ export type DiscoverEvent = {
   city: string | null;
   banners: Record<string, string> | null;
   status?: string | null;
+  /** events.category slug (hackathon, cultural…). */
+  category?: string | null;
   club: { name: string } | null;
 };
 
 /** Column list for `supabase.from("events").select(...)` → DiscoverEvent. */
 export const EVENT_FIELDS =
-  "id,name,description,start_datetime,end_datetime,event_type,theme,venue,city,banners,status,clubs(name)";
+  "id,name,description,start_datetime,end_datetime,event_type,theme,venue,city,banners,status,category,clubs(name)";
 
 type RawEvent = Omit<DiscoverEvent, "club"> & {
   clubs: { name: string } | { name: string }[] | null;
@@ -88,6 +91,9 @@ export function eventCover(e: DiscoverEvent, index: number) {
 }
 
 export function eventCategory(e: DiscoverEvent) {
+  // The club's chosen category wins; older events fall back to the theme.
+  const chosen = categoryLabel(e.category);
+  if (chosen) return chosen;
   // Long themes ("Artificial Intelligence & Machine Learning") are cut off
   // by the pill's CSS truncation.
   const theme = e.theme?.trim();

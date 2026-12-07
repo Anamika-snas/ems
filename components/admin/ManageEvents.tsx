@@ -35,6 +35,8 @@ import type { Attendee } from "@/app/api/events/[id]/attendance/route";
 import { downloadResults } from "@/lib/excel/results-workbook";
 import { isScheduled } from "@/lib/events/visibility";
 import { StageBadge } from "@/components/events/StageBadge";
+import { CategoryBadge } from "@/components/events/CategoryBadge";
+import { useCategories } from "@/components/events/useCategories";
 import { hasEnded } from "@/lib/events/lifecycle";
 
 const FILTERS = [
@@ -90,6 +92,8 @@ export function ManageEvents() {
   );
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
+  const categories = useCategories();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -131,12 +135,13 @@ export function ManageEvents() {
       } else if (filter !== "all" && filter !== "archived") {
         if (s !== filter) return false;
       }
+      if (category && e.category !== category) return false;
       if (!q) return true;
       return [e.name, e.club_name, e.venue, e.theme]
         .filter(Boolean)
         .some((v) => v!.toLowerCase().includes(q));
     });
-  }, [events, filter, query]);
+  }, [events, filter, query, category]);
 
   const run = async (id: string, fn: () => Promise<void>) => {
     setBusyId(id);
@@ -243,6 +248,19 @@ export function ManageEvents() {
             className="pl-8"
           />
         </div>
+        <select
+          aria-label="Filter by category"
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          className="h-9 rounded-md border border-[var(--dz-border)] bg-[var(--dz-surface-1)] px-2 text-sm text-[var(--dz-text)]"
+        >
+          <option value="">All categories</option>
+          {categories.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </select>
         <div className="flex flex-wrap gap-1.5 sm:ml-auto">
           {FILTERS.map((f) => (
             <Button
@@ -307,8 +325,14 @@ export function ManageEvents() {
                     <div className="truncate font-medium text-[var(--dz-text)]">
                       {ev.name}
                     </div>
-                    <div className="truncate text-xs text-[var(--dz-faint)]">
-                      {ev.hosted === "iic" ? "IIC" : ev.theme || ev.event_type}
+                    <div className="mt-1 flex items-center gap-1.5 truncate text-xs text-[var(--dz-faint)]">
+                      {ev.category ? (
+                        <CategoryBadge category={ev.category} />
+                      ) : ev.hosted === "iic" ? (
+                        "IIC"
+                      ) : (
+                        ev.theme || ev.event_type
+                      )}
                     </div>
                   </td>
                   <td className="whitespace-nowrap p-3 text-[var(--dz-muted)]">

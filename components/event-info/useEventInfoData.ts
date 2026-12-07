@@ -3,6 +3,7 @@ import logger from "@/lib/logger";
 
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase/browserClient";
+import { db } from "@/lib/data/client";
 import type { EventBanners } from "@/types/database";
 import type { FormField, Coupon, Ticket, Event, BannerState } from "./types";
 
@@ -199,7 +200,7 @@ export function useEventInfoData(
       const endDateTime = new Date(
         startDateTime.getTime() + 2 * 60 * 60 * 1000
       );
-      const { error } = await supabase
+      const { error } = await db
         .from("events")
         .update({
           name: eventDetails.name,
@@ -237,7 +238,7 @@ export function useEventInfoData(
 
   const loadFormFields = async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("event_forms")
         .select("*")
         .eq("event_id", event.id)
@@ -263,7 +264,7 @@ export function useEventInfoData(
   const addFormField = async () => {
     if (!newField.label || !event) return;
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("event_forms")
         .insert([
           {
@@ -301,7 +302,7 @@ export function useEventInfoData(
 
   const removeFormField = async (id: string) => {
     try {
-      const { error } = await supabase
+      const { error } = await db
         .from("event_forms")
         .delete()
         .eq("id", id);
@@ -328,7 +329,7 @@ export function useEventInfoData(
 
   const loadCoupons = async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("event_coupons")
         .select("*")
         .eq("event_id", event.id);
@@ -355,7 +356,7 @@ export function useEventInfoData(
   const addCoupon = async () => {
     if (!newCoupon.code || !event) return;
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("event_coupons")
         .insert([
           {
@@ -398,7 +399,7 @@ export function useEventInfoData(
     try {
       const coupon = coupons.find((c) => c.id === id);
       if (!coupon) return;
-      const { error } = await supabase
+      const { error } = await db
         .from("event_coupons")
         .update({ is_active: !coupon.active })
         .eq("id", id);
@@ -418,7 +419,7 @@ export function useEventInfoData(
 
   const removeCoupon = async (id: string) => {
     try {
-      const { error } = await supabase
+      const { error } = await db
         .from("event_coupons")
         .delete()
         .eq("id", id);
@@ -446,7 +447,7 @@ export function useEventInfoData(
 
   const loadTickets = async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("event_tickets")
         .select("*")
         .eq("event_id", event.id);
@@ -472,7 +473,7 @@ export function useEventInfoData(
   const addTicket = async () => {
     if (!newTicket.name || !event) return;
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("event_tickets")
         .insert([
           {
@@ -518,7 +519,7 @@ export function useEventInfoData(
 
   const removeTicket = async (id: string) => {
     try {
-      const { error } = await supabase
+      const { error } = await db
         .from("event_tickets")
         .delete()
         .eq("id", id);

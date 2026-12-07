@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Calendar, Edit, Trash2, Info } from "lucide-react";
-import { supabase } from "@/lib/supabase/browserClient";
+import { db } from "@/lib/data/client";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import OptionWheel from "@/components/option-wheel";
@@ -117,7 +117,7 @@ export function EventCreationPage() {
       const startDateTime = new Date(eventData.startDate).toISOString();
       const endDateTime = new Date(eventData.endDate).toISOString();
 
-      const { error } = await supabase
+      const { error } = await db
         .from("events")
         .insert([
           {

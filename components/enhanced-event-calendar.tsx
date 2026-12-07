@@ -52,6 +52,7 @@ import {
   Users,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase/browserClient";
+import { db } from "@/lib/data/client";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import {
   format,
@@ -158,7 +159,7 @@ export function EnhancedEventCalendar({
       "Are you sure you want to delete this event? This action cannot be undone."
     );
     if (!ok) return;
-    const { error } = await supabase.from("events").delete().eq("id", eventId);
+    const { error } = await db.from("events").delete().eq("id", eventId);
     if (error) {
       console.error("Failed to delete event:", error.message);
       return;
@@ -230,7 +231,7 @@ export function EnhancedEventCalendar({
       const semester = parts.length >= 2 ? `${parts[0]}-${parts[1]}` : "";
       const quarter = parts.length >= 4 ? `${parts[2]}-${parts[3]}` : "";
 
-      let query = supabase
+      let query = db
         .from("events")
         .select(
           `
@@ -367,7 +368,7 @@ export function EnhancedEventCalendar({
         date_range: getDateRange(semesterQuarter).replace(" - ", "-"),
       };
 
-      const { error } = await supabase.from("events").insert(payload);
+      const { error } = await db.from("events").insert(payload);
       if (error) throw error;
 
       setSubmitSuccess("Event created successfully.");

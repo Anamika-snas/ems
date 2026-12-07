@@ -1,48 +1,30 @@
 /**
  * lib/api/storage-auth.ts
  *
- * Shared authorization logic for storage upload/delete routes.
- * Validates that the acting user owns the event at the head of the storage path.
+ * Shared authorization for storage upload/delete routes. Files live under
+ * `<eventId>/…`; the caller must manage that event (its club, the admin, or
+ * faculty for IIC events — same rule as the data gateway).
  */
 
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import type { Actor } from "@/lib/auth/actor";
+import { managesEvent, type EventFacts } from "@/lib/data/policies";
 
-/**
- * Checks if the given user owns the event whose ID is the first path segment.
- *
- * @param path — Storage path, e.g. "abc123/banners/logo.png"
- * @param userId — Acting user's UUID from session
- * @returns true if authorized, false otherwise
- */
 export async function authorizeEventStoragePath(
   path: string,
-  userId: string
+  actor: Actor
 ): Promise<boolean> {
-  // Extract event ID from path (first segment before "/")
   const firstSlash = path.indexOf("/");
   if (firstSlash === -1) return false;
-
   const eventId = path.substring(0, firstSlash);
   if (!eventId) return false;
 
-  // Look up the event's club_id
-  const { data: event, error: eventErr } = await supabaseAdmin
+  const { data: event, error } = await supabaseAdmin
     .from("events")
-    .select("club_id")
+    .select("id, club_id, hosted, status")
     .eq("id", eventId)
     .maybeSingle();
+  if (error || !event) return false;
 
-  if (eventErr || !event) return false;
-
-  // Look up the club's owner
-  const { data: club, error: clubErr } = await supabaseAdmin
-    .from("clubs")
-    .select("owner_id")
-    .eq("id", event.club_id)
-    .maybeSingle();
-
-  if (clubErr || !club) return false;
-
-  // Authorize if the club's owner_id matches the session user
-  return club.owner_id === userId;
+  return managesEvent({ actor, events: new Map() }, event as EventFacts);
 }

@@ -4,6 +4,7 @@ import logger from "@/lib/logger";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { supabase } from "@/lib/supabase/browserClient";
+import { db } from "@/lib/data/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -165,7 +166,7 @@ export default function ProfilePage() {
           .eq("id", sessionUserId)
           .maybeSingle(),
         // Fetch all events for this club for stats and banners
-        supabase
+        db
           .from("events")
           .select("id, hosted, banners")
           .eq("club_id", sessionUserId),
@@ -227,7 +228,7 @@ export default function ProfilePage() {
       setIsUpdating(true);
       setUpdateError(null);
 
-      const { error } = await supabase.from("clubs").upsert({
+      const { error } = await db.from("clubs").upsert({
         id: sessionUserId,
         name: editForm.name,
         about: editForm.about,
@@ -264,7 +265,7 @@ export default function ProfilePage() {
 
   // Student Council functions
   const fetchStudentCouncil = useCallback(async () => {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("student_council")
       .select("*")
       .eq("club_id", sessionUserId);
@@ -324,7 +325,7 @@ export default function ProfilePage() {
         studentData.id = editingStudent.id;
       }
 
-      const { error } = await supabase
+      const { error } = await db
         .from("student_council")
         .upsert(studentData);
 
@@ -349,7 +350,7 @@ export default function ProfilePage() {
     if (!confirm("Are you sure you want to delete this member?")) return;
 
     try {
-      const { error } = await supabase
+      const { error } = await db
         .from("student_council")
         .delete()
         .eq("id", id);
@@ -368,7 +369,7 @@ export default function ProfilePage() {
 
   // Faculty Council functions
   const fetchFacultyCouncil = useCallback(async () => {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("faculty_council")
       .select("*")
       .eq("club_id", sessionUserId);
@@ -445,7 +446,7 @@ export default function ProfilePage() {
         facultyData.id = editingFaculty.id;
       }
 
-      const { error } = await supabase
+      const { error } = await db
         .from("faculty_council")
         .upsert(facultyData);
 
@@ -470,7 +471,7 @@ export default function ProfilePage() {
     if (!confirm("Are you sure you want to delete this member?")) return;
 
     try {
-      const { error } = await supabase
+      const { error } = await db
         .from("faculty_council")
         .delete()
         .eq("id", id);

@@ -6,7 +6,7 @@ import { UserProfile } from "@/components/user-profile";
 import { ChangePassword } from "@/components/change-password";
 import Certificates from "@/components/certificates";
 import { useSession } from "next-auth/react";
-import { supabase } from "@/lib/supabase/browserClient";
+import { fetchMyRole } from "@/components/discover/useUserRole";
 
 // Sections of /user/profile, picked by ?tab=. The app sidebar links to each
 // one, so the page has no tab bar of its own. ("my-bookings" redirects to
@@ -36,20 +36,16 @@ export default function ProfilePage() {
     if (!session?.user?.email) return;
 
     const checkRole = async () => {
-      const { data, error } = await supabase
-        .from("users")
-        .select("role")
-        .eq("email", session.user?.email)
-        .single();
+      const { role, error } = await fetchMyRole();
 
       if (error) {
         logger.error("Error fetching role:", error);
         return;
       }
 
-      if (data?.role === "club") {
+      if (role === "club") {
         router.push("/club");
-      } else if (data?.role === "admin") {
+      } else if (role === "admin") {
         router.push("/admin");
       }
       // else stay here (profile page)

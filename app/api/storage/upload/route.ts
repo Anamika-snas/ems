@@ -8,8 +8,7 @@
 
 import logger from "@/lib/logger";
 import { NextRequest } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { getActor } from "@/lib/auth/actor";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { storageUploadSchema } from "@/lib/api/schemas";
 import { authorizeEventStoragePath } from "@/lib/api/storage-auth";
@@ -30,10 +29,8 @@ const POSTER_BANNER_PATH = /^([^/]+)\/banners\/banner_1x1\./;
 
 export async function POST(req: NextRequest) {
   // ── 1. Authentication ──────────────────────────────────────────────────────
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return unauthorized();
-
-  const userId = session.user.id;
+  const actor = await getActor();
+  if (!actor) return unauthorized();
 
   try {
     const form = await req.formData();
@@ -58,7 +55,7 @@ export async function POST(req: NextRequest) {
     // ── 4. Path ownership enforcement ─────────────────────────────────────
     // Paths are scoped to events. Verify the acting user owns the event
     // at the head of the path.
-    const authorized = await authorizeEventStoragePath(path, userId);
+    const authorized = await authorizeEventStoragePath(path, actor);
     if (!authorized) {
       return forbidden(
         "You do not have permission to upload to this event's storage"
@@ -96,7 +93,10 @@ export async function POST(req: NextRequest) {
             .update({ theme_colors: theme })
             .eq("id", eventId);
           if (themeError) {
-            console.error("[upload] Failed to save theme_colors:", themeError.message);
+            console.error(
+              "[upload] Failed to save theme_colors:",
+              themeError.message
+            );
           }
         }
       } catch (err) {

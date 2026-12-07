@@ -3,6 +3,7 @@ import logger from "@/lib/logger";
 
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase/browserClient";
+import { db } from "@/lib/data/client";
 import type { DbEvent } from "@/types/database";
 import type { AfterEventReportData } from "@/components/event-report-dialog";
 import type { IICEventData, IICClub, CreateIICEventForm } from "./types";
@@ -31,7 +32,7 @@ export function useIICEventCalendar() {
       const semester = parts.length >= 2 ? `${parts[0]}-${parts[1]}` : "";
       const quarter = parts.length >= 4 ? `${parts[2]}-${parts[3]}` : "";
 
-      let query = supabase
+      let query = db
         .from("events")
         .select(
           `id, name, additional_details, quarter, semester, description,
@@ -48,7 +49,7 @@ export function useIICEventCalendar() {
       if (error) throw error;
 
       const eventIds = (data ?? []).map((e: Pick<DbEvent, "id">) => e.id);
-      const { data: reports } = await supabase
+      const { data: reports } = await db
         .from("after_event_reports")
         .select("event_id")
         .in("event_id", eventIds);
@@ -143,7 +144,7 @@ export function useIICEventCalendar() {
       "Are you sure you want to delete this event? This action cannot be undone."
     );
     if (!ok) return;
-    const { error } = await supabase.from("events").delete().eq("id", eventId);
+    const { error } = await db.from("events").delete().eq("id", eventId);
     if (error) {
       logger.error("Failed to delete event:", error.message);
       return;
@@ -163,7 +164,7 @@ export function useIICEventCalendar() {
       setReportLoading(true);
       setReportData(null);
       setReportOpen(true);
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("after_event_reports")
         .select("*")
         .eq("event_id", eventId)
@@ -223,7 +224,7 @@ export function useIICEventCalendar() {
         date_range: dateRange,
       };
 
-      const { error } = await supabase.from("events").insert(payload);
+      const { error } = await db.from("events").insert(payload);
       if (error) throw error;
 
       setSubmitSuccess("Event created successfully.");

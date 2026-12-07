@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import logger from "@/lib/logger";
-import { supabase } from "@/lib/supabase/browserClient";
+import { db } from "@/lib/data/client";
 
 export type Registration = {
   id: string;
@@ -43,20 +43,22 @@ export function useEventLedger(eventId: string | undefined) {
     if (!eventId) return;
     setError(null);
     const [regs, tix] = await Promise.all([
-      supabase
+      db
         .from("event_participants")
         .select(
           "id, name, email, pass_type, registration_status, registration_date, ticket_id"
         )
         .eq("event_id", eventId)
         .order("registration_date", { ascending: false }),
-      supabase
+      db
         .from("event_tickets")
         .select("id, name, price, available_quantity, sold_quantity")
         .eq("event_id", eventId)
         .order("price"),
     ]);
-    if (regs.error || tix.error) {
+    // Signed out (demo): registrations are private, so the list is just empty.
+    const signedOut = regs.error?.status === 401 && !tix.error;
+    if ((regs.error && !signedOut) || tix.error) {
       logger.error(
         "[ledger] load failed:",
         regs.error?.message ?? tix.error?.message
@@ -95,7 +97,7 @@ export function useEventLedger(eventId: string | undefined) {
       setRegistrations((rs) =>
         rs.map((r) => (ids.includes(r.id) ? { ...r, ...patch } : r))
       );
-      const { error: err } = await supabase
+      const { error: err } = await db
         .from("event_participants")
         .update(patch)
         .in("id", ids);

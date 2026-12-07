@@ -22,7 +22,7 @@ import {
   FileText,
   ExternalLink,
 } from "lucide-react";
-import { supabase } from "@/lib/supabase/browserClient";
+import { db } from "@/lib/data/client";
 type DBEvent = {
   id: string;
   name: string;
@@ -66,7 +66,7 @@ export function ManageSelfHostedEvents() {
     let ignore = false;
     const loadEvents = async () => {
       // Every club-submitted event in the chosen state (global view).
-      let query = supabase
+      let query = db
         .from("events")
         .select(
           "id, name, status, start_datetime, end_datetime, theme, event_type, additional_details, estimated_budget, estimated_participants, event_blueprint, club_id, clubs(name, avatar_url, email)"

@@ -5,9 +5,9 @@ import React, { Suspense, useId, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { signIn, signOut, useSession } from "next-auth/react";
-import { supabase } from "@/lib/supabase/browserClient";
 import {
   ROLE_HOME,
+  fetchMyRole,
   toUserRole,
   useUserRole,
 } from "@/components/discover/useUserRole";
@@ -103,12 +103,8 @@ function SignInView() {
     if (!hasCallback) {
       // Same role lookup the app uses elsewhere; a failure means the
       // default home, and the role pages redirect on from there.
-      const { data } = await supabase
-        .from("users")
-        .select("role")
-        .eq("email", email.trim().toLowerCase())
-        .maybeSingle();
-      target = ROLE_HOME[toUserRole(data?.role)];
+      const { role } = await fetchMyRole();
+      target = ROLE_HOME[toUserRole(role)];
     }
     // Full reload so the session is picked up everywhere.
     window.location.replace(target);
@@ -353,8 +349,8 @@ function SignInView() {
 
             {mode === "signup" && (
               <p className="az-note az-note--info">
-                Students sign up with their college email (@mlrit.ac.in). Passwords need{" "}
-                {MIN_PASSWORD}+ characters.
+                Students sign up with their college email (@mlrit.ac.in).
+                Passwords need {MIN_PASSWORD}+ characters.
               </p>
             )}
             {showForgot && mode === "signin" && (

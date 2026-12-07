@@ -4,7 +4,8 @@ import logger from "@/lib/logger";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Upload, FileText, Share2 } from "lucide-react";
-import { canonicalStorageUrl, supabase } from "@/lib/supabase/browserClient";
+import { canonicalStorageUrl } from "@/lib/supabase/browserClient";
+import { db } from "@/lib/data/client";
 import type { DbAfterEventReport } from "@/types/database";
 import { toast } from "sonner";
 import type {
@@ -101,7 +102,7 @@ export function useAfterEventReport(eventId: string) {
     const loadExistingReport = async () => {
       if (!sessionUserId) return;
       try {
-        const { data, error } = await supabase
+        const { data, error } = await db
           .from("after_event_reports")
           .select("*")
           .eq("submitted_by", sessionUserId)
@@ -308,18 +309,26 @@ export function useAfterEventReport(eventId: string) {
     bucket: string,
     path: string
   ): Promise<string> => {
-    const sanitizedPath = sanitizeFilename(path);
-    const { data, error } = await supabase.storage
-      .from(bucket)
-      .upload(sanitizedPath, file, {
-        cacheControl: "3600",
-        upsert: false,
-        contentType: file.type || "application/octet-stream",
-      });
-    if (error) throw error;
-    const { data: pub } = supabase.storage.from(bucket).getPublicUrl(data.path);
-    if (!pub.publicUrl) throw new Error("Failed to get public URL");
-    return canonicalStorageUrl(pub.publicUrl);
+    // Keep the "<eventId>/" folder; clean only the file name.
+    const cut = path.lastIndexOf("/");
+    const cleanPath =
+      cut === -1
+        ? sanitizeFilename(path)
+        : `${path.slice(0, cut)}/${sanitizeFilename(path.slice(cut + 1))}`;
+    // Goes through the server, which checks you manage this event.
+    const form = new FormData();
+    form.set("bucket", bucket);
+    form.set("path", cleanPath);
+    form.set("file", file);
+    const res = await fetch("/api/storage/upload", {
+      method: "POST",
+      body: form,
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body?.error ?? "Upload failed");
+    const publicUrl = body?.data?.publicUrl;
+    if (!publicUrl) throw new Error("Failed to get public URL");
+    return canonicalStorageUrl(publicUrl);
   };
 
   // ── Upsert report row ──────────────────────────────────────────────────────
@@ -336,14 +345,14 @@ export function useAfterEventReport(eventId: string) {
     };
 
     if (reportId) {
-      const { error } = await supabase
+      const { error } = await db
         .from("after_event_reports")
         .update(payload)
         .eq("id", reportId);
       if (error) throw error;
       return reportId;
     } else {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("after_event_reports")
         .insert(payload)
         .select("id")

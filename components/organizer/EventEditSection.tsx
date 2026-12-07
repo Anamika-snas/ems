@@ -4,7 +4,7 @@ import type React from "react";
 import { useId, useState } from "react";
 import { AlertCircle, CheckCircle2, ImagePlus, Loader2 } from "lucide-react";
 import logger from "@/lib/logger";
-import { supabase } from "@/lib/supabase/browserClient";
+import { db } from "@/lib/data/client";
 import FormsTab from "@/components/event-info/forms-tab";
 import CouponsTab from "@/components/event-info/coupons-tab";
 import TicketsTab from "@/components/event-info/tickets-tab";
@@ -198,7 +198,7 @@ export function EventEditSection({
       website: form.website.trim() || null,
     };
     try {
-      let { error } = await supabase
+      let { error } = await db
         .from("events")
         .update({ ...core, ...extras })
         .eq("id", event.id);
@@ -206,7 +206,7 @@ export function EventEditSection({
       // 42703 / PGRST204: a column from the extras migration is missing.
       if (error && (error.code === "42703" || error.code === "PGRST204")) {
         partial = true;
-        ({ error } = await supabase
+        ({ error } = await db
           .from("events")
           .update(core)
           .eq("id", event.id));
@@ -272,7 +272,7 @@ export function EventEditSection({
         return;
       }
       const next = { ...banners, [slot.json]: publicUrl };
-      const { error } = await supabase
+      const { error } = await db
         .from("events")
         .update({ banners: next })
         .eq("id", event.id);

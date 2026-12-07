@@ -17,6 +17,7 @@ import {
 import Image from "next/image";
 import { Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase/browserClient";
+import { db } from "@/lib/data/client";
 import type { BannerState, Event } from "./types";
 
 interface DetailsTabProps {
@@ -268,7 +269,7 @@ export default function DetailsTab(props: DetailsTabProps) {
                         setBanners(nextState);
                         try {
                           const json = buildBannersJson(nextState);
-                          const { error } = await supabase
+                          const { error } = await db
                             .from("events")
                             .update({ banners: json })
                             .eq("id", event.id);
@@ -348,7 +349,7 @@ export default function DetailsTab(props: DetailsTabProps) {
                         setBanners(nextState2);
                         try {
                           const json = buildBannersJson(nextState2);
-                          const { error } = await supabase
+                          const { error } = await db
                             .from("events")
                             .update({ banners: json })
                             .eq("id", event.id);

@@ -16,7 +16,7 @@ import {
   Users,
 } from "lucide-react";
 import logger from "@/lib/logger";
-import { supabase } from "@/lib/supabase/browserClient";
+import { db } from "@/lib/data/client";
 import { AfterEventPage } from "@/components/after-event-page";
 import { Rail, type RailItem } from "@/components/organizer/Rail";
 import { AppColumn } from "@/components/shell/AppShell";
@@ -79,7 +79,7 @@ export default function EventWorkspace() {
 
   const fetchEvent = useCallback(async () => {
     if (!eventId) return;
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("events")
       .select("*")
       .eq("id", eventId)

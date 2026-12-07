@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import logger from "@/lib/logger";
 import { supabase } from "@/lib/supabase/browserClient";
+import { db } from "@/lib/data/client";
 import {
   EVENT_FIELDS,
   toDiscoverEvents,
@@ -45,7 +46,7 @@ export function useMyBookings(email: string | null) {
         if (!cancelled) setResult({ key, status: "error", error: message });
       };
 
-      const { data: rows, error } = await supabase
+      const { data: rows, error } = await db
         .from("event_participants")
         .select("id,event_id,registration_status,registration_date,pass_type")
         .eq("email", email);

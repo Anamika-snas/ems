@@ -3,7 +3,7 @@ import logger from "@/lib/logger";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { Anton } from "next/font/google";
-import { supabase } from "@/lib/supabase/browserClient";
+import { db } from "@/lib/data/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -130,7 +130,7 @@ export function ParticipantsPage({ event }: ParticipantsPageProps) {
   const loadParticipants = useCallback(async () => {
     if (!event?.id) return;
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("event_participants")
         .select("*")
         .eq("event_id", event.id)
@@ -197,7 +197,7 @@ export function ParticipantsPage({ event }: ParticipantsPageProps) {
 
   const handleApprove = async (participantId: string) => {
     try {
-      const { error } = await supabase
+      const { error } = await db
         .from("event_participants")
         .update({
           registration_status: "approved",
@@ -221,7 +221,7 @@ export function ParticipantsPage({ event }: ParticipantsPageProps) {
 
   const handleReject = async (participantId: string) => {
     try {
-      const { error } = await supabase
+      const { error } = await db
         .from("event_participants")
         .update({ registration_status: "rejected" })
         .eq("id", participantId);

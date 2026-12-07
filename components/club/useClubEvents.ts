@@ -2,7 +2,7 @@
 import logger from "@/lib/logger";
 
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabase/browserClient";
+import { db } from "@/lib/data/client";
 import type { ClubEvent, CalendarEvent } from "./types";
 
 export function useClubEvents(sessionUserId: string | null) {
@@ -17,7 +17,7 @@ export function useClubEvents(sessionUserId: string | null) {
 
     try {
       // IIC events for this club
-      const { data: iicData, error: iicErr } = await supabase
+      const { data: iicData, error: iicErr } = await db
         .from("events")
         .select(
           "id, name, start_datetime, end_datetime, event_type, status, created_at, description, semester, quarter, date_range, hosted, clubs(owner_id), club_id"
@@ -30,7 +30,7 @@ export function useClubEvents(sessionUserId: string | null) {
       setIicEvents((iicData || []) as ClubEvent[]);
 
       // Self-hosted events
-      const { data: selfData, error: selfErr } = await supabase
+      const { data: selfData, error: selfErr } = await db
         .from("events")
         .select(
           "id, name, start_datetime, end_datetime, event_type, status, created_at, banners, venue, hosted, clubs(owner_id), club_id"
@@ -42,7 +42,7 @@ export function useClubEvents(sessionUserId: string | null) {
       setSelfEvents((selfData || []) as ClubEvent[]);
 
       // Calendar events with nested event data
-      const { data: calendarData, error: calendarErr } = await supabase
+      const { data: calendarData, error: calendarErr } = await db
         .from("club_event_calendar")
         .select(
           `id, event_id, club_id, added_at, report_status, reviewer_comment, review_request,
@@ -58,7 +58,7 @@ export function useClubEvents(sessionUserId: string | null) {
       // Enrich each calendar entry with its after_event_report
       const enriched = await Promise.all(
         (calendarData || []).map(async (item) => {
-          const { data: reportData } = await supabase
+          const { data: reportData } = await db
             .from("after_event_reports")
             .select("report_submitted, media_uploaded, social_media_promoted")
             .eq("event_id", item.event_id)
@@ -117,7 +117,7 @@ export function useClubEvents(sessionUserId: string | null) {
   // Calendar mutations — kept here so they share the same fetchEvents reference
   const addToCalendar = async (eventId: string) => {
     if (!sessionUserId) return;
-    const { data: existing } = await supabase
+    const { data: existing } = await db
       .from("club_event_calendar")
       .select("id")
       .eq("event_id", eventId)
@@ -127,7 +127,7 @@ export function useClubEvents(sessionUserId: string | null) {
       alert("This event is already in your calendar");
       return;
     }
-    const { error } = await supabase.from("club_event_calendar").insert({
+    const { error } = await db.from("club_event_calendar").insert({
       event_id: eventId,
       club_id: sessionUserId,
       report_status: "Not Submitted",
@@ -142,7 +142,7 @@ export function useClubEvents(sessionUserId: string | null) {
 
   const removeFromCalendar = async (eventId: string) => {
     if (!sessionUserId) return;
-    const { data: entry } = await supabase
+    const { data: entry } = await db
       .from("club_event_calendar")
       .select("id")
       .eq("event_id", eventId)
@@ -152,7 +152,7 @@ export function useClubEvents(sessionUserId: string | null) {
       alert("Event not found in calendar");
       return;
     }
-    const { error } = await supabase
+    const { error } = await db
       .from("club_event_calendar")
       .delete()
       .eq("id", entry.id);
@@ -165,7 +165,7 @@ export function useClubEvents(sessionUserId: string | null) {
   };
 
   const removeFromCalendarById = async (calendarRowId: string) => {
-    const { error } = await supabase
+    const { error } = await db
       .from("club_event_calendar")
       .delete()
       .eq("id", calendarRowId);

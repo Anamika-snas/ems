@@ -57,6 +57,7 @@ export const ALLOWED_STORAGE_BUCKETS = [
   "event-reports",
   "profile-avatars",
   "event-assets",
+  "event-images",
 ] as const;
 
 export type AllowedBucket = (typeof ALLOWED_STORAGE_BUCKETS)[number];

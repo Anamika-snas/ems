@@ -7,8 +7,11 @@ import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2 } from "lucide-react";
 import logger from "@/lib/logger";
-import { supabase } from "@/lib/supabase/browserClient";
-import { ROLE_HOME, toUserRole } from "@/components/discover/useUserRole";
+import {
+  ROLE_HOME,
+  fetchMyRole,
+  toUserRole,
+} from "@/components/discover/useUserRole";
 import { ThemeButton } from "@/components/shell/ThemeButton";
 import { isCollegeEmail } from "@/lib/college/roll";
 
@@ -121,12 +124,9 @@ async function goHome(email: string, callback: string | null) {
     window.location.replace(callback);
     return;
   }
-  const { data } = await supabase
-    .from("users")
-    .select("role")
-    .eq("email", email)
-    .maybeSingle();
-  window.location.replace(ROLE_HOME[toUserRole(data?.role)]);
+  void email;
+  const { role } = await fetchMyRole();
+  window.location.replace(ROLE_HOME[toUserRole(role)]);
 }
 
 /* ─────────────────────────────── Login ─────────────────────────────── */

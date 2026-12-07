@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import logger from "@/lib/logger";
-import { supabase } from "@/lib/supabase/browserClient";
 
 export type UserRole = "student" | "club" | "admin" | "faculty";
 export type RoleStatus = "idle" | "loading" | "ready" | "error";
@@ -23,6 +22,29 @@ export function toUserRole(raw: string | null | undefined): UserRole {
 }
 
 /**
+ * The signed-in user's users.role, from /api/me (the users table is not
+ * readable with the public key).
+ */
+export async function fetchMyRole(): Promise<{
+  role: string | null;
+  error: string | null;
+}> {
+  try {
+    const res = await fetch("/api/me", { cache: "no-store" });
+    if (res.status === 401) return { role: null, error: null };
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok)
+      return { role: null, error: body?.error ?? `HTTP ${res.status}` };
+    return { role: body?.data?.user?.role ?? null, error: null };
+  } catch (e) {
+    return {
+      role: null,
+      error: e instanceof Error ? e.message : "Network error",
+    };
+  }
+}
+
+/**
  * Role of the signed-in user from the users table (same lookup the profile
  * page uses), with its load state. `status` is "idle" without an email.
  */
@@ -36,20 +58,15 @@ export function useUserRoleState(email: string | null | undefined) {
   useEffect(() => {
     if (!email) return;
     let cancelled = false;
-    supabase
-      .from("users")
-      .select("role")
-      .eq("email", email)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (cancelled) return;
-        if (error) {
-          logger.warn("[role] lookup failed:", error.message);
-          setResult({ email, role: null, error: true });
-          return;
-        }
-        setResult({ email, role: toUserRole(data?.role), error: false });
-      });
+    fetchMyRole().then(({ role, error }) => {
+      if (cancelled) return;
+      if (error) {
+        logger.warn("[role] lookup failed:", error);
+        setResult({ email, role: null, error: true });
+        return;
+      }
+      setResult({ email, role: toUserRole(role), error: false });
+    });
     return () => {
       cancelled = true;
     };

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { LineChart, Line, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { Progress } from "@/components/ui/progress";
 import { ChartLine } from "lucide-react";
-import { supabase } from "@/lib/supabase/browserClient";
+import { db } from "@/lib/data/client";
 
 const anton = Anton({ weight: "400", subsets: ["latin"] });
 
@@ -65,13 +65,13 @@ export function AnalyticsPage({ event }: AnalyticsPageProps) {
       try {
         const [{ data: tix, error: tErr }, { data: cps, error: cErr }] =
           await Promise.all([
-            supabase
+            db
               .from("event_tickets")
               .select(
                 "id,name,ticket_class,price,inclusions,available_quantity,sold_quantity"
               )
               .eq("event_id", event.id),
-            supabase
+            db
               .from("event_coupons")
               .select(
                 "id,code,discount_amount,discount_type,max_uses,current_uses,is_active,created_at"

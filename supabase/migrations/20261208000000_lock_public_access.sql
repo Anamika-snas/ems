@@ -36,8 +36,10 @@ begin
 end $$;
 
 -- 2. Public, read-only views of live data.
-grant select on public.events, public.clubs, public.event_tickets, public.event_forms
-  to anon, authenticated;
+grant select on public.events to anon, authenticated;
+grant select on public.clubs to anon, authenticated;
+grant select on public.event_tickets to anon, authenticated;
+grant select on public.event_forms to anon, authenticated;
 
 drop policy if exists ems_public_read_events on public.events;
 create policy ems_public_read_events on public.events

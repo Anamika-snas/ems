@@ -13,14 +13,16 @@ import type { ClubEvent } from "@/components/club/types";
 import { EventPosterCard } from "@/components/organizer/EventPosterCard";
 import { useDemoRole } from "@/lib/demo";
 import { useEvents } from "@/components/discover/useEvents";
+import { ClubNotices } from "@/components/club/ClubNotices";
 
-type View = "events" | "iic" | "calendar";
+type View = "events" | "iic" | "calendar" | "notices";
 type When = "active" | "past";
 
 const VIEWS: { id: View; label: string }[] = [
   { id: "events", label: "Your Events" },
   { id: "iic", label: "IIC Activities" },
   { id: "calendar", label: "Report Calendar" },
+  { id: "notices", label: "Notices" },
 ];
 
 export default function ClubEventsPage() {
@@ -224,6 +226,17 @@ export default function ClubEventsPage() {
             ))
           )}
         </div>
+      )}
+
+      {/* Notices to the club's students */}
+      {view === "notices" && !demo && (
+        <ClubNotices
+          clubId={sessionUserId}
+          events={selfEvents.map((e) => ({ id: e.id, name: e.name }))}
+        />
+      )}
+      {view === "notices" && demo && (
+        <p className="og-sub mt-5">Sign in as a club to post notices.</p>
       )}
 
       {/* Report calendar */}

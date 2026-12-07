@@ -18,6 +18,7 @@ import { EmptyState, ErrorState } from "@/components/discover/LoadStates";
 import { friendlyError } from "@/components/discover/useEvents";
 import { useMyBookings } from "@/components/discover/useMyBookings";
 import { formatEventTime } from "@/components/discover/types";
+import { AnnouncementFeed } from "@/components/announcements/AnnouncementFeed";
 
 type NotificationKind =
   "confirmed" | "pending" | "waitlist" | "rejected" | "reminder" | "new";
@@ -231,6 +232,8 @@ export default function NotificationsPage() {
           Your registration updates, upcoming reminders and newly added events.
         </p>
       </div>
+
+      <AnnouncementFeed />
 
       {loading && (
         <div

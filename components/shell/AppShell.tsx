@@ -6,6 +6,12 @@ import { usePathname, useSearchParams } from "next/navigation";
 import {
   Award,
   BadgeCheck,
+  ClipboardList,
+  Gauge,
+  GraduationCap,
+  History,
+  Megaphone,
+  Tags,
   FileBarChart,
   Landmark,
   Building2,
@@ -24,6 +30,22 @@ import { Rail } from "@/components/organizer/Rail";
 import { TopBar } from "@/components/student/TopBar";
 import type { UserRole } from "@/components/discover/useUserRole";
 import { HOME_OF, PROFILE_OF, useShellRole } from "./useShellRole";
+
+// Admin tabs other than approvals (the default one).
+const ADMIN_TABS = [
+  "dashboard",
+  "events",
+  "clubs",
+  "departments",
+  "categories",
+  "students",
+  "registrations",
+  "announcements",
+  "audit",
+  "users",
+  "reports",
+  "iic",
+];
 
 type Item = {
   id: string;
@@ -123,15 +145,19 @@ const MENUS: Record<UserRole | "guest", Item[]> = {
   ],
   admin: [
     {
+      id: "dashboard",
+      label: "Dashboard",
+      icon: Gauge,
+      href: "/admin?tab=dashboard",
+      isActive: (p, q) => p === "/admin" && q.get("tab") === "dashboard",
+    },
+    {
       id: "approvals",
       label: "Approvals",
       icon: BadgeCheck,
       href: "/admin?tab=approvals",
       isActive: (p, q) =>
-        p === "/admin" &&
-        !["iic", "events", "clubs", "departments", "users", "reports"].includes(
-          q.get("tab") ?? ""
-        ),
+        p === "/admin" && !ADMIN_TABS.includes(q.get("tab") ?? ""),
     },
     {
       id: "events-admin",
@@ -153,6 +179,41 @@ const MENUS: Record<UserRole | "guest", Item[]> = {
       icon: Landmark,
       href: "/admin?tab=departments",
       isActive: (p, q) => p === "/admin" && q.get("tab") === "departments",
+    },
+    {
+      id: "categories",
+      label: "Categories",
+      icon: Tags,
+      href: "/admin?tab=categories",
+      isActive: (p, q) => p === "/admin" && q.get("tab") === "categories",
+    },
+    {
+      id: "students",
+      label: "Students",
+      icon: GraduationCap,
+      href: "/admin?tab=students",
+      isActive: (p, q) => p === "/admin" && q.get("tab") === "students",
+    },
+    {
+      id: "registrations",
+      label: "Registrations",
+      icon: ClipboardList,
+      href: "/admin?tab=registrations",
+      isActive: (p, q) => p === "/admin" && q.get("tab") === "registrations",
+    },
+    {
+      id: "announcements",
+      label: "Announcements",
+      icon: Megaphone,
+      href: "/admin?tab=announcements",
+      isActive: (p, q) => p === "/admin" && q.get("tab") === "announcements",
+    },
+    {
+      id: "audit",
+      label: "Audit log",
+      icon: History,
+      href: "/admin?tab=audit",
+      isActive: (p, q) => p === "/admin" && q.get("tab") === "audit",
     },
     {
       id: "users",

@@ -8,11 +8,21 @@ import { ManageEvents } from "@/components/admin/ManageEvents";
 import { ManageUsers } from "@/components/admin/ManageUsers";
 import { CollegeReports } from "@/components/admin/CollegeReports";
 import { ManageDepartments } from "@/components/admin/ManageDepartments";
+import { AdminDashboard } from "@/components/admin/AdminDashboard";
+import { AdminStudents } from "@/components/admin/AdminStudents";
+import { AdminRegistrations } from "@/components/admin/AdminRegistrations";
+import { ManageCategories } from "@/components/admin/ManageCategories";
+import { AdminAnnouncements } from "@/components/admin/AdminAnnouncements";
+import { AuditLog } from "@/components/admin/AuditLog";
 
 // Sections of the admin console, picked by ?tab= from the sidebar.
 // The admin is the super admin: approves every club event, adds, edits and
 // removes events, adds and removes clubs, and blocks or unblocks any account.
 const SECTIONS = {
+  dashboard: {
+    title: "Dashboard",
+    subtitle: "College-wide numbers and what needs your attention.",
+  },
   approvals: {
     title: "Event approvals",
     subtitle:
@@ -32,6 +42,30 @@ const SECTIONS = {
     title: "Departments",
     subtitle:
       "Departments clubs pick as an event's organiser, and the roll number codes that map students to them.",
+  },
+  categories: {
+    title: "Event categories",
+    subtitle:
+      "Categories clubs pick for an event. Add, rename, reorder or hide them.",
+  },
+  students: {
+    title: "Students",
+    subtitle:
+      "Every student with roll number, branch, year and section. Block or unblock an account.",
+  },
+  registrations: {
+    title: "Registrations",
+    subtitle:
+      "Every registration across all clubs. Filter and download as CSV (opens in Excel).",
+  },
+  announcements: {
+    title: "Announcements",
+    subtitle:
+      "Post notices to everyone, students or clubs. Hide any notice, clubs' too.",
+  },
+  audit: {
+    title: "Audit log",
+    subtitle: "Who did what and when: approvals, edits, blocks and more.",
   },
   users: {
     title: "Accounts",
@@ -71,7 +105,19 @@ export default function AdminPage() {
       {/* The shell's `dark` class switches the shadcn pieces to dark tokens;
           dz-calendar trims the older components' own page wrappers. */}
       <section className="dz-panel dz-calendar rounded-2xl p-5 text-ui max-md:p-3.5">
-        {section === "iic" ? (
+        {section === "dashboard" ? (
+          <AdminDashboard />
+        ) : section === "students" ? (
+          <AdminStudents />
+        ) : section === "registrations" ? (
+          <AdminRegistrations />
+        ) : section === "categories" ? (
+          <ManageCategories />
+        ) : section === "announcements" ? (
+          <AdminAnnouncements />
+        ) : section === "audit" ? (
+          <AuditLog />
+        ) : section === "iic" ? (
           <IICEventCalendar />
         ) : section === "events" ? (
           <ManageEvents />

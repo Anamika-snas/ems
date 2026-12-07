@@ -10,6 +10,7 @@ import {
   CalendarCheck,
   ChartColumn,
   ExternalLink,
+  Pencil,
   LayoutDashboard,
   ReceiptText,
   Trophy,
@@ -161,6 +162,12 @@ export default function EventWorkspace() {
               <StageBadge event={event} />
             </p>
           </div>
+          {!isIic && (
+            <Link href={`/club/event/${event.id}/edit`} className="og-ghost">
+              <Pencil className="size-4" aria-hidden />
+              Edit event form
+            </Link>
+          )}
           {event.status === "approved" && (
             <Link href={`/events/${event.id}`} className="og-ghost">
               <ExternalLink className="size-4" aria-hidden />

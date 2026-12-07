@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { Plus, Search } from "lucide-react";
 
 import { useClubEvents } from "@/components/club/useClubEvents";
 import IICCard from "@/components/club/iic-card";
-import CreateEventDialog from "@/components/club/create-event-dialog";
 import IICEventDetailDialog from "@/components/club/iic-event-detail-dialog";
 import CalendarTable from "@/components/club/calendar-table";
 import type { ClubEvent } from "@/components/club/types";
@@ -63,15 +62,6 @@ export default function ClubEventsPage() {
   const [view, setView] = useState<View>("events");
   const [when, setWhen] = useState<When>("active");
   const [query, setQuery] = useState("");
-  const [createOpen, setCreateOpen] = useState(false);
-  // /club?new=1 (the "Create event" nav link) opens the create dialog.
-  const router = useRouter();
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("new") !== "1") return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setCreateOpen(true);
-    router.replace("/club", { scroll: false });
-  }, [router]);
   const [detailOpen, setDetailOpen] = useState(false);
   const [selectedIic, setSelectedIic] = useState<ClubEvent | null>(null);
 
@@ -104,12 +94,6 @@ export default function ClubEventsPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <CreateEventDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        sessionUserId={sessionUserId}
-        onCreated={fetchEvents}
-      />
       <IICEventDetailDialog
         open={detailOpen}
         onOpenChange={setDetailOpen}
@@ -176,9 +160,8 @@ export default function ClubEventsPage() {
       {view === "events" && (
         <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {when === "active" && (
-            <button
-              type="button"
-              onClick={() => setCreateOpen(true)}
+            <Link
+              href="/club/event/create"
               className="og-create og-rise min-h-[210px]"
               style={{ ["--i" as string]: 2 }}
             >
@@ -188,7 +171,7 @@ export default function ClubEventsPage() {
                 </span>
                 <span className="text-sm font-medium">Create event</span>
               </span>
-            </button>
+            </Link>
           )}
           {eventsLoading
             ? [0, 1, 2].map((i) => (

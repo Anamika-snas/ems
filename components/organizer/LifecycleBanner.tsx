@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Send } from "lucide-react";
 import { StageBadge } from "@/components/events/StageBadge";
 import { eventStage, type LifecycleEvent } from "@/lib/events/lifecycle";
@@ -108,7 +109,11 @@ export function LifecycleBanner({
             ))}
           </ul>
           <p className="og-sub mt-1 text-xs">
-            Edit these in Event info, then save.
+            Fix these in the{" "}
+            <Link href={`/club/event/${event.id}/edit`} className="underline">
+              event form
+            </Link>
+            , then submit.
           </p>
         </div>
       )}

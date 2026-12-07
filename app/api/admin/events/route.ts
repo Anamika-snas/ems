@@ -40,6 +40,15 @@ export interface AdminEvent {
   attended: number;
   winners: number;
   created_at: string;
+  // Lifecycle (supabase/migrations/20261208010000_event_lifecycle.sql)
+  category: string | null;
+  organising_department_id: string | null;
+  submitted_at: string | null;
+  review_feedback: string | null;
+  results_status: string | null;
+  archived_at: string | null;
+  registration_opens_at: string | null;
+  registration_closes_at: string | null;
 }
 
 /** event_id → row count, for one of the per-event tables. */
@@ -57,8 +66,8 @@ async function countBy(table: string, ids: string[]) {
   return counts;
 }
 
-const COLUMNS =
-  "id, name, description, theme, venue, start_datetime, end_datetime, status, hosted, event_type, estimated_participants, club_id, publish_at, created_at, clubs(name)";
+// "*" so the list works before and after the lifecycle migration.
+const COLUMNS = "*, clubs(name)";
 
 export async function GET() {
   const guard = await requireAdmin();
@@ -102,6 +111,14 @@ export async function GET() {
       attended: attended.get(e.id) ?? 0,
       winners: winners.get(e.id) ?? 0,
       created_at: e.created_at,
+      category: e.category ?? null,
+      organising_department_id: e.organising_department_id ?? null,
+      submitted_at: e.submitted_at ?? null,
+      review_feedback: e.review_feedback ?? null,
+      results_status: e.results_status ?? null,
+      archived_at: e.archived_at ?? null,
+      registration_opens_at: e.registration_opens_at ?? null,
+      registration_closes_at: e.registration_closes_at ?? null,
     };
   });
   return ok({ events });

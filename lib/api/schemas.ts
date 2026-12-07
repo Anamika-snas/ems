@@ -420,3 +420,55 @@ export type AttendeeInput = z.infer<typeof attendeeSchema>;
 export const putAttendanceSchema = z.strictObject({
   attendees: z.array(attendeeSchema).max(5000, "At most 5000 people"),
 });
+
+// ---------------------------------------------------------------------------
+// Event lifecycle (admin review) and departments
+// ---------------------------------------------------------------------------
+
+export const REVIEW_ACTIONS = [
+  "start",
+  "approve",
+  "reject",
+  "publish_results",
+  "hide_results",
+  "archive",
+  "unarchive",
+] as const;
+
+/** POST /api/admin/events/[id]/review */
+export const eventReviewSchema = z
+  .strictObject({
+    action: z.enum(REVIEW_ACTIONS),
+    feedback: z
+      .string()
+      .trim()
+      .max(2000)
+      .optional()
+      .transform((v) => v || undefined),
+  })
+  .refine((v) => v.action !== "reject" || (v.feedback?.length ?? 0) >= 5, {
+    message: "Tell the club what to change (at least 5 characters)",
+    path: ["feedback"],
+  });
+
+const departmentFields = {
+  code: z.string().trim().min(2, "Code is too short").max(20),
+  name: z.string().trim().min(2, "Name is too short").max(120),
+  branch_codes: z
+    .array(z.string().regex(/^[A-Z0-9]{2}$/, "Branch codes look like 05"))
+    .max(10)
+    .default([]),
+};
+
+/** POST /api/admin/departments */
+export const createDepartmentSchema = z.strictObject(departmentFields);
+
+/** PATCH /api/admin/departments/[id] */
+export const updateDepartmentSchema = z
+  .strictObject({
+    code: departmentFields.code.optional(),
+    name: departmentFields.name.optional(),
+    branch_codes: departmentFields.branch_codes.optional(),
+    is_active: z.boolean().optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, { message: "Nothing to change" });

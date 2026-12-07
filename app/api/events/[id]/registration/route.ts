@@ -16,7 +16,10 @@ import logger from "@/lib/logger";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { isScheduled } from "@/lib/events/visibility";
+import {
+  checkRegistration,
+  type RegistrationCheck,
+} from "@/lib/events/registration-rules";
 import { eventIdSchema, eventRegistrationSchema } from "@/lib/api/schemas";
 import {
   badRequest,
@@ -53,6 +56,8 @@ export interface RegistrationInfo {
   /** Seat limit for events without tickets; null = unlimited. */
   capacity: { limit: number | null; taken: number };
   registration: MyRegistration | null;
+  /** Window, seats and year/branch rules for the caller. */
+  check: RegistrationCheck;
 }
 
 /** Messages raised by the SQL functions → HTTP responses. */
@@ -85,7 +90,7 @@ export async function GET(_req: Request, ctx: RouteContext) {
     const [eventRes, ticketsRes, takenRes, mineRes] = await Promise.all([
       supabaseAdmin
         .from("events")
-        .select("id, estimated_participants")
+        .select("*")
         .eq("id", eventId)
         .maybeSingle(),
       supabaseAdmin
@@ -136,6 +141,11 @@ export async function GET(_req: Request, ctx: RouteContext) {
       })),
       capacity: { limit: limit > 0 ? limit : null, taken: takenRes.count ?? 0 },
       registration: (mineRes.data as MyRegistration | null) ?? null,
+      check: checkRegistration(
+        eventRes.data,
+        email ? { email } : null,
+        takenRes.count ?? 0
+      ),
     };
     return ok(info);
   } catch (err) {
@@ -162,14 +172,26 @@ export async function POST(req: Request, ctx: RouteContext) {
   const parsed = eventRegistrationSchema.safeParse(body);
   if (!parsed.success) return validationError(parsed.error.issues);
 
-  // Scheduled events open for registration only once they are live.
-  const { data: ev } = await supabaseAdmin
-    .from("events")
-    .select("*")
-    .eq("id", eventId)
-    .maybeSingle();
-  if (ev && isScheduled(ev)) {
-    return conflict("Registration opens when this event goes live");
+  // Window, seat limit and year/branch rules (lib/events/registration-rules).
+  // Someone already registered just gets their registration back.
+  const [{ data: ev }, { data: mine }, { count }] = await Promise.all([
+    supabaseAdmin.from("events").select("*").eq("id", eventId).maybeSingle(),
+    supabaseAdmin
+      .from("event_participants")
+      .select("id")
+      .eq("event_id", eventId)
+      .eq("email", email.trim().toLowerCase())
+      .maybeSingle(),
+    supabaseAdmin
+      .from("event_participants")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", eventId)
+      .neq("pass_type", "waitlist"),
+  ]);
+  if (!ev) return notFound("Event not found");
+  if (!mine) {
+    const check = checkRegistration(ev, { email }, count ?? 0);
+    if (!check.ok) return conflict(check.reason);
   }
 
   const { data, error } = await supabaseAdmin.rpc("register_for_event", {

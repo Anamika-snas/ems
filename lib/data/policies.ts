@@ -92,6 +92,17 @@ function without(values: Row, keys: string[]) {
 /** Club / faculty may only move an event between draft and submitted. */
 const CLUB_STATUSES = new Set(["draft", "pending_approval"]);
 
+/** Set only by the review / results / archive routes, never by the browser. */
+const WORKFLOW_KEYS = [
+  "submitted_at",
+  "reviewed_at",
+  "reviewed_by",
+  "review_feedback",
+  "results_status",
+  "results_published_at",
+  "archived_at",
+];
+
 function eventAsFacts(row: Row): EventFacts {
   return {
     id: String(row.id ?? ""),
@@ -119,7 +130,10 @@ export const POLICIES: Record<string, Policy> = {
     read: (ctx, row) =>
       isStaff(ctx) ||
       (ctx.actor.role === "club" && row.club_id === ctx.actor.id),
-    write: (ctx, row) => managesEvent(ctx, eventAsFacts(row)),
+    // While the admin reviews an event, its club can't change it.
+    write: (ctx, row) =>
+      managesEvent(ctx, eventAsFacts(row)) &&
+      !(ctx.actor.role === "club" && row.status === "under_review"),
     // Clubs can withdraw events that are not live yet; staff anything they manage.
     remove: (ctx, row) => {
       const ev = eventAsFacts(row);
@@ -128,7 +142,7 @@ export const POLICIES: Record<string, Policy> = {
     },
     prepareInsert: (ctx, row) => {
       if (isAdmin(ctx)) return row;
-      const next = without(row, ["publish_at", "id"]);
+      const next = without(row, ["publish_at", "id", ...WORKFLOW_KEYS]);
       if (ctx.actor.role === "faculty") {
         if (next.hosted !== "iic")
           throw new Denied("Faculty can add IIC events only");
@@ -137,16 +151,31 @@ export const POLICIES: Record<string, Policy> = {
       if (ctx.actor.role === "club") {
         next.club_id = ctx.actor.id;
         if (next.hosted !== "iic") next.hosted = "self";
-        next.status = next.status === "draft" ? "draft" : "pending_approval";
+        // New club events start as drafts; "Submit for review" sends them on.
+        next.status = "draft";
         return next;
       }
       throw new Denied("Students can't add events");
     },
     prepareUpdate: (ctx, values) => {
       if (isAdmin(ctx)) return values;
-      const next = without(values, ["club_id", "hosted", "publish_at", "id"]);
-      if ("status" in next && !CLUB_STATUSES.has(String(next.status))) {
-        throw new Denied("Only the admin can approve or reject events");
+      const next = without(values, [
+        "club_id",
+        "hosted",
+        "publish_at",
+        "id",
+        ...WORKFLOW_KEYS,
+      ]);
+      if ("status" in next) {
+        // Clubs move events on with Submit for review (/api/events/[id]/submit).
+        if (ctx.actor.role === "club") {
+          throw new Denied(
+            "Use Submit for review to send the event to the admin"
+          );
+        }
+        if (!CLUB_STATUSES.has(String(next.status))) {
+          throw new Denied("Only the admin can approve or reject events");
+        }
       }
       return next;
     },

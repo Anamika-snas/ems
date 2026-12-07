@@ -8,7 +8,11 @@
  */
 
 import { describe, it, expect, beforeEach } from "vitest";
-import { runDataRequest, withColumns, dataRequestSchema } from "@/lib/data/gateway";
+import {
+  runDataRequest,
+  withColumns,
+  dataRequestSchema,
+} from "@/lib/data/gateway";
 import type { Actor } from "@/lib/auth/actor";
 
 type Row = Record<string, unknown>;
@@ -89,7 +93,10 @@ function fakeDb() {
           data = rows().filter(match);
           tables[table] = rows().filter((r) => !match(r));
         }
-        return Promise.resolve({ data: returning || action === "select" ? data : null, error: null }).then(ok);
+        return Promise.resolve({
+          data: returning || action === "select" ? data : null,
+          error: null,
+        }).then(ok);
       },
     };
     return q;
@@ -97,11 +104,19 @@ function fakeDb() {
   return { from } as never;
 }
 
-const admin: Actor = { id: "admin1", email: "admin@mlrit.ac.in", role: "admin" };
+const admin: Actor = {
+  id: "admin1",
+  email: "admin@mlrit.ac.in",
+  role: "admin",
+};
 const clubA: Actor = { id: "clubA", email: "a@club.in", role: "club" };
 const clubB: Actor = { id: "clubB", email: "b@club.in", role: "club" };
 const faculty: Actor = { id: "fac1", email: "f@mlrit.ac.in", role: "faculty" };
-const student: Actor = { id: "stu1", email: "24r21a0501@mlrit.ac.in", role: "student" };
+const student: Actor = {
+  id: "stu1",
+  email: "24r21a0501@mlrit.ac.in",
+  role: "student",
+};
 
 const run = (actor: Actor, req: Record<string, unknown>) =>
   runDataRequest(fakeDb(), actor, dataRequestSchema.parse(req));
@@ -110,14 +125,48 @@ beforeEach(() => {
   seq = 0;
   tables = {
     events: [
-      { id: "eA", club_id: "clubA", hosted: "self", status: "approved", name: "A live" },
-      { id: "eA2", club_id: "clubA", hosted: "self", status: "pending_approval", name: "A pending" },
-      { id: "eB", club_id: "clubB", hosted: "self", status: "approved", name: "B live" },
-      { id: "eI", club_id: null, hosted: "iic", status: "draft", name: "IIC plan" },
+      {
+        id: "eA",
+        club_id: "clubA",
+        hosted: "self",
+        status: "approved",
+        name: "A live",
+      },
+      {
+        id: "eA2",
+        club_id: "clubA",
+        hosted: "self",
+        status: "pending_approval",
+        name: "A pending",
+      },
+      {
+        id: "eB",
+        club_id: "clubB",
+        hosted: "self",
+        status: "approved",
+        name: "B live",
+      },
+      {
+        id: "eI",
+        club_id: null,
+        hosted: "iic",
+        status: "draft",
+        name: "IIC plan",
+      },
     ],
     event_participants: [
-      { id: "p1", event_id: "eA", email: "24r21a0501@mlrit.ac.in", registration_status: "pending" },
-      { id: "p2", event_id: "eB", email: "other@mlrit.ac.in", registration_status: "pending" },
+      {
+        id: "p1",
+        event_id: "eA",
+        email: "24r21a0501@mlrit.ac.in",
+        registration_status: "pending",
+      },
+      {
+        id: "p2",
+        event_id: "eB",
+        email: "other@mlrit.ac.in",
+        registration_status: "pending",
+      },
     ],
     event_coupons: [{ id: "c1", event_id: "eB", code: "SECRET" }],
     student_council: [{ id: "s1", club_id: "clubB", name: "B lead" }],
@@ -135,9 +184,15 @@ describe("select", () => {
   });
 
   it("registrations: event's club, or the student's own", async () => {
-    const a = await run(clubA, { table: "event_participants", action: "select" });
+    const a = await run(clubA, {
+      table: "event_participants",
+      action: "select",
+    });
     expect((a as { data: Row[] }).data.map((r) => r.id)).toEqual(["p1"]);
-    const s = await run(student, { table: "event_participants", action: "select" });
+    const s = await run(student, {
+      table: "event_participants",
+      action: "select",
+    });
     expect((s as { data: Row[] }).data.map((r) => r.id)).toEqual(["p1"]);
   });
 
@@ -157,18 +212,23 @@ describe("select", () => {
 });
 
 describe("events writes", () => {
-  it("club insert is forced to its own club and pending", async () => {
+  it("club insert is forced to its own club and draft", async () => {
     const r = await run(clubA, {
       table: "events",
       action: "insert",
-      values: { name: "New", club_id: "clubB", status: "approved", publish_at: "2026-01-01" },
+      values: {
+        name: "New",
+        club_id: "clubB",
+        status: "approved",
+        publish_at: "2026-01-01",
+      },
       returning: "*",
       single: "single",
     });
     expect(r.status).toBe(200);
     expect((r as { data: Row }).data).toMatchObject({
       club_id: "clubA",
-      status: "pending_approval",
+      status: "draft",
       hosted: "self",
     });
     expect((r as { data: Row }).data.publish_at).toBeUndefined();
@@ -176,20 +236,24 @@ describe("events writes", () => {
 
   it("club can't approve, or edit another club's event", async () => {
     expect(
-      (await run(clubA, {
-        table: "events",
-        action: "update",
-        values: { status: "approved" },
-        filters: [{ op: "eq", column: "id", value: "eA2" }],
-      })).status
+      (
+        await run(clubA, {
+          table: "events",
+          action: "update",
+          values: { status: "approved" },
+          filters: [{ op: "eq", column: "id", value: "eA2" }],
+        })
+      ).status
     ).toBe(403);
     expect(
-      (await run(clubA, {
-        table: "events",
-        action: "update",
-        values: { name: "hacked" },
-        filters: [{ op: "eq", column: "id", value: "eB" }],
-      })).status
+      (
+        await run(clubA, {
+          table: "events",
+          action: "update",
+          values: { name: "hacked" },
+          filters: [{ op: "eq", column: "id", value: "eB" }],
+        })
+      ).status
     ).toBe(403);
     expect(tables.events.find((e) => e.id === "eB")!.name).toBe("B live");
   });
@@ -210,42 +274,83 @@ describe("events writes", () => {
 
   it("club deletes pending, not live, events", async () => {
     expect(
-      (await run(clubA, {
-        table: "events",
-        action: "delete",
-        filters: [{ op: "eq", column: "id", value: "eA" }],
-      })).status
+      (
+        await run(clubA, {
+          table: "events",
+          action: "delete",
+          filters: [{ op: "eq", column: "id", value: "eA" }],
+        })
+      ).status
     ).toBe(403);
     expect(
-      (await run(clubA, {
-        table: "events",
-        action: "delete",
-        filters: [{ op: "eq", column: "id", value: "eA2" }],
-      })).status
+      (
+        await run(clubA, {
+          table: "events",
+          action: "delete",
+          filters: [{ op: "eq", column: "id", value: "eA2" }],
+        })
+      ).status
     ).toBe(200);
     expect(tables.events.map((e) => e.id)).not.toContain("eA2");
   });
 
   it("faculty manage IIC events only", async () => {
     expect(
-      (await run(faculty, {
-        table: "events",
-        action: "insert",
-        values: { name: "Club thing", hosted: "self" },
-      })).status
+      (
+        await run(faculty, {
+          table: "events",
+          action: "insert",
+          values: { name: "Club thing", hosted: "self" },
+        })
+      ).status
     ).toBe(403);
     expect(
-      (await run(faculty, {
-        table: "events",
-        action: "delete",
-        filters: [{ op: "eq", column: "id", value: "eI" }],
-      })).status
+      (
+        await run(faculty, {
+          table: "events",
+          action: "delete",
+          filters: [{ op: "eq", column: "id", value: "eI" }],
+        })
+      ).status
     ).toBe(200);
   });
 
   it("update and delete need a filter", async () => {
     const r = await run(admin, { table: "events", action: "delete" });
     expect(r.status).toBe(400);
+  });
+});
+
+describe("workflow fields", () => {
+  it("clubs can't set status or review fields", async () => {
+    const r = await run(clubA, {
+      table: "events",
+      action: "update",
+      values: { status: "pending_approval" },
+      filters: [{ op: "eq", column: "id", value: "eA2" }],
+    });
+    expect(r.status).toBe(403);
+    await run(clubA, {
+      table: "events",
+      action: "update",
+      values: { name: "ok", results_status: "published", archived_at: "x" },
+      filters: [{ op: "eq", column: "id", value: "eA2" }],
+    });
+    const row = tables.events.find((e) => e.id === "eA2")!;
+    expect(row.name).toBe("ok");
+    expect(row.results_status).toBeUndefined();
+    expect(row.archived_at).toBeUndefined();
+  });
+
+  it("clubs can't edit while the admin reviews", async () => {
+    tables.events.find((e) => e.id === "eA2")!.status = "under_review";
+    const r = await run(clubA, {
+      table: "events",
+      action: "update",
+      values: { name: "sneaky" },
+      filters: [{ op: "eq", column: "id", value: "eA2" }],
+    });
+    expect(r.status).toBe(403);
   });
 });
 
@@ -262,28 +367,34 @@ describe("child rows", () => {
 
   it("registration updates: own events, status fields only", async () => {
     expect(
-      (await run(clubA, {
-        table: "event_participants",
-        action: "update",
-        values: { registration_status: "approved" },
-        filters: [{ op: "in", column: "id", value: ["p1", "p2"] }],
-      })).status
+      (
+        await run(clubA, {
+          table: "event_participants",
+          action: "update",
+          values: { registration_status: "approved" },
+          filters: [{ op: "in", column: "id", value: ["p1", "p2"] }],
+        })
+      ).status
     ).toBe(403);
     expect(
-      (await run(clubA, {
-        table: "event_participants",
-        action: "update",
-        values: { email: "x@y.z" },
-        filters: [{ op: "eq", column: "id", value: "p1" }],
-      })).status
+      (
+        await run(clubA, {
+          table: "event_participants",
+          action: "update",
+          values: { email: "x@y.z" },
+          filters: [{ op: "eq", column: "id", value: "p1" }],
+        })
+      ).status
     ).toBe(403);
     expect(
-      (await run(clubA, {
-        table: "event_participants",
-        action: "update",
-        values: { registration_status: "approved" },
-        filters: [{ op: "eq", column: "id", value: "p1" }],
-      })).status
+      (
+        await run(clubA, {
+          table: "event_participants",
+          action: "update",
+          values: { registration_status: "approved" },
+          filters: [{ op: "eq", column: "id", value: "p1" }],
+        })
+      ).status
     ).toBe(200);
     expect(tables.event_participants[0].registration_status).toBe("approved");
   });
@@ -310,11 +421,13 @@ describe("child rows", () => {
 
   it("club profile: own row only, no self-unblock", async () => {
     expect(
-      (await run(clubB, {
-        table: "clubs",
-        action: "upsert",
-        values: { id: "clubA", name: "x" },
-      })).status
+      (
+        await run(clubB, {
+          table: "clubs",
+          action: "upsert",
+          values: { id: "clubA", name: "x" },
+        })
+      ).status
     ).toBe(403);
     const r = await run(clubA, {
       table: "clubs",

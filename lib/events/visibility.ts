@@ -18,10 +18,11 @@ export function liveFilter(now = new Date()) {
 }
 
 /** Adds "approved and live now" to a Supabase events query. */
-export function onlyLive<T extends Filterable<T>>(query: T, now = new Date()): T {
-  return query
-    .eq("status", "approved")
-    .or(liveFilter(now));
+export function onlyLive<T extends Filterable<T>>(
+  query: T,
+  now = new Date()
+): T {
+  return query.eq("status", "approved").or(liveFilter(now));
 }
 
 /** Same rule for one event row already loaded. */

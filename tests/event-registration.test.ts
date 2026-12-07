@@ -15,21 +15,32 @@ vi.mock("next-auth/next", () => ({
   getServerSession: (...args: unknown[]) => getServerSession(...args),
 }));
 vi.mock("@/app/api/auth/[...nextauth]/route", () => ({ authOptions: {} }));
-// The event row the go-live check reads (live by default).
-const eventRow = vi.hoisted(() => ({
-  current: { status: "approved", publish_at: null as string | null },
-}));
+// The event row the rules check reads (open for registration by default),
+// the caller's existing registration (none) and the seat count.
+const LIVE = {
+  status: "approved",
+  publish_at: null as string | null,
+  start_datetime: "2999-01-01T00:00:00.000Z",
+};
+const eventRow = vi.hoisted(() => ({ current: null as unknown, taken: 0 }));
 vi.mock("@/lib/supabase/admin", () => ({
   supabaseAdmin: {
     rpc: (...args: unknown[]) => rpc(...args),
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: () =>
-            Promise.resolve({ data: eventRow.current, error: null }),
-        }),
-      }),
-    }),
+    from: (table: string) => {
+      const chain = {
+        select: () => chain,
+        eq: () => chain,
+        neq: () => chain,
+        maybeSingle: () =>
+          Promise.resolve({
+            data: table === "events" ? eventRow.current : null,
+            error: null,
+          }),
+        then: (ok: (v: unknown) => unknown) =>
+          Promise.resolve({ count: eventRow.taken, error: null }).then(ok),
+      };
+      return chain;
+    },
   },
 }));
 vi.mock("@/lib/logger", () => ({
@@ -68,6 +79,8 @@ const row = {
 describe("POST /api/events/[id]/registration", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    eventRow.current = { ...LIVE };
+    eventRow.taken = 0;
     getServerSession.mockResolvedValue({
       user: { id: "u1", name: "Asha", email: "asha@mlrit.ac.in" },
     });
@@ -185,13 +198,27 @@ describe("POST before go-live", () => {
   });
 
   it("refuses registration until the event is live", async () => {
-    eventRow.current = { status: "approved", publish_at: "2999-01-01T00:00:00.000Z" };
-    try {
-      const res = await post({});
-      expect(res.status).toBe(409);
-      expect(rpc).not.toHaveBeenCalled();
-    } finally {
-      eventRow.current = { status: "approved", publish_at: null };
-    }
+    eventRow.current = { ...LIVE, publish_at: "2998-01-01T00:00:00.000Z" };
+    const res = await post({});
+    expect(res.status).toBe(409);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("refuses students outside the eligible years", async () => {
+    // asha@mlrit.ac.in has no roll number, so a year-limited event refuses.
+    eventRow.current = { ...LIVE, eligible_years: [3] };
+    const res = await post({});
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/college email/);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("refuses when the event is full", async () => {
+    eventRow.current = { ...LIVE, max_participants: 2 };
+    eventRow.taken = 2;
+    const res = await post({});
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/full/);
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

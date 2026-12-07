@@ -3,9 +3,11 @@
  *
  * GET → winners of an event.
  *       The owning club and the admin get everything, roll numbers included.
- *       Everyone else gets name, prize, position and team only, and only for
- *       approved (public) events.
- * PUT → the owning club or the admin replaces the whole list.
+ *       Everyone else gets name, prize, position and team only, and only
+ *       once the admin has published the results.
+ * PUT → the owning club or the admin replaces the whole list. A club can do
+ *       this after the event ends; its change waits for the admin to publish
+ *       (results_status "submitted").
  *       Body: { winners: [{ position, prize?, name, roll_no?, team_name? }] }
  */
 
@@ -13,10 +15,12 @@ import logger from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireEventManager } from "@/lib/auth/require-event-manager";
 import { isLive } from "@/lib/events/visibility";
+import { hasEnded } from "@/lib/events/lifecycle";
 import { studentDetails } from "@/lib/college/roll";
 import { eventIdSchema, putWinnersSchema } from "@/lib/api/schemas";
 import {
   badRequest,
+  conflict,
   notFound,
   ok,
   serverError,
@@ -39,7 +43,8 @@ export interface Winner {
 
 export async function GET(_req: Request, { params }: RouteContext) {
   const { id } = await params;
-  if (!eventIdSchema.safeParse(id).success) return badRequest("Invalid event id");
+  if (!eventIdSchema.safeParse(id).success)
+    return badRequest("Invalid event id");
 
   // Managers see roll numbers; this does not fail the request for others.
   const guard = await requireEventManager(id);
@@ -52,6 +57,10 @@ export async function GET(_req: Request, { params }: RouteContext) {
       .eq("id", id)
       .maybeSingle();
     if (!ev || !isLive(ev)) return notFound("Event not found");
+    // Not published yet: nothing to show (not an error for the page).
+    if (ev.results_status !== "published") {
+      return ok({ winners: [], canEdit: false, published: false });
+    }
   }
 
   const { data, error } = await supabaseAdmin
@@ -72,6 +81,16 @@ export async function GET(_req: Request, { params }: RouteContext) {
   return ok({ winners: (data ?? []) as unknown as Winner[], canEdit: full });
 }
 
+/** results_status after a save: clubs' changes wait for the admin. */
+function nextResultsStatus(
+  current: string | null | undefined,
+  count: number,
+  isAdmin: boolean
+) {
+  if (isAdmin) return count ? (current ?? "none") : "none";
+  return count ? "submitted" : "none";
+}
+
 export async function PUT(req: Request, { params }: RouteContext) {
   const { id } = await params;
   const guard = await requireEventManager(id);
@@ -81,8 +100,19 @@ export async function PUT(req: Request, { params }: RouteContext) {
   const parsed = putWinnersSchema.safeParse(body ?? {});
   if (!parsed.success) return validationError(parsed.error.issues);
 
-  // Year of study is worked out as of the event's date.
-  const eventDate = await eventStart(id);
+  // Results come after the event; year of study is as of its date.
+  const { data: ev } = await supabaseAdmin
+    .from("events")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (!ev) return notFound("Event not found");
+  if (!guard.manager.isAdmin && !hasEnded(ev)) {
+    return conflict("You can declare winners after the event ends");
+  }
+  const eventDate = ev.start_datetime
+    ? new Date(ev.start_datetime)
+    : new Date();
 
   // Insert the new list first, then drop the old rows, so a failed save
   // never leaves the event with no winners.
@@ -126,15 +156,22 @@ export async function PUT(req: Request, { params }: RouteContext) {
     }
   }
 
-  return ok({ saved: parsed.data.winners.length });
-}
-
-/** The event's start date (for year of study), or today. */
-async function eventStart(id: string) {
-  const { data } = await supabaseAdmin
-    .from("events")
-    .select("start_datetime")
-    .eq("id", id)
-    .maybeSingle();
-  return data?.start_datetime ? new Date(data.start_datetime) : new Date();
+  const results_status = nextResultsStatus(
+    ev.results_status,
+    parsed.data.winners.length,
+    guard.manager.isAdmin
+  );
+  if (results_status !== ev.results_status) {
+    const { error: stErr } = await supabaseAdmin
+      .from("events")
+      .update({
+        results_status,
+        ...(results_status === "published"
+          ? {}
+          : { results_published_at: null }),
+      })
+      .eq("id", id);
+    if (stErr) logger.error("[winners] status error:", stErr.message);
+  }
+  return ok({ saved: parsed.data.winners.length, results_status });
 }

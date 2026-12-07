@@ -26,7 +26,12 @@ const CUSTOM = "custom";
  * Admin → Reports. Pick a semester or academic year (or any dates), see the
  * numbers, download one Excel file.
  */
-export function CollegeReports() {
+export function CollegeReports({
+  endpoint = "/api/admin/reports",
+}: {
+  /** /api/club/reports for a club's own events. */
+  endpoint?: string;
+} = {}) {
   const presets = useMemo(() => reportPeriods(), []);
   // Default: the current academic year.
   const [choice, setChoice] = useState(presets[0].key);
@@ -63,7 +68,7 @@ export function CollegeReports() {
       }
       try {
         const res = await fetch(
-          `/api/admin/reports?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+          `${endpoint}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
           { cache: "no-store" }
         );
         const body = await res.json().catch(() => ({}));
@@ -78,7 +83,7 @@ export function CollegeReports() {
         if (run === latest.current) setLoading(false);
       }
     },
-    [demo]
+    [demo, endpoint]
   );
 
   useEffect(() => {

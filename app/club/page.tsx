@@ -14,8 +14,9 @@ import { EventPosterCard } from "@/components/organizer/EventPosterCard";
 import { useDemoRole } from "@/lib/demo";
 import { useEvents } from "@/components/discover/useEvents";
 import { ClubNotices } from "@/components/club/ClubNotices";
+import { CollegeReports } from "@/components/admin/CollegeReports";
 
-type View = "events" | "iic" | "calendar" | "notices";
+type View = "events" | "iic" | "calendar" | "notices" | "reports";
 type When = "active" | "past";
 
 const VIEWS: { id: View; label: string }[] = [
@@ -23,6 +24,7 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "iic", label: "IIC Activities" },
   { id: "calendar", label: "Report Calendar" },
   { id: "notices", label: "Notices" },
+  { id: "reports", label: "Reports" },
 ];
 
 export default function ClubEventsPage() {
@@ -237,6 +239,13 @@ export default function ClubEventsPage() {
       )}
       {view === "notices" && demo && (
         <p className="og-sub mt-5">Sign in as a club to post notices.</p>
+      )}
+
+      {/* Club report: own events' registrations, attendance, winners */}
+      {view === "reports" && (
+        <div className="og-glass dz-calendar mt-5 p-5 max-md:p-3.5">
+          <CollegeReports endpoint="/api/club/reports" />
+        </div>
       )}
 
       {/* Report calendar */}

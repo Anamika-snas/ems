@@ -1,5 +1,6 @@
-import { EventCreationPage } from "@/components/event-creation-page";
+import { redirect } from "next/navigation";
 
-export default function Home() {
-  return <EventCreationPage />;
+/** Creating an event starts from the dialog on the club home page. */
+export default function CreateEventRedirect() {
+  redirect("/club?new=1");
 }

@@ -24,6 +24,7 @@ import {
   type DiscoverEvent,
 } from "@/components/discover/types";
 import { shortRange } from "@/components/organizer/format";
+import { categoryLabel } from "@/lib/events/lifecycle";
 import { Footer } from "./Footer";
 import { Carousel } from "./Carousel";
 import { useRegistration } from "./useRegistration";
@@ -45,6 +46,24 @@ type EventDetail = {
   banners: Record<string, string> | null;
   club_id: string | null;
   website?: string | null;
+  // Lifecycle migration fields (may be missing on older databases).
+  category?: string | null;
+  event_mode?: string | null;
+  participation?: string | null;
+  team_min?: number | null;
+  team_max?: number | null;
+  max_participants?: number | null;
+  registration_fee?: number | null;
+  registration_opens_at?: string | null;
+  registration_closes_at?: string | null;
+  publish_at?: string | null;
+  eligible_years?: number[] | null;
+  eligible_branches?: string[] | null;
+  rules?: string | null;
+  prizes?: string | null;
+  contact_name?: string | null;
+  contact_email?: string | null;
+  contact_phone?: string | null;
   clubs: {
     name: string;
     avatar_url: string | null;
@@ -169,6 +188,11 @@ export function EventPage({ eventId }: { eventId: string }) {
         {/* Header */}
         <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_280px]">
           <div className="min-w-0">
+            {categoryLabel(event.category) && (
+              <p className="og-rise mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--og-muted)]">
+                {categoryLabel(event.category)}
+              </p>
+            )}
             <h1 className="og-rise text-[clamp(40px,6.5vw,72px)] font-extrabold leading-[0.95] tracking-[-0.04em]">
               {event.name}
             </h1>
@@ -239,6 +263,8 @@ export function EventPage({ eventId }: { eventId: string }) {
             </ul>
           </div>
         </div>
+
+        <EventDetails event={event} />
 
         <Passes event={event} />
 
@@ -326,11 +352,32 @@ function Passes({ event }: { event: EventDetail }) {
           {r.ended ? "Event has ended" : "Registration not open yet"}
         </button>
       );
-    if (!r.signedIn)
+    if (!r.signedIn && (!r.blocked || r.blocked.code === "no_roll"))
       return (
         <Link href={callback} className="og-btn og-btn--sm mt-4 w-full">
           Log in to register
         </Link>
+      );
+    if (r.blocked)
+      return (
+        <>
+          <button
+            type="button"
+            disabled
+            className="og-btn og-btn--sm mt-4 w-full"
+          >
+            {r.blocked.code === "full"
+              ? "Event is full"
+              : r.blocked.code === "closed"
+                ? "Registration closed"
+                : r.blocked.code === "not_open_yet"
+                  ? "Registration not open yet"
+                  : "Not eligible"}
+          </button>
+          <p className="mt-2 text-center text-xs text-[var(--og-muted)]">
+            {r.blocked.reason}
+          </p>
+        </>
       );
     return (
       <button
@@ -496,5 +543,101 @@ function RegStatus({
       <span className="mt-0.5 shrink-0">{icon}</span>
       {text}
     </p>
+  );
+}
+
+const dateFmt = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+});
+const ord = (n: number) => ["1st", "2nd", "3rd", "4th"][n - 1] ?? `${n}th`;
+
+/** Who can join, when, the format, rules, prizes and who to contact. */
+function EventDetails({ event }: { event: EventDetail }) {
+  const opens = event.registration_opens_at ?? event.publish_at;
+  const closes = event.registration_closes_at ?? event.start_datetime;
+  const years = event.eligible_years ?? [];
+  const branches = event.eligible_branches ?? [];
+  const fee = Number(event.registration_fee) || 0;
+  const facts: [string, string][] = [
+    [
+      "Who can join",
+      [
+        years.length
+          ? `${[...years].sort().map(ord).join(", ")} years`
+          : "All years",
+        branches.length ? branches.join(", ") : "all branches",
+      ].join(" · "),
+    ],
+    [
+      "Registration",
+      `${opens ? `Opens ${dateFmt.format(new Date(opens))} · ` : ""}Closes ${dateFmt.format(new Date(closes))}`,
+    ],
+    [
+      "Format",
+      event.participation === "team"
+        ? `Teams of ${event.team_min ?? 1}–${event.team_max ?? event.team_min ?? 1}`
+        : "Individual",
+    ],
+    ["Fee", fee ? inr(fee) : "Free"],
+  ];
+  if (event.max_participants)
+    facts.push([
+      event.participation === "team" ? "Teams" : "Seats",
+      `Up to ${event.max_participants}`,
+    ]);
+  if (event.event_mode && event.event_mode !== "in_person")
+    facts.push([
+      "Mode",
+      event.event_mode === "online" ? "Online" : "Hybrid (online + venue)",
+    ]);
+  const contact = [event.contact_name, event.contact_email, event.contact_phone]
+    .filter(Boolean)
+    .join(" · ");
+
+  return (
+    <section className="mt-12" aria-labelledby="details-h">
+      <h2 id="details-h" className="sr-only">
+        Event details
+      </h2>
+      <dl className="st-dash grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
+        {facts.map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-xs font-semibold uppercase tracking-wider text-[var(--og-muted)]">
+              {k}
+            </dt>
+            <dd className="mt-1 text-sm">{v}</dd>
+          </div>
+        ))}
+        {contact && (
+          <div>
+            <dt className="text-xs font-semibold uppercase tracking-wider text-[var(--og-muted)]">
+              Contact
+            </dt>
+            <dd className="mt-1 break-words text-sm">{contact}</dd>
+          </div>
+        )}
+      </dl>
+      {(event.rules || event.prizes) && (
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          {[
+            ["Rules", event.rules],
+            ["Prizes", event.prizes],
+          ].map(
+            ([k, v]) =>
+              v && (
+                <div key={k} className="st-dash p-5">
+                  <h3 className="text-sm font-semibold">{k}</h3>
+                  <p className="mt-2 whitespace-pre-line text-sm leading-[1.7] text-[var(--og-muted)]">
+                    {v}
+                  </p>
+                </div>
+              )
+          )}
+        </div>
+      )}
+    </section>
   );
 }

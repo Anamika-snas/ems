@@ -705,6 +705,33 @@
     background: linear-gradient(135deg, #6366f1, var(--og-violet-ink));
   }
 
+  /* Toggle chip (multi-select checkboxes) */
+  .og-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--og-line-strong);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--og-muted);
+    user-select: none;
+    transition:
+      background 0.2s,
+      color 0.2s,
+      border-color 0.2s;
+  }
+  .og-chip:focus-within {
+    outline: 2px solid #818cf8;
+    outline-offset: 2px;
+  }
+  .og-chip--on {
+    color: #fff;
+    border-color: transparent;
+    background: linear-gradient(135deg, #6366f1, var(--og-violet-ink));
+  }
+
   /* ── Event cards ──────────────────────────────────────────────────────── */
   .og-card {
     position: relative;

@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { AlertCircle, CheckCircle2, ImagePlus, Loader2 } from "lucide-react";
 import logger from "@/lib/logger";
 import { db } from "@/lib/data/client";
@@ -10,6 +10,9 @@ import CouponsTab from "@/components/event-info/coupons-tab";
 import TicketsTab from "@/components/event-info/tickets-tab";
 import { useEventInfoData } from "@/components/event-info/useEventInfoData";
 import type { Event as InfoEvent } from "@/components/event-info/types";
+import { supabase } from "@/lib/supabase/browserClient";
+import { CATEGORIES } from "@/lib/events/lifecycle";
+import { BRANCH_OPTIONS } from "@/lib/college/roll";
 
 export type WorkspaceEvent = InfoEvent & {
   description?: string | null;
@@ -22,12 +25,40 @@ export type WorkspaceEvent = InfoEvent & {
   currency?: string | null;
   keywords?: string | null;
   website?: string | null;
+  // Lifecycle migration (20261208010000_event_lifecycle.sql)
+  status?: string | null;
+  category?: string | null;
+  organising_department_id?: string | null;
+  target_department_ids?: string[] | null;
+  eligible_years?: number[] | null;
+  eligible_branches?: string[] | null;
+  registration_opens_at?: string | null;
+  registration_closes_at?: string | null;
+  meeting_link?: string | null;
+  participation?: string | null;
+  team_min?: number | null;
+  team_max?: number | null;
+  max_participants?: number | null;
+  registration_fee?: number | null;
+  rules?: string | null;
+  prizes?: string | null;
+  contact_name?: string | null;
+  contact_email?: string | null;
+  contact_phone?: string | null;
+  review_feedback?: string | null;
+  results_status?: string | null;
+  archived_at?: string | null;
+  submitted_at?: string | null;
+  publish_at?: string | null;
 };
 
-type Tab = "basic" | "about" | "tickets" | "coupons" | "forms";
+type Department = { id: string; code: string; name: string };
+
+type Tab = "basic" | "about" | "details" | "tickets" | "coupons" | "forms";
 const TABS: { id: Tab; label: string }[] = [
   { id: "basic", label: "Basic info" },
   { id: "about", label: "About" },
+  { id: "details", label: "Eligibility & rules" },
   { id: "tickets", label: "Tickets" },
   { id: "coupons", label: "Coupons" },
   { id: "forms", label: "Forms" },
@@ -100,6 +131,53 @@ type Form = {
   description: string;
   keywords: string;
   website: string;
+  category: string;
+  organising_department_id: string;
+  meeting_link: string;
+  participation: "individual" | "team";
+  team_min: string;
+  team_max: string;
+  max_participants: string;
+  registration_fee: string;
+  reg_opens: string;
+  reg_closes: string;
+  eligible_years: number[];
+  eligible_branches: string[];
+  target_department_ids: string[];
+  rules: string;
+  prizes: string;
+  contact_name: string;
+  contact_email: string;
+  contact_phone: string;
+};
+
+/** Saved by the lifecycle migration; skipped with a note if it hasn't run. */
+const DETAIL_KEYS = [
+  "category",
+  "organising_department_id",
+  "meeting_link",
+  "participation",
+  "team_min",
+  "team_max",
+  "max_participants",
+  "registration_fee",
+  "registration_opens_at",
+  "registration_closes_at",
+  "eligible_years",
+  "eligible_branches",
+  "target_department_ids",
+  "rules",
+  "prizes",
+  "contact_name",
+  "contact_email",
+  "contact_phone",
+] as const;
+
+const numText = (n: number | null | undefined) =>
+  n === null || n === undefined ? "" : String(n);
+const toInt = (s: string) => {
+  const n = parseInt(s, 10);
+  return Number.isFinite(n) && n >= 0 ? n : null;
 };
 
 const fromEvent = (e: WorkspaceEvent): Form => ({
@@ -119,6 +197,24 @@ const fromEvent = (e: WorkspaceEvent): Form => ({
   description: e.description ?? "",
   keywords: e.keywords ?? "",
   website: e.website ?? "",
+  category: e.category ?? "",
+  organising_department_id: e.organising_department_id ?? "",
+  meeting_link: e.meeting_link ?? "",
+  participation: e.participation === "team" ? "team" : "individual",
+  team_min: numText(e.team_min),
+  team_max: numText(e.team_max),
+  max_participants: numText(e.max_participants),
+  registration_fee: e.registration_fee ? String(e.registration_fee) : "",
+  reg_opens: toLocalInput(e.registration_opens_at),
+  reg_closes: toLocalInput(e.registration_closes_at),
+  eligible_years: e.eligible_years ?? [],
+  eligible_branches: e.eligible_branches ?? [],
+  target_department_ids: e.target_department_ids ?? [],
+  rules: e.rules ?? "",
+  prizes: e.prizes ?? "",
+  contact_name: e.contact_name ?? "",
+  contact_email: e.contact_email ?? "",
+  contact_phone: e.contact_phone ?? "",
 });
 
 type Note = { kind: "ok" | "err" | "info"; text: string } | null;
@@ -141,6 +237,17 @@ export function EventEditSection({
   );
   const [uploading, setUploading] = useState<string | null>(null);
   const info = useEventInfoData(event, onSaved);
+  const [departments, setDepartments] = useState<Department[]>([]);
+  // While the admin reviews the event, the club can't change it.
+  const locked = event.status === "under_review";
+
+  useEffect(() => {
+    supabase
+      .from("departments")
+      .select("id, code, name")
+      .order("code")
+      .then(({ data }) => setDepartments((data as Department[]) ?? []));
+  }, []);
 
   // Keyed by event id in the workspace: a different event gets a fresh
   // form; after a save the form already holds what was stored.
@@ -160,6 +267,24 @@ export function EventEditSection({
       e.end = "End must be after the start.";
     if (form.website && !/^https?:\/\/\S+\.\S+/.test(form.website.trim()))
       e.website = "Use a full link, like https://club.example.com";
+    if (
+      form.meeting_link &&
+      !/^https?:\/\/\S+\.\S+/.test(form.meeting_link.trim())
+    )
+      e.meeting_link = "Use a full link, like https://meet.google.com/…";
+    if (
+      form.contact_email &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email.trim())
+    )
+      e.contact_email = "Enter a valid email.";
+    if (form.reg_opens && form.reg_closes && form.reg_closes < form.reg_opens)
+      e.reg_closes = "Registration must close after it opens.";
+    if (form.participation === "team") {
+      const lo = toInt(form.team_min);
+      const hi = toInt(form.team_max);
+      if (!lo || !hi) e.team_max = "Set the min and max team size.";
+      else if (hi < lo) e.team_max = "Max must be at least the min.";
+    }
     setErrors(e);
     return e;
   };
@@ -170,7 +295,13 @@ export function EventEditSection({
     if (Object.keys(found).length) {
       setNote({ kind: "err", text: "Fix the highlighted fields first." });
       // Jump to the tab that holds the first problem.
-      setTab(found.name || found.start || found.end ? "basic" : "about");
+      setTab(
+        found.name || found.start || found.end || found.meeting_link
+          ? "basic"
+          : found.website
+            ? "about"
+            : "details"
+      );
       return;
     }
     setSaving(true);
@@ -197,19 +328,40 @@ export function EventEditSection({
       keywords: form.keywords.trim() || null,
       website: form.website.trim() || null,
     };
+    const details = {
+      category: form.category || null,
+      organising_department_id: form.organising_department_id || null,
+      meeting_link: form.meeting_link.trim() || null,
+      participation: form.participation,
+      team_min: form.participation === "team" ? toInt(form.team_min) : null,
+      team_max: form.participation === "team" ? toInt(form.team_max) : null,
+      max_participants: toInt(form.max_participants) || null,
+      registration_fee: Number(form.registration_fee) || 0,
+      registration_opens_at: form.reg_opens
+        ? new Date(form.reg_opens).toISOString()
+        : null,
+      registration_closes_at: form.reg_closes
+        ? new Date(form.reg_closes).toISOString()
+        : null,
+      eligible_years: form.eligible_years,
+      eligible_branches: form.eligible_branches,
+      target_department_ids: form.target_department_ids,
+      rules: form.rules.trim() || null,
+      prizes: form.prizes.trim() || null,
+      contact_name: form.contact_name.trim() || null,
+      contact_email: form.contact_email.trim() || null,
+      contact_phone: form.contact_phone.trim() || null,
+    };
     try {
       let { error } = await db
         .from("events")
-        .update({ ...core, ...extras })
+        .update({ ...core, ...extras, ...details })
         .eq("id", event.id);
       let partial = false;
       // 42703 / PGRST204: a column from the extras migration is missing.
       if (error && (error.code === "42703" || error.code === "PGRST204")) {
         partial = true;
-        ({ error } = await db
-          .from("events")
-          .update(core)
-          .eq("id", event.id));
+        ({ error } = await db.from("events").update(core).eq("id", event.id));
       }
       if (error?.code === "23505") {
         setErrors((e) => ({ ...e, slug: "That URL is taken. Try another." }));
@@ -226,7 +378,7 @@ export function EventEditSection({
         partial
           ? {
               kind: "info",
-              text: `Saved. ${EXTRA_KEYS.length} newer fields (short name, URL, time zone, mode, currency, keywords, website) need the latest database migration before they can be stored.`,
+              text: `Saved the main details. ${EXTRA_KEYS.length + DETAIL_KEYS.length} newer fields (category, department, eligibility, rules…) need the latest database migration before they can be stored.`,
             }
           : { kind: "ok", text: "Changes saved." }
       );
@@ -313,8 +465,11 @@ export function EventEditSection({
       )}
     </div>
   );
+  type TextKey = {
+    [K in keyof Form]: Form[K] extends string ? K : never;
+  }[keyof Form];
   const text = (
-    k: keyof Form,
+    k: TextKey,
     props: React.InputHTMLAttributes<HTMLInputElement> = {}
   ) => (
     <input
@@ -327,7 +482,7 @@ export function EventEditSection({
       {...props}
     />
   );
-  const select = (k: keyof Form, opts: { v: string; l: string }[]) => (
+  const select = (k: TextKey, opts: { v: string; l: string }[]) => (
     <select
       id={fid(k)}
       className="og-input"
@@ -342,7 +497,38 @@ export function EventEditSection({
     </select>
   );
 
-  const editable = tab === "basic" || tab === "about";
+  const editable = tab === "basic" || tab === "about" || tab === "details";
+
+  /** Checkbox group for a list field. */
+  const checks = <T extends string | number>(
+    k: "eligible_years" | "eligible_branches" | "target_department_ids",
+    options: { v: T; l: string }[]
+  ) => (
+    <div className="flex flex-wrap gap-2">
+      {options.map((o) => {
+        const list = form[k] as T[];
+        const on = list.includes(o.v);
+        return (
+          <label
+            key={String(o.v)}
+            className={`og-chip cursor-pointer ${on ? "og-chip--on" : ""}`}
+          >
+            <input
+              type="checkbox"
+              className="sr-only"
+              checked={on}
+              onChange={() =>
+                set(k)(
+                  (on ? list.filter((x) => x !== o.v) : [...list, o.v]) as never
+                )
+              }
+            />
+            {o.l}
+          </label>
+        );
+      })}
+    </div>
+  );
 
   return (
     <div className="og-glass og-rise overflow-hidden">
@@ -398,6 +584,25 @@ export function EventEditSection({
               </div>,
               "md:col-span-1"
             )}
+            {field(
+              "category",
+              "Category",
+              select("category", [
+                { v: "", l: "Pick a category" },
+                ...CATEGORIES.map((c) => ({ v: c.value, l: c.label })),
+              ])
+            )}
+            {field(
+              "organising_department_id",
+              "Organising department",
+              select("organising_department_id", [
+                { v: "", l: "Pick a department" },
+                ...departments.map((d) => ({
+                  v: d.id,
+                  l: `${d.code} — ${d.name}`,
+                })),
+              ])
+            )}
             <div className="hidden md:block" />
             {field(
               "start",
@@ -451,8 +656,17 @@ export function EventEditSection({
               "venue",
               "Venue",
               text("venue", { placeholder: "Main auditorium, Block A" }),
-              "md:col-span-2"
+              form.event_mode === "in_person" ? "md:col-span-2" : ""
             )}
+            {form.event_mode !== "in_person" &&
+              field(
+                "meeting_link",
+                "Online meeting link",
+                text("meeting_link", {
+                  type: "url",
+                  placeholder: "https://meet.google.com/…",
+                })
+              )}
             {field(
               "country",
               "Country",
@@ -553,6 +767,133 @@ export function EventEditSection({
           </div>
         )}
 
+        {tab === "details" && (
+          <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
+            <div>
+              <span className="og-label" id={fid("participation")}>
+                Registration
+              </span>
+              <div
+                className="og-switch"
+                role="group"
+                aria-labelledby={fid("participation")}
+              >
+                {(["individual", "team"] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    aria-pressed={form.participation === t}
+                    onClick={() => set("participation")(t)}
+                  >
+                    {t === "individual" ? "Individual" : "Team"}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {form.participation === "team" ? (
+              <div className="grid grid-cols-2 gap-3">
+                {field(
+                  "team_min",
+                  "Min team size",
+                  text("team_min", { type: "number", min: 1, max: 20 })
+                )}
+                {field(
+                  "team_max",
+                  "Max team size",
+                  text("team_max", { type: "number", min: 1, max: 20 })
+                )}
+              </div>
+            ) : (
+              <div className="hidden md:block" />
+            )}
+            {field(
+              "max_participants",
+              form.participation === "team"
+                ? "Max teams (empty = no limit)"
+                : "Max participants (empty = no limit)",
+              text("max_participants", { type: "number", min: 1 })
+            )}
+            {field(
+              "registration_fee",
+              "Registration fee (₹, 0 = free)",
+              text("registration_fee", { type: "number", min: 0, step: 1 })
+            )}
+            {field(
+              "reg_opens",
+              "Registration opens (empty = when it goes public)",
+              text("reg_opens", { type: "datetime-local" })
+            )}
+            {field(
+              "reg_closes",
+              "Registration closes (empty = when it starts)",
+              text("reg_closes", {
+                type: "datetime-local",
+                min: form.reg_opens,
+              })
+            )}
+            <div className="md:col-span-2">
+              <p className="og-label">Eligible years (none = all years)</p>
+              {checks(
+                "eligible_years",
+                [1, 2, 3, 4].map((y) => ({ v: y, l: `Year ${y}` }))
+              )}
+            </div>
+            <div className="md:col-span-2">
+              <p className="og-label">
+                Eligible branches (none = all branches)
+              </p>
+              {checks(
+                "eligible_branches",
+                BRANCH_OPTIONS.map((b) => ({ v: b, l: b }))
+              )}
+            </div>
+            <div className="md:col-span-2">
+              <p className="og-label">
+                Target departments (who it is for; shown to students)
+              </p>
+              {checks(
+                "target_department_ids",
+                departments.map((d) => ({ v: d.id, l: d.code }))
+              )}
+            </div>
+            {field(
+              "rules",
+              "Rules and guidelines",
+              <textarea
+                id={fid("rules")}
+                className="og-input !min-h-[140px]"
+                value={form.rules}
+                onChange={(e) => set("rules")(e.target.value)}
+                placeholder="One rule per line"
+              />,
+              "md:col-span-2"
+            )}
+            {field(
+              "prizes",
+              "Prizes and rewards",
+              <textarea
+                id={fid("prizes")}
+                className="og-input !min-h-[100px]"
+                value={form.prizes}
+                onChange={(e) => set("prizes")(e.target.value)}
+                placeholder="1st: ₹10,000 · 2nd: ₹5,000 · Certificates for all"
+              />,
+              "md:col-span-2"
+            )}
+            {field("contact_name", "Contact person", text("contact_name"))}
+            {field(
+              "contact_email",
+              "Contact email",
+              text("contact_email", { type: "email" })
+            )}
+            {field(
+              "contact_phone",
+              "Contact phone",
+              text("contact_phone", { type: "tel" })
+            )}
+          </div>
+        )}
+
         {tab === "tickets" && (
           <TicketsTab
             tickets={info.tickets}
@@ -617,7 +958,8 @@ export function EventEditSection({
               type="button"
               className="og-btn"
               onClick={save}
-              disabled={saving}
+              disabled={saving || locked}
+              title={locked ? "The admin is reviewing this event" : undefined}
             >
               {saving && (
                 <Loader2 className="size-4 animate-spin" aria-hidden />

@@ -145,7 +145,8 @@ export async function POST(req: Request) {
         estimated_budget,
         event_blueprint: publicUrlData.publicUrl,
         event_type,
-        status: "pending_approval",
+        // Starts as a draft; the club submits it for review when complete.
+        status: "draft",
         hosted: "self",
         club_id,
       })

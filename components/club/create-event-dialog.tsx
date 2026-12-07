@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Dialog,
   DialogContent,
@@ -39,6 +40,7 @@ export default function CreateEventDialog({
   const [eventType, setEventType] = useState<"free" | "paid">("free");
   const [formError, setFormError] = useState<string | null>(null);
   const [formSubmitting, setFormSubmitting] = useState(false);
+  const router = useRouter();
 
   const resetForm = () => {
     setName("");
@@ -115,6 +117,9 @@ export default function CreateEventDialog({
       onOpenChange(false);
       resetForm();
       await onCreated();
+      // Straight to the draft: fill in details, then submit for review.
+      const newId = json?.data?.id ?? json?.id;
+      if (newId) router.push(`/club/event/${newId}#event-info`);
     } catch (err: unknown) {
       setFormError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -133,6 +138,10 @@ export default function CreateEventDialog({
       <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
           <DialogTitle>Create Event</DialogTitle>
+          <p className="text-sm text-muted-foreground">
+            Starts as a draft only your club sees. Add the full details next,
+            then submit it for admin review.
+          </p>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -257,7 +266,7 @@ export default function CreateEventDialog({
               disabled={formSubmitting}
               className="text-md"
             >
-              {formSubmitting ? "Submitting..." : "Submit for approval"}
+              {formSubmitting ? "Creating..." : "Create draft"}
             </GradientButton>
           </DialogFooter>
         </form>

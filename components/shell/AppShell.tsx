@@ -7,6 +7,7 @@ import {
   Award,
   BadgeCheck,
   FileBarChart,
+  Landmark,
   Building2,
   CalendarCheck,
   CalendarDays,
@@ -128,7 +129,9 @@ const MENUS: Record<UserRole | "guest", Item[]> = {
       href: "/admin?tab=approvals",
       isActive: (p, q) =>
         p === "/admin" &&
-        !["iic", "events", "clubs", "users", "reports"].includes(q.get("tab") ?? ""),
+        !["iic", "events", "clubs", "departments", "users", "reports"].includes(
+          q.get("tab") ?? ""
+        ),
     },
     {
       id: "events-admin",
@@ -143,6 +146,13 @@ const MENUS: Record<UserRole | "guest", Item[]> = {
       icon: Building2,
       href: "/admin?tab=clubs",
       isActive: (p, q) => p === "/admin" && q.get("tab") === "clubs",
+    },
+    {
+      id: "departments",
+      label: "Departments",
+      icon: Landmark,
+      href: "/admin?tab=departments",
+      isActive: (p, q) => p === "/admin" && q.get("tab") === "departments",
     },
     {
       id: "users",

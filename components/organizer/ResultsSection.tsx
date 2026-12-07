@@ -104,8 +104,9 @@ const safeFile = (s: string) =>
 
 /**
  * After the event: declare winners (with roll numbers) and record who
- * actually attended. Winners' names show on the public event page; roll
- * numbers and the attendance list stay with the club and the admin.
+ * actually attended. Winners' names show on the public event page once
+ * the admin publishes the results; roll numbers and the attendance list
+ * stay with the club and the admin.
  */
 export function ResultsSection({
   eventId,
@@ -530,7 +531,7 @@ function WinnersPanel({
       setNote({
         ok: true,
         text: filled.length
-          ? `Saved ${filled.length} winner${filled.length === 1 ? "" : "s"}. Names now show on the public event page.`
+          ? `Saved ${filled.length} winner${filled.length === 1 ? "" : "s"}. Sent to the admin. Names show on the public event page once the admin publishes the results.`
           : "Winners cleared.",
       });
       setDirty(false);

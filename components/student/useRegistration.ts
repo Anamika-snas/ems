@@ -125,6 +125,8 @@ export function useRegistration(
       : null;
   const chosen = passes.find((p) => p.id === selected) ?? null;
   const full = passes.length ? chosen?.remaining === 0 : seatsLeft === 0;
+  // Window, seat cap and year/branch rules (server: lib/events/registration-rules).
+  const blocked = info?.check && !info.check.ok ? info.check : null;
 
   return {
     info,
@@ -144,5 +146,6 @@ export function useRegistration(
     seatsLeft,
     chosen,
     full,
+    blocked,
   };
 }

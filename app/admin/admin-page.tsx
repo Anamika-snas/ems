@@ -7,6 +7,7 @@ import { ManageClubs } from "@/components/admin/ManageClubs";
 import { ManageEvents } from "@/components/admin/ManageEvents";
 import { ManageUsers } from "@/components/admin/ManageUsers";
 import { CollegeReports } from "@/components/admin/CollegeReports";
+import { ManageDepartments } from "@/components/admin/ManageDepartments";
 
 // Sections of the admin console, picked by ?tab= from the sidebar.
 // The admin is the super admin: approves every club event, adds, edits and
@@ -26,6 +27,11 @@ const SECTIONS = {
     title: "Clubs",
     subtitle:
       "Add a club with its login, or remove one. Removed clubs are hidden and can't sign in; you can restore them.",
+  },
+  departments: {
+    title: "Departments",
+    subtitle:
+      "Departments clubs pick as an event's organiser, and the roll number codes that map students to them.",
   },
   users: {
     title: "Accounts",
@@ -71,6 +77,8 @@ export default function AdminPage() {
           <ManageEvents />
         ) : section === "clubs" ? (
           <ManageClubs />
+        ) : section === "departments" ? (
+          <ManageDepartments />
         ) : section === "reports" ? (
           <CollegeReports />
         ) : section === "users" ? (

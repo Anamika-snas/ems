@@ -4,38 +4,17 @@ import logger from "@/lib/logger";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Eye } from "lucide-react";
+import { StageBadge } from "@/components/events/StageBadge";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Eye,
-  Check,
-  X,
-  CalendarDays,
-  Users,
-  DollarSign,
-  FileText,
-  ExternalLink,
-} from "lucide-react";
+  ReviewDialog,
+  type ReviewEvent,
+} from "@/components/admin/ReviewDialog";
 import { db } from "@/lib/data/client";
-type DBEvent = {
-  id: string;
-  name: string;
-  status: string;
+type DBEvent = ReviewEvent & {
   start_datetime: string;
-  end_datetime?: string | null;
-  theme?: string | null;
-  event_type?: string | null;
   additional_details?: string | null;
-  estimated_budget?: number | string | null;
-  estimated_participants?: number | null;
-  event_blueprint?: string | null;
-  club_id?: string | null;
   clubs?: {
     name: string | null;
     avatar_url: string | null;
@@ -45,21 +24,27 @@ type DBEvent = {
 
 // Admin approvals queue filters. "pending_approval" is the default view.
 const FILTERS = [
-  { value: "pending_approval", label: "Pending" },
-  { value: "approved", label: "Approved" },
-  { value: "rejected", label: "Rejected" },
-  { value: "all", label: "All" },
+  {
+    value: "queue",
+    label: "To review",
+    statuses: ["pending_approval", "under_review"],
+  },
+  { value: "approved", label: "Approved", statuses: ["approved"] },
+  { value: "rejected", label: "Sent back", statuses: ["rejected"] },
+  {
+    value: "all",
+    label: "All submitted",
+    statuses: ["pending_approval", "under_review", "approved", "rejected"],
+  },
 ] as const;
 type Filter = (typeof FILTERS)[number]["value"];
-type Decision = "approved" | "rejected";
 
 export function ManageSelfHostedEvents() {
   const [events, setEvents] = useState<DBEvent[]>([]);
-  const [filter, setFilter] = useState<Filter>("pending_approval");
+  const [filter, setFilter] = useState<Filter>("queue");
   const [loading, setLoading] = useState(true);
-  const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [viewOpen, setViewOpen] = useState(false);
+  const [reload, setReload] = useState(0);
   const [selectedEvent, setSelectedEvent] = useState<DBEvent | null>(null);
 
   useEffect(() => {
@@ -68,12 +53,12 @@ export function ManageSelfHostedEvents() {
       // Every club-submitted event in the chosen state (global view).
       let query = db
         .from("events")
-        .select(
-          "id, name, status, start_datetime, end_datetime, theme, event_type, additional_details, estimated_budget, estimated_participants, event_blueprint, club_id, clubs(name, avatar_url, email)"
-        )
+        .select("*, clubs(name, avatar_url, email)")
         .eq("hosted", "self")
         .order("created_at", { ascending: false });
-      if (filter !== "all") query = query.eq("status", filter);
+      // Drafts are private to the club until submitted.
+      const statuses = FILTERS.find((f) => f.value === filter)!.statuses;
+      query = query.in("status", [...statuses]);
       const { data, error } = await query;
       if (ignore) return;
       setLoading(false);
@@ -95,71 +80,15 @@ export function ManageSelfHostedEvents() {
       ignore = true;
       window.removeEventListener("focus", onFocus);
     };
-  }, [filter]);
+  }, [filter, reload]);
 
-  // Goes through /api/admin/events/[id], which checks the admin role on the
-  // server before writing.
-  const decide = async (eventId: string, status: Decision) => {
-    setBusyId(eventId);
+  // Review actions go through /api/admin/events/[id]/review (admin only).
+  const reviewed = (id: string) => {
+    setSelectedEvent(null);
     setActionError(null);
-    try {
-      const res = await fetch(`/api/admin/events/${eventId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        setActionError(body?.error || "Could not update the event.");
-        return;
-      }
-      setEvents((prev) =>
-        filter === "all"
-          ? prev.map((e) => (e.id === eventId ? { ...e, status } : e))
-          : prev.filter((e) => e.id !== eventId)
-      );
-    } catch (e) {
-      logger.error("Event decision failed:", e);
-      setActionError("Something went wrong. Please try again.");
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "draft":
-        return (
-          <Badge className="bg-neutral-600 hover:bg-[var(--dz-surface-3)] text-white">
-            Draft
-          </Badge>
-        );
-      case "pending":
-      case "pending_approval":
-        return (
-          <Badge className="bg-yellow-600 hover:bg-yellow-700 text-white">
-            Pending
-          </Badge>
-        );
-      case "approved":
-        return (
-          <Badge className="bg-green-600 hover:bg-green-700 text-white">
-            Approved
-          </Badge>
-        );
-      case "rejected":
-        return (
-          <Badge className="bg-red-600 hover:bg-red-700 text-white">
-            Rejected
-          </Badge>
-        );
-      default:
-        return (
-          <Badge className="bg-neutral-600 hover:bg-[var(--dz-surface-3)] text-white">
-            Unknown
-          </Badge>
-        );
-    }
+    setLoading(true);
+    setReload((n) => n + 1);
+    void id;
   };
 
   return (
@@ -191,15 +120,21 @@ export function ManageSelfHostedEvents() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-[var(--dz-border)]">
-                <th className="text-left p-4 text-[var(--dz-text)] font-medium">Club</th>
+                <th className="text-left p-4 text-[var(--dz-text)] font-medium">
+                  Club
+                </th>
                 <th className="text-left p-4 text-[var(--dz-text)] font-medium">
                   Event Details
                 </th>
                 <th className="text-left p-4 text-[var(--dz-text)] font-medium">
                   Date & Attendees
                 </th>
-                <th className="text-left p-4 text-[var(--dz-text)] font-medium">Budget</th>
-                <th className="text-left p-4 text-[var(--dz-text)] font-medium">Status</th>
+                <th className="text-left p-4 text-[var(--dz-text)] font-medium">
+                  Budget
+                </th>
+                <th className="text-left p-4 text-[var(--dz-text)] font-medium">
+                  Status
+                </th>
                 <th className="text-left p-4 text-[var(--dz-text)] font-medium">
                   Actions
                 </th>
@@ -208,7 +143,10 @@ export function ManageSelfHostedEvents() {
             <tbody>
               {!loading && events.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-sm text-[var(--dz-muted)]">
+                  <td
+                    colSpan={6}
+                    className="p-8 text-center text-sm text-[var(--dz-muted)]"
+                  >
                     No events here.
                   </td>
                 </tr>
@@ -274,59 +212,22 @@ export function ManageSelfHostedEvents() {
                         : "—"}
                     </div>
                   </td>
-                  <td className="p-4">{getStatusBadge(event.status)}</td>
                   <td className="p-4">
-                    <div className="flex items-center gap-2">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        aria-label={`View ${event.name}`}
-                        className="h-8 w-8 p-0 text-[var(--dz-info)] hover:text-[var(--dz-info)] hover:bg-[var(--dz-surface-3)]"
-                        onClick={() => {
-                          setSelectedEvent(event);
-                          setViewOpen(true);
-                        }}
-                      >
-                        <Eye className="h-4 w-4" />
-                      </Button>
-                      {/* Approve anything not approved; reject (or take back
-                          an approval) for anything not rejected. */}
-                      {event.status !== "approved" && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={busyId === event.id}
-                          aria-label={`Approve ${event.name}`}
-                          title="Approve"
-                          onClick={() => decide(event.id, "approved")}
-                          className="h-8 w-8 p-0 text-[var(--dz-ok)] hover:text-[var(--dz-ok)] hover:bg-[var(--dz-surface-3)]"
-                        >
-                          <Check className="h-4 w-4" />
-                        </Button>
-                      )}
-                      {event.status !== "rejected" && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={busyId === event.id}
-                          aria-label={`${event.status === "approved" ? "Revoke approval for" : "Reject"} ${event.name}`}
-                          title={event.status === "approved" ? "Revoke approval" : "Reject"}
-                          onClick={() => {
-                            if (
-                              event.status === "approved" &&
-                              !window.confirm(
-                                `Take back approval for "${event.name}"? It will disappear from the public site.`
-                              )
-                            )
-                              return;
-                            decide(event.id, "rejected");
-                          }}
-                          className="h-8 w-8 p-0 text-[var(--dz-err)] hover:text-[var(--dz-err)] hover:bg-[var(--dz-surface-3)]"
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
+                    <StageBadge event={event} />
+                  </td>
+                  <td className="p-4">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      aria-label={`Review ${event.name}`}
+                      onClick={() => setSelectedEvent(event)}
+                    >
+                      <Eye className="h-4 w-4" />
+                      {event.status === "pending_approval" ||
+                      event.status === "under_review"
+                        ? "Review"
+                        : "View"}
+                    </Button>
                   </td>
                 </tr>
               ))}
@@ -335,128 +236,11 @@ export function ManageSelfHostedEvents() {
         </div>
       </Card>
 
-      {/* View Event Modal */}
-      <Dialog open={viewOpen} onOpenChange={setViewOpen}>
-        <DialogContent className="max-w-[90vw] xl:max-w-5xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-2xl font-bold">
-              Event Details
-            </DialogTitle>
-          </DialogHeader>
-
-          {/* Overview */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <Card>
-              <div className="p-4">
-                <div className="text-sm font-medium flex items-center gap-2 mb-3">
-                  <FileText className="h-4 w-4" /> Overview
-                </div>
-                <div className="space-y-2">
-                  <div>
-                    <p className="text-sm text-[var(--dz-muted)]">Name</p>
-                    <p className="font-medium">{selectedEvent?.name ?? "—"}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-[var(--dz-muted)]">Theme</p>
-                    <p className="font-medium">{selectedEvent?.theme ?? "—"}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-[var(--dz-muted)]">Event Type</p>
-                    <Badge variant="secondary">
-                      {selectedEvent?.event_type ?? "—"}
-                    </Badge>
-                  </div>
-                </div>
-              </div>
-            </Card>
-
-            <Card>
-              <div className="p-4">
-                <div className="text-sm font-medium flex items-center gap-2 mb-3">
-                  <CalendarDays className="h-4 w-4" /> Schedule
-                </div>
-                <div className="space-y-2">
-                  <div>
-                    <p className="text-sm text-[var(--dz-muted)]">Start</p>
-                    <p className="font-medium">
-                      {selectedEvent?.start_datetime
-                        ? new Date(
-                            selectedEvent.start_datetime
-                          ).toLocaleString()
-                        : "—"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-[var(--dz-muted)]">End</p>
-                    <p className="font-medium">
-                      {selectedEvent?.end_datetime
-                        ? new Date(selectedEvent.end_datetime).toLocaleString()
-                        : "—"}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </Card>
-
-            <Card>
-              <div className="p-4">
-                <div className="text-sm font-medium flex items-center gap-2 mb-3">
-                  <Users className="h-4 w-4" /> Participants
-                </div>
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-sm text-[var(--dz-muted)]">Estimated</span>
-                    <span className="font-medium">
-                      {selectedEvent?.estimated_participants ?? "—"}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </Card>
-          </div>
-
-          {/* Budget */}
-          <Card className="mt-4">
-            <div className="p-4">
-              <div className="text-sm font-medium flex items-center gap-2 mb-3">
-                <DollarSign className="h-4 w-4" /> Budget
-              </div>
-              <div className="text-2xl font-bold text-[var(--dz-ok)]">
-                {selectedEvent?.estimated_budget !== null &&
-                selectedEvent?.estimated_budget !== undefined &&
-                selectedEvent?.estimated_budget !== ""
-                  ? `₹${Number(
-                      selectedEvent.estimated_budget
-                    ).toLocaleString()}`
-                  : "—"}
-              </div>
-            </div>
-          </Card>
-
-          {/* Event Blueprint */}
-          <Card className="mt-4">
-            <div className="p-4">
-              <div className="text-sm font-medium flex items-center gap-2 mb-3">
-                <FileText className="h-4 w-4" /> Event Blueprint
-              </div>
-              {selectedEvent?.event_blueprint ? (
-                <Button variant="outline" size="sm" asChild>
-                  <a
-                    href={selectedEvent.event_blueprint}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                    Open Blueprint
-                  </a>
-                </Button>
-              ) : (
-                <p className="text-sm text-[var(--dz-muted)]">No file uploaded</p>
-              )}
-            </div>
-          </Card>
-        </DialogContent>
-      </Dialog>
+      <ReviewDialog
+        event={selectedEvent}
+        onClose={() => setSelectedEvent(null)}
+        onDone={reviewed}
+      />
     </div>
   );
 }

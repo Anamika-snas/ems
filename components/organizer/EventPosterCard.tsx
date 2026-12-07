@@ -20,8 +20,9 @@ import {
 
 const STATUS_PILL: Record<string, { label: string; cls: string }> = {
   draft: { label: "Draft", cls: "og-pill--wait" },
-  pending_approval: { label: "In review", cls: "og-pill--warn" },
-  rejected: { label: "Rejected", cls: "og-pill--bad" },
+  pending_approval: { label: "Submitted", cls: "og-pill--warn" },
+  under_review: { label: "Under review", cls: "og-pill--warn" },
+  rejected: { label: "Changes needed", cls: "og-pill--bad" },
 };
 
 /** Poster card for one of the club's own events. */

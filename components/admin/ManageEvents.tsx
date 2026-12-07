@@ -4,6 +4,8 @@ import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  Archive,
+  ArchiveRestore,
   Check,
   Download,
   EyeOff,
@@ -32,23 +34,19 @@ import type { Winner } from "@/app/api/events/[id]/winners/route";
 import type { Attendee } from "@/app/api/events/[id]/attendance/route";
 import { downloadResults } from "@/lib/excel/results-workbook";
 import { isScheduled } from "@/lib/events/visibility";
+import { StageBadge } from "@/components/events/StageBadge";
+import { hasEnded } from "@/lib/events/lifecycle";
 
 const FILTERS = [
   { value: "all", label: "All" },
-  { value: "approved", label: "Live" },
-  { value: "pending_approval", label: "Pending" },
-  { value: "rejected", label: "Hidden" },
+  { value: "approved", label: "Approved" },
+  { value: "review", label: "To review" },
+  { value: "rejected", label: "Sent back / hidden" },
+  { value: "draft", label: "Drafts" },
   { value: "results", label: "Results sent" },
+  { value: "archived", label: "Archived" },
 ] as const;
 type Filter = (typeof FILTERS)[number]["value"];
-
-const STATUS: Record<string, { label: string; cls: string }> = {
-  approved: { label: "Live", cls: "text-[var(--dz-ok)]" },
-  pending_approval: { label: "Pending", cls: "text-[var(--dz-warn)]" },
-  pending: { label: "Pending", cls: "text-[var(--dz-warn)]" },
-  rejected: { label: "Hidden", cls: "text-[var(--dz-err)]" },
-  draft: { label: "Draft", cls: "text-[var(--dz-muted)]" },
-};
 
 /** ISO → value for <input type="datetime-local"> in the viewer's time zone. */
 function toLocalInput(iso: string | null) {
@@ -123,10 +121,14 @@ export function ManageEvents() {
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return events.filter((e) => {
+      // Archived events only show under Archived.
+      if ((filter === "archived") !== !!e.archived_at) return false;
+      const s = e.status === "pending" ? "pending_approval" : e.status;
       if (filter === "results") {
         if (!e.attended && !e.winners) return false;
-      } else if (filter !== "all") {
-        const s = e.status === "pending" ? "pending_approval" : e.status;
+      } else if (filter === "review") {
+        if (s !== "pending_approval" && s !== "under_review") return false;
+      } else if (filter !== "all" && filter !== "archived") {
         if (s !== filter) return false;
       }
       if (!q) return true;
@@ -162,6 +164,30 @@ export function ManageEvents() {
       });
       setEvents((prev) =>
         prev.map((e) => (e.id === ev.id ? { ...e, status: next } : e))
+      );
+    });
+
+  /** Lifecycle actions (/api/admin/events/[id]/review). */
+  const review = (
+    ev: AdminEvent,
+    action: "archive" | "unarchive" | "publish_results" | "hide_results"
+  ) =>
+    run(ev.id, async () => {
+      const { event } = await call(`/api/admin/events/${ev.id}/review`, {
+        method: "POST",
+        body: JSON.stringify({ action }),
+      });
+      setEvents((prev) =>
+        prev.map((e) => (e.id === ev.id ? { ...e, ...event } : e))
+      );
+      setViewing((v) => (v?.id === ev.id ? { ...v, ...event } : v));
+      setNotice(
+        {
+          archive: `Archived "${ev.name}".`,
+          unarchive: `Restored "${ev.name}".`,
+          publish_results: `Results of "${ev.name}" are now public.`,
+          hide_results: `Results of "${ev.name}" are hidden again.`,
+        }[action]
       );
     });
 
@@ -261,14 +287,16 @@ export function ManageEvents() {
           <tbody>
             {shown.length === 0 && (
               <tr>
-                <td colSpan={7} className="p-6 text-center text-[var(--dz-muted)]">
+                <td
+                  colSpan={7}
+                  className="p-6 text-center text-[var(--dz-muted)]"
+                >
                   No events here.
                 </td>
               </tr>
             )}
             {shown.map((ev) => {
               const busy = busyId === ev.id;
-              const st = STATUS[ev.status] ?? STATUS.draft;
               return (
                 <tr
                   key={ev.id}
@@ -301,23 +329,27 @@ export function ManageEvents() {
                       >
                         {ev.attended}
                         {ev.winners > 0 && (
-                          <Trophy className="size-3.5" aria-label={`${ev.winners} winners`} />
+                          <Trophy
+                            className="size-3.5"
+                            aria-label={`${ev.winners} winners`}
+                          />
                         )}
                       </button>
                     ) : (
                       <span className="text-[var(--dz-faint)]">—</span>
                     )}
                   </td>
-                  <td className={`p-3 font-medium ${st.cls}`}>
-                    {isScheduled(ev) ? (
-                      <span className="text-[var(--dz-info)]">
-                        Goes live
-                        <span className="block text-xs font-normal text-[var(--dz-muted)]">
-                          {formatWhen(ev.publish_at)}
-                        </span>
+                  <td className="p-3">
+                    <StageBadge event={ev} />
+                    {isScheduled(ev) && !ev.archived_at && (
+                      <span className="mt-1 block text-xs text-[var(--dz-muted)]">
+                        Goes live {formatWhen(ev.publish_at)}
                       </span>
-                    ) : (
-                      st.label
+                    )}
+                    {ev.results_status === "submitted" && (
+                      <span className="mt-1 block text-xs text-[var(--dz-warn)]">
+                        Results waiting
+                      </span>
                     )}
                   </td>
                   <td className="p-3">
@@ -360,6 +392,25 @@ export function ManageEvents() {
                           <Check className="size-4" />
                         </IconAction>
                       )}
+                      {ev.archived_at ? (
+                        <IconAction
+                          label={`Restore ${ev.name}`}
+                          disabled={busy}
+                          onClick={() => review(ev, "unarchive")}
+                        >
+                          <ArchiveRestore className="size-4" />
+                        </IconAction>
+                      ) : (
+                        hasEnded(ev) && (
+                          <IconAction
+                            label={`Archive ${ev.name}`}
+                            disabled={busy}
+                            onClick={() => review(ev, "archive")}
+                          >
+                            <Archive className="size-4" />
+                          </IconAction>
+                        )
+                      )}
                       <IconAction
                         label={`Delete ${ev.name}`}
                         disabled={busy}
@@ -377,7 +428,14 @@ export function ManageEvents() {
         </table>
       </div>
 
-      <ResultsDialog event={viewing} onClose={() => setViewing(null)} />
+      <ResultsDialog
+        event={viewing}
+        onClose={() => setViewing(null)}
+        onPublish={(ev, show) =>
+          review(ev, show ? "publish_results" : "hide_results")
+        }
+        busy={!!viewing && busyId === viewing.id}
+      />
 
       <EventForm
         editing={editing}
@@ -698,7 +756,12 @@ function EventFields({
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={onCancel}
+          disabled={busy}
+        >
           Cancel
         </Button>
         <Button type="submit" disabled={busy}>
@@ -714,9 +777,13 @@ function EventFields({
 function ResultsDialog({
   event,
   onClose,
+  onPublish,
+  busy,
 }: {
   event: AdminEvent | null;
   onClose: () => void;
+  onPublish: (ev: AdminEvent, show: boolean) => void;
+  busy: boolean;
 }) {
   return (
     <Dialog open={!!event} onOpenChange={(o) => !o && onClose()}>
@@ -724,6 +791,44 @@ function ResultsDialog({
         <DialogHeader>
           <DialogTitle>Results · {event?.name}</DialogTitle>
         </DialogHeader>
+        {event && (
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--dz-border)] p-3 text-sm">
+            <span className="text-[var(--dz-muted)]">
+              {event.results_status === "published"
+                ? "Winners are shown on the public event page."
+                : event.results_status === "submitted"
+                  ? "The club sent results. Students see them once you publish."
+                  : "No results sent yet."}
+            </span>
+            {event.results_status === "published" ? (
+              <Button
+                size="sm"
+                variant="outline"
+                className="ml-auto"
+                disabled={busy}
+                onClick={() => onPublish(event, false)}
+              >
+                <EyeOff className="size-4" aria-hidden /> Hide results
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                className="ml-auto"
+                disabled={busy || !event.winners || !hasEnded(event)}
+                title={
+                  !hasEnded(event)
+                    ? "After the event ends"
+                    : !event.winners
+                      ? "No winners yet"
+                      : undefined
+                }
+                onClick={() => onPublish(event, true)}
+              >
+                <Check className="size-4" aria-hidden /> Publish results
+              </Button>
+            )}
+          </div>
+        )}
         {event && <ResultsBody key={event.id} event={event} />}
       </DialogContent>
     </Dialog>
@@ -746,7 +851,11 @@ function ResultsBody({ event }: { event: AdminEvent }) {
     ])
       .then(([w, a]) => {
         if (!cancelled)
-          setState({ status: "ready", winners: w.winners, attendees: a.attendees });
+          setState({
+            status: "ready",
+            winners: w.winners,
+            attendees: a.attendees,
+          });
       })
       .catch((e) => {
         if (!cancelled)
@@ -837,13 +946,24 @@ function ResultsBody({ event }: { event: AdminEvent }) {
               </thead>
               <tbody>
                 {winners.map((w) => (
-                  <tr key={w.id} className="border-b border-[var(--dz-border)] last:border-0">
+                  <tr
+                    key={w.id}
+                    className="border-b border-[var(--dz-border)] last:border-0"
+                  >
                     <td className="p-2">{place(w.position)}</td>
-                    <td className="p-2 text-[var(--dz-muted)]">{w.prize ?? "—"}</td>
+                    <td className="p-2 text-[var(--dz-muted)]">
+                      {w.prize ?? "—"}
+                    </td>
                     <td className="p-2 text-[var(--dz-text)]">{w.name}</td>
-                    <td className="p-2 font-mono text-xs">{w.roll_no ?? "—"}</td>
-                    <td className="p-2 text-xs text-[var(--dz-muted)]">{studentLine(w)}</td>
-                    <td className="p-2 text-[var(--dz-muted)]">{w.team_name ?? "—"}</td>
+                    <td className="p-2 font-mono text-xs">
+                      {w.roll_no ?? "—"}
+                    </td>
+                    <td className="p-2 text-xs text-[var(--dz-muted)]">
+                      {studentLine(w)}
+                    </td>
+                    <td className="p-2 text-[var(--dz-muted)]">
+                      {w.team_name ?? "—"}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -872,11 +992,20 @@ function ResultsBody({ event }: { event: AdminEvent }) {
               </thead>
               <tbody>
                 {attendees.map((a) => (
-                  <tr key={a.id} className="border-b border-[var(--dz-border)] last:border-0">
+                  <tr
+                    key={a.id}
+                    className="border-b border-[var(--dz-border)] last:border-0"
+                  >
                     <td className="p-2 text-[var(--dz-text)]">{a.name}</td>
-                    <td className="p-2 font-mono text-xs">{a.roll_no ?? "—"}</td>
-                    <td className="p-2 text-xs text-[var(--dz-muted)]">{studentLine(a)}</td>
-                    <td className="p-2 text-[var(--dz-muted)]">{a.email ?? "—"}</td>
+                    <td className="p-2 font-mono text-xs">
+                      {a.roll_no ?? "—"}
+                    </td>
+                    <td className="p-2 text-xs text-[var(--dz-muted)]">
+                      {studentLine(a)}
+                    </td>
+                    <td className="p-2 text-[var(--dz-muted)]">
+                      {a.email ?? "—"}
+                    </td>
                     <td className="p-2 text-[var(--dz-muted)]">
                       {a.participant_id ? "Registered" : "Walk-in"}
                     </td>
@@ -897,6 +1026,10 @@ function studentLine(p: {
   year_of_study?: number | null;
   section?: string | null;
 }) {
-  const bits = [p.branch, p.year_of_study ? `Yr ${p.year_of_study}` : null, p.section];
+  const bits = [
+    p.branch,
+    p.year_of_study ? `Yr ${p.year_of_study}` : null,
+    p.section,
+  ];
   return bits.filter(Boolean).join(" · ") || "—";
 }

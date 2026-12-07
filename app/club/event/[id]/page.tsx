@@ -28,6 +28,8 @@ import {
   EventEditSection,
   type WorkspaceEvent,
 } from "@/components/organizer/EventEditSection";
+import { LifecycleBanner } from "@/components/organizer/LifecycleBanner";
+import { StageBadge } from "@/components/events/StageBadge";
 import { useEventLedger } from "@/components/organizer/useEventLedger";
 import { eventPhase, PHASE_LABEL } from "@/components/organizer/format";
 import { useDemoRole } from "@/lib/demo";
@@ -149,11 +151,7 @@ export default function EventWorkspace() {
               </span>
               <span>{MODE_LABEL[event.event_mode ?? ""] ?? "In-person"}</span>
               <span>{event.event_type === "paid" ? "Paid" : "Free"}</span>
-              {event.status !== "approved" && (
-                <span className="text-[var(--og-warn-text)]">
-                  {event.status.replace("_", " ")}
-                </span>
-              )}
+              <StageBadge event={event} />
             </p>
           </div>
           {event.status === "approved" && (
@@ -163,6 +161,8 @@ export default function EventWorkspace() {
             </Link>
           )}
         </header>
+
+        {!isIic && <LifecycleBanner event={event} onChanged={fetchEvent} />}
 
         {ledger.error && (
           <p role="alert" className="og-note og-note--err mb-4">

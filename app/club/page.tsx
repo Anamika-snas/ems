@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Plus, Search } from "lucide-react";
 
@@ -63,6 +64,14 @@ export default function ClubEventsPage() {
   const [when, setWhen] = useState<When>("active");
   const [query, setQuery] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
+  // /club?new=1 (the "Create event" nav link) opens the create dialog.
+  const router = useRouter();
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("new") !== "1") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCreateOpen(true);
+    router.replace("/club", { scroll: false });
+  }, [router]);
   const [detailOpen, setDetailOpen] = useState(false);
   const [selectedIic, setSelectedIic] = useState<ClubEvent | null>(null);
 

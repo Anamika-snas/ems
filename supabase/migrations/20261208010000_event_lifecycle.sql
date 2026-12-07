@@ -8,7 +8,15 @@
 -- rejected are stored in events.status; the rest follow from dates,
 -- publish_at, results_status and archived_at.
 --
--- Additive only: new table, new nullable columns, a wider status check.
+-- Additive only: new table, new nullable columns, new enum value.
+
+-- 0. events.status is the enum event_status_enum. Make sure it has every
+--    stage the app stores ("if not exists" skips values already there).
+alter type public.event_status_enum add value if not exists 'draft';
+alter type public.event_status_enum add value if not exists 'pending_approval';
+alter type public.event_status_enum add value if not exists 'under_review';
+alter type public.event_status_enum add value if not exists 'approved';
+alter type public.event_status_enum add value if not exists 'rejected';
 
 begin;
 
@@ -86,10 +94,7 @@ alter table public.events
   foreign key (organising_department_id)
   references public.departments (id) on delete set null not valid;
 
-alter table public.events drop constraint if exists events_status_check;
-alter table public.events add constraint events_status_check
-  check (status in ('draft', 'pending_approval', 'under_review',
-                    'approved', 'rejected')) not valid;
+-- status: the enum above already limits the values (no check needed).
 
 alter table public.events drop constraint if exists events_category_check;
 alter table public.events add constraint events_category_check

@@ -11,6 +11,27 @@ npm install
 npm run dev                  # http://localhost:3000
 ```
 
+### Equinox chatbot
+
+**Ask EMS** reads the public EMS event catalog using the site's Supabase URL
+and anonymous key. Use an event name to look up its published schedule, venue,
+and description, or ask for upcoming or recent events. Equinox-specific
+questions also use the companion `ems-chatbot` backend. If that repository is
+cloned inside the EMS workspace, run these commands from the EMS root in a
+separate PowerShell window.
+
+```powershell
+cd ems-chatbot/backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+The local backend can answer seeded Equinox questions using its built-in
+knowledge. Set `EQUINOX_CHAT_API_URL` in the EMS server environment when the
+backend runs at a different address. Configure Gemini or Supabase in the
+chatbot backend's environment if those services are needed.
+
 ## Documentation
 
 | Doc                                                              | Description                                                                           |

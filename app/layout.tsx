@@ -11,7 +11,6 @@ import "./globals.css";
 import { Providers } from "@/components/providers";
 import ConditionalFooter from "@/components/ui/conditional-footer";
 import { DemoBar } from "@/components/demo/DemoBar";
-import { EquinoxChat } from "@/components/equinox-chat/EquinoxChat";
 
 export const metadata: Metadata = {
   title: "Club Event Dashboard",
@@ -83,7 +82,6 @@ export default function RootLayout({
           <DemoBar />
         </Providers>
         <ConditionalFooter />
-        <EquinoxChat />
       </body>
     </html>
   );

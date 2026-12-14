@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { Plus, Search } from "lucide-react";
@@ -45,6 +45,12 @@ export default function ClubEventsPage() {
   const eventsLoading = isLoading;
 
   const [view, setView] = useState<View>("events");
+  // ?view=notices (from the Overview shortcuts) opens that section.
+  useEffect(() => {
+    const v = new URLSearchParams(window.location.search).get("view");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (VIEWS.some((x) => x.id === v)) setView(v as View);
+  }, []);
   const [when, setWhen] = useState<When>("active");
   const [query, setQuery] = useState("");
   const [detailOpen, setDetailOpen] = useState(false);

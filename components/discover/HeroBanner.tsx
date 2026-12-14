@@ -73,7 +73,7 @@ export function HeroBanner({
 }) {
   return (
     <section
-      className={`dz-media relative flex min-h-[400px] flex-col justify-end overflow-hidden rounded-2xl border border-[var(--dz-border)] md:min-h-0 md:h-[340px] md:justify-center ${className}`}
+      className={`dz-media dz-on-art relative flex min-h-[400px] flex-col justify-end overflow-hidden rounded-2xl border border-[var(--dz-border)] md:min-h-0 md:h-[340px] md:justify-center ${className}`}
     >
       {image && (
         // eslint-disable-next-line @next/next/no-img-element

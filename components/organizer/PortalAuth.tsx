@@ -18,13 +18,6 @@ import { isCollegeEmail } from "@/lib/college/roll";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
 
-export type Portal = "student" | "club" | "admin";
-const PORTAL_TITLE: Record<Portal, string> = {
-  student: "Student",
-  club: "Club admin",
-  admin: "College admin",
-};
-
 type Field = "name" | "email" | "password";
 type Errors = Partial<Record<Field, string>>;
 
@@ -54,14 +47,13 @@ function useField(errors: Errors, setErrors: (e: Errors) => void) {
     const err = errors[name];
     return (
       <div>
-        <label htmlFor={id} className="sr-only">
+        <label htmlFor={id} className="og-label">
           {label}
         </label>
         <div className="relative">
           <input
             id={id}
             className={`og-input ${trailing ? "pr-11" : ""}`}
-            placeholder={label}
             aria-invalid={!!err}
             aria-describedby={err ? `${id}-err` : undefined}
             onInput={() => err && setErrors({ ...errors, [name]: undefined })}
@@ -131,7 +123,11 @@ async function goHome(email: string, callback: string | null) {
 
 /* ─────────────────────────────── Login ─────────────────────────────── */
 
-export function PortalLogin({ portal }: { portal: Portal }) {
+/**
+ * The one sign-in form. Students, clubs, admins and faculty all use their
+ * email; the account's role decides where they land.
+ */
+export function PortalLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -187,10 +183,11 @@ export function PortalLogin({ portal }: { portal: Portal }) {
         aria-busy={busy}
         className="og-form og-rise"
       >
-        <h1 className="og-auth-title !text-[28px]">
-          {PORTAL_TITLE[portal]} <em>Login</em>
-        </h1>
-        <div className="mt-9 space-y-4">
+        <h1 className="og-auth-title !text-left">Sign in to EMS</h1>
+        <p className="og-sub mt-2 !text-sm">
+          Events, passes and certificates for MLRIT.
+        </p>
+        <div className="mt-8 space-y-4">
           {error && (
             <p role="alert" className="og-note og-note--err">
               <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -224,8 +221,8 @@ export function PortalLogin({ portal }: { portal: Portal }) {
             <PasswordToggle shown={show} onToggle={() => setShow((v) => !v)} />
           )}
         </div>
-        <div className="mt-7 flex flex-col items-center gap-3">
-          <button type="submit" className="og-btn min-w-28" disabled={busy}>
+        <div className="mt-6 flex flex-col items-center gap-3">
+          <button type="submit" className="og-btn h-11 w-full" disabled={busy}>
             {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
             {busy ? "Signing in…" : "Login"}
           </button>
@@ -243,25 +240,18 @@ export function PortalLogin({ portal }: { portal: Portal }) {
               reset it for you.
             </p>
           )}
-          {portal === "student" && (
-            <p className="og-sub">
-              New here?{" "}
-              <Link
-                href={`/signup/student${callback ? `?callbackUrl=${encodeURIComponent(callback)}` : ""}`}
-                className="og-link !text-[var(--og-text)]"
-              >
-                Create an account
-              </Link>
-            </p>
-          )}
-          {portal === "club" && (
-            <p className="og-sub text-center">
-              New club? Club accounts are set up by the EMS admin.
-            </p>
-          )}
-          <Link href="/welcome" className="og-link">
-            ← Choose a different role
-          </Link>
+          <p className="og-sub">
+            New student?{" "}
+            <Link
+              href={`/signup/student${callback ? `?callbackUrl=${encodeURIComponent(callback)}` : ""}`}
+              className="og-link !text-[var(--og-text)]"
+            >
+              Create an account
+            </Link>
+          </p>
+          <p className="og-sub mt-4 w-full border-t border-[var(--og-line)] pt-4 text-center">
+            Club and admin accounts are set up by the EMS admin.
+          </p>
         </div>
       </form>
     </div>
@@ -321,7 +311,7 @@ export function PortalSignup() {
           ) : regJson.error?.includes("already exists") ? (
             <>
               That email already has an account.{" "}
-              <Link href="/login/student" className="underline">
+              <Link href="/login" className="underline">
                 Log in
               </Link>{" "}
               instead.
@@ -363,10 +353,11 @@ export function PortalSignup() {
         aria-busy={busy}
         className="og-form og-rise"
       >
-        <h1 className="og-auth-title !text-[28px]">
-          Student <em>Signup</em>
-        </h1>
-        <div className="mt-9 space-y-4">
+        <h1 className="og-auth-title !text-left">Create your account</h1>
+        <p className="og-sub mt-2 !text-sm">
+          For MLRIT students. Use your college email.
+        </p>
+        <div className="mt-8 space-y-4">
           {error && (
             <p role="alert" className="og-note og-note--err">
               <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -400,8 +391,8 @@ export function PortalSignup() {
             <PasswordToggle shown={show} onToggle={() => setShow((v) => !v)} />
           )}
         </div>
-        <div className="mt-7 flex flex-col items-center gap-3">
-          <button type="submit" className="og-btn min-w-28" disabled={busy}>
+        <div className="mt-6 flex flex-col items-center gap-3">
+          <button type="submit" className="og-btn h-11 w-full" disabled={busy}>
             {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
             {busy ? "Working…" : "Create account"}
           </button>
@@ -413,15 +404,12 @@ export function PortalSignup() {
           <p className="og-sub">
             Have an account?{" "}
             <Link
-              href={`/login/student${callback ? `?callbackUrl=${encodeURIComponent(callback)}` : ""}`}
+              href={`/login${callback ? `?callbackUrl=${encodeURIComponent(callback)}` : ""}`}
               className="og-link !text-[var(--og-text)]"
             >
               Log in
             </Link>
           </p>
-          <Link href="/welcome" className="og-link">
-            ← Choose a different role
-          </Link>
         </div>
       </form>
     </div>

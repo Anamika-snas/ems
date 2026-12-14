@@ -1,11 +1,11 @@
 .widget {
-  --eq-ink: #f6f3ff;
-  --eq-muted: #b6afc7;
-  --eq-panel: #171420;
-  --eq-raised: #241f31;
-  --eq-edge: #3e354c;
-  --eq-accent: #d8c5ff;
-  --eq-on-accent: #211338;
+  --eq-ink: #ececf1;
+  --eq-muted: #a1a1ad;
+  --eq-panel: #131319;
+  --eq-raised: #1c1c24;
+  --eq-edge: #2c2c36;
+  --eq-accent: #a194f8;
+  --eq-on-accent: #14121f;
   position: fixed;
   z-index: 70;
   right: max(24px, env(safe-area-inset-right));
@@ -14,7 +14,7 @@
   justify-items: end;
   gap: 12px;
   color: var(--eq-ink);
-  font-family: var(--font-dm-sans), system-ui, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
   font-size: 14px;
   color-scheme: dark;
 }
@@ -37,31 +37,16 @@
   isolation: isolate;
   display: grid;
   place-items: center;
-  width: 58px;
-  height: 58px;
-  border: 1px solid #a67cef;
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--eq-edge);
   border-radius: 50%;
-  background: radial-gradient(circle at 55% 35%, #54367e, #28183f 66%);
-  color: #ede3ff;
-  box-shadow:
-    0 6px 20px #130c245e,
-    0 0 14px #ad76ff60;
+  background: var(--eq-panel);
+  color: var(--eq-ink);
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.6);
   transition:
     background 180ms ease,
-    box-shadow 180ms ease;
-}
-
-.launcher::after {
-  position: absolute;
-  inset: -4px;
-  z-index: -1;
-  border: 1px solid transparent;
-  border-top-color: #edc2ff;
-  border-right-color: #ae74f8;
-  border-radius: inherit;
-  content: "";
-  opacity: 0.72;
-  animation: orbit 7s linear infinite;
+    border-color 180ms ease;
 }
 
 .launcherMark {
@@ -70,7 +55,7 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  color: #f5eaff;
+  color: var(--eq-ink);
   transition: transform 180ms ease;
 }
 
@@ -80,7 +65,7 @@
   left: 1px;
   width: 8px;
   height: 8px;
-  background: #e2baff;
+  background: var(--eq-accent);
   clip-path: polygon(
     50% 0,
     62% 38%,
@@ -101,8 +86,7 @@
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: #b994ff;
-  box-shadow: 0 0 6px #c48dffb3;
+  background: var(--eq-accent);
   content: "";
 }
 
@@ -116,7 +100,7 @@
   background: var(--eq-panel);
   color: var(--eq-ink);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 500;
   opacity: 0;
   transform: translateX(4px);
   transition:
@@ -126,10 +110,8 @@
 }
 
 .launcher:is(:hover, :focus-visible) {
-  background: radial-gradient(circle at 55% 35%, #644392, #31204c 66%);
-  box-shadow:
-    0 6px 24px #130c2466,
-    0 0 22px #bc85ff80;
+  background: var(--eq-raised);
+  border-color: #3a3a46;
 }
 
 .launcher:is(:hover, :focus-visible) .launcherLabel {
@@ -159,9 +141,9 @@
   height: min(560px, calc(100dvh - 118px - env(safe-area-inset-bottom)));
   overflow: hidden;
   border: 1px solid var(--eq-edge);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--eq-panel);
-  box-shadow: 0 16px 56px #130c2466;
+  box-shadow: 0 16px 48px -12px rgba(0, 0, 0, 0.6);
   animation: arrive 180ms ease-out both;
 }
 
@@ -473,5 +455,15 @@
 
   .launcher[aria-expanded="false"]:is(:hover, :focus-visible) .launcherMark {
     transform: none;
+  }
+}
+
+/* Phones: the app's nav is a 62px bar along the bottom; sit above it. */
+@media (max-width: 767px) {
+  .widget {
+    bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+  .panel {
+    height: min(560px, calc(100dvh - 172px - env(safe-area-inset-bottom)));
   }
 }

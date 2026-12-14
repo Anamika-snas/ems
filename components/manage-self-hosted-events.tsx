@@ -31,10 +31,17 @@ const FILTERS = [
   },
   { value: "approved", label: "Approved", statuses: ["approved"] },
   { value: "rejected", label: "Sent back", statuses: ["rejected"] },
+  { value: "cancelled", label: "Cancelled", statuses: ["cancelled"] },
   {
     value: "all",
     label: "All submitted",
-    statuses: ["pending_approval", "under_review", "approved", "rejected"],
+    statuses: [
+      "pending_approval",
+      "under_review",
+      "approved",
+      "rejected",
+      "cancelled",
+    ],
   },
 ] as const;
 type Filter = (typeof FILTERS)[number]["value"];

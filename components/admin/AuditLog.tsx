@@ -1,145 +1,305 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Search } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { Download, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import type { AuditRow } from "@/app/api/admin/audit/route";
+import { Alert, Loading, inputCls, selectCls, when } from "./kit";
 
+type Change = { before: unknown; after: unknown };
+
+const show = (v: unknown) =>
+  v === null || v === undefined || v === ""
+    ? "—"
+    : typeof v === "object"
+      ? JSON.stringify(v)
+      : String(v);
+
+/** Everything except the before/after changes, as "key: value" text. */
 function detailText(d: Record<string, unknown>) {
   return Object.entries(d ?? {})
-    .filter(([, v]) => v !== null && v !== undefined && v !== "")
-    .map(
-      ([k, v]) =>
-        `${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`
+    .filter(
+      ([k, v]) => k !== "changes" && v !== null && v !== undefined && v !== ""
     )
+    .map(([k, v]) => `${k.replace(/_/g, " ")}: ${show(v)}`)
     .join(" · ");
 }
 
-/** Admin: who did what and when (latest 500 actions). Read-only. */
+const ENTITIES = [
+  "event",
+  "club",
+  "resource",
+  "certificate",
+  "announcement",
+  "user",
+  "department",
+  "category",
+];
+
+/**
+ * Admin: who did what and when, with old → new values for changes.
+ * Filters run on the server; "Load older" pages back 500 at a time.
+ * Read only: the database refuses edits and deletes of log entries.
+ */
 export function AuditLog() {
-  const [list, setList] = useState<AuditRow[] | null>(null);
+  const [rows, setRows] = useState<AuditRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [f, setF] = useState({
+    entity: "",
+    action: "",
+    actor: "",
+    from: "",
+    to: "",
+  });
   const [q, setQ] = useState("");
-  const [entity, setEntity] = useState("");
+
+  const url = (before?: string) => {
+    const p = new URLSearchParams();
+    if (f.entity) p.set("entity", f.entity);
+    if (f.action) p.set("action", f.action);
+    if (f.actor) p.set("actor", f.actor);
+    if (f.from) p.set("from", `${f.from}T00:00:00+05:30`);
+    if (f.to) p.set("to", `${f.to}T23:59:59+05:30`);
+    if (before) p.set("before", before);
+    return `/api/admin/audit?${p}`;
+  };
+
+  const load = async (before?: string) => {
+    setBusy(true);
+    try {
+      const r = await fetch(url(before), { cache: "no-store" });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j?.error ?? "Couldn't load the audit log.");
+      const got: AuditRow[] = j.data.entries;
+      setRows((xs) => (before ? [...(xs ?? []), ...got] : got));
+      setMore(got.length === 500);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
-    fetch("/api/admin/audit", { cache: "no-store" })
-      .then(async (r) => {
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(j?.error ?? "Couldn't load the audit log.");
-        setList(j.data.entries);
-      })
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
-  }, []);
+    const t = setTimeout(() => void load(), 250);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [f]);
 
-  const entities = useMemo(
-    () => [...new Set((list ?? []).map((r) => r.entity))].sort(),
-    [list]
-  );
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return (list ?? []).filter(
-      (r) =>
-        (!entity || r.entity === entity) &&
-        (!s ||
-          [r.actor_email, r.action, r.entity_id, detailText(r.details)]
-            .filter(Boolean)
-            .some((v) => v!.toLowerCase().includes(s)))
+    if (!s) return rows ?? [];
+    return (rows ?? []).filter((r) =>
+      [r.actor_email, r.action, r.entity_id, JSON.stringify(r.details)].some(
+        (v) => v?.toLowerCase().includes(s)
+      )
     );
-  }, [list, q, entity]);
+  }, [rows, q]);
 
-  if (error)
-    return (
-      <p role="alert" className="text-sm text-[var(--dz-err)]">
-        {error}
-      </p>
+  const csv = () => {
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = [
+      [
+        "When",
+        "Who",
+        "Role",
+        "Action",
+        "Entity",
+        "Entity id",
+        "Changes",
+        "Details",
+      ],
+      ...shown.map((r) => [
+        when(r.created_at),
+        r.actor_email,
+        r.actor_role,
+        r.action,
+        r.entity,
+        r.entity_id,
+        Object.entries((r.details?.changes as Record<string, Change>) ?? {})
+          .map(([k, c]) => `${k}: ${show(c.before)} → ${show(c.after)}`)
+          .join("; "),
+        detailText(r.details),
+      ]),
+    ];
+    const blob = new Blob(
+      [`\uFEFF${lines.map((l) => l.map(esc).join(",")).join("\r\n")}`],
+      { type: "text/csv" }
     );
-  if (!list)
-    return (
-      <p className="flex items-center gap-2 text-sm text-[var(--dz-muted)]">
-        <Loader2 className="size-4 animate-spin" aria-hidden /> Loading…
-      </p>
-    );
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "ems-audit-log.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
 
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full max-w-xs">
+      <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        <label className="relative sm:col-span-3 lg:col-span-2">
+          <span className="sr-only">Search loaded entries</span>
           <Search
             className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[var(--dz-faint)]"
             aria-hidden
           />
-          <Input
+          <input
             type="search"
-            placeholder="Who, action, details"
-            aria-label="Search the audit log"
+            placeholder="Search names, values…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            className="pl-8"
+            className={`${inputCls} pl-8`}
           />
-        </div>
+        </label>
         <select
           aria-label="What changed"
-          value={entity}
-          onChange={(e) => setEntity(e.target.value)}
-          className="h-9 rounded-md border border-[var(--dz-border)] bg-[var(--dz-surface-1)] px-2 text-sm text-[var(--dz-text)]"
+          value={f.entity}
+          onChange={(e) => setF({ ...f, entity: e.target.value })}
+          className={selectCls}
         >
           <option value="">Everything</option>
-          {entities.map((e) => (
+          {ENTITIES.map((e) => (
             <option key={e}>{e}</option>
           ))}
         </select>
-        <span className="ml-auto text-sm text-[var(--dz-muted)]">
-          {shown.length} entries
-        </span>
+        <input
+          aria-label="Action starts with"
+          placeholder="Action, e.g. budget"
+          value={f.action}
+          onChange={(e) => setF({ ...f, action: e.target.value })}
+          className={inputCls}
+        />
+        <input
+          aria-label="Who (email)"
+          placeholder="Who (email)"
+          value={f.actor}
+          onChange={(e) => setF({ ...f, actor: e.target.value })}
+          className={inputCls}
+        />
+        <div className="flex gap-1">
+          <input
+            type="date"
+            aria-label="From"
+            value={f.from}
+            onChange={(e) => setF({ ...f, from: e.target.value })}
+            className={inputCls}
+          />
+          <input
+            type="date"
+            aria-label="To"
+            value={f.to}
+            onChange={(e) => setF({ ...f, to: e.target.value })}
+            className={inputCls}
+          />
+        </div>
       </div>
-      <div className="overflow-x-auto rounded-lg border border-[var(--dz-border)]">
-        <table className="w-full min-w-[720px] text-sm">
-          <thead>
-            <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">
-              <th className="p-3 font-medium">When</th>
-              <th className="p-3 font-medium">Who</th>
-              <th className="p-3 font-medium">Action</th>
-              <th className="p-3 font-medium">Details</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.length === 0 && (
-              <tr>
-                <td
-                  colSpan={4}
-                  className="p-6 text-center text-[var(--dz-muted)]"
-                >
-                  Nothing logged yet.
-                </td>
-              </tr>
-            )}
-            {shown.map((r) => (
-              <tr
-                key={r.id}
-                className="border-b border-[var(--dz-border)] align-top last:border-0"
-              >
-                <td className="whitespace-nowrap p-3 text-[var(--dz-muted)]">
-                  {new Date(r.created_at).toLocaleString("en-IN", {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })}
-                </td>
-                <td className="max-w-[200px] p-3">
-                  <div className="truncate">{r.actor_email ?? "—"}</div>
-                  <div className="text-xs text-[var(--dz-faint)]">
-                    {r.actor_role}
-                  </div>
-                </td>
-                <td className="p-3 font-mono text-xs">{r.action}</td>
-                <td className="max-w-[360px] break-words p-3 text-xs text-[var(--dz-muted)]">
-                  {detailText(r.details) || "—"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="flex items-center gap-3 text-sm text-[var(--dz-muted)]">
+        <span>{shown.length} entries</span>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={csv}
+          disabled={!shown.length}
+          className="ml-auto"
+        >
+          <Download className="size-4" aria-hidden /> CSV
+        </Button>
       </div>
+
+      {error && <Alert>{error}</Alert>}
+      {!rows ? (
+        <Loading />
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-[var(--dz-border)]">
+          <table className="w-full min-w-[760px] text-sm">
+            <thead>
+              <tr className="border-b border-[var(--dz-border)] text-left text-xs text-[var(--dz-muted)]">
+                <th className="p-3 font-medium">When</th>
+                <th className="p-3 font-medium">Who</th>
+                <th className="p-3 font-medium">Action</th>
+                <th className="p-3 font-medium">Change</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={4}
+                    className="p-6 text-center text-[var(--dz-muted)]"
+                  >
+                    Nothing logged for these filters.
+                  </td>
+                </tr>
+              )}
+              {shown.map((r) => {
+                const changes =
+                  (r.details?.changes as Record<string, Change>) ?? {};
+                return (
+                  <tr
+                    key={r.id}
+                    className="border-b border-[var(--dz-border)] align-top last:border-0"
+                  >
+                    <td className="whitespace-nowrap p-3 text-xs text-[var(--dz-muted)]">
+                      {when(r.created_at)}
+                    </td>
+                    <td className="max-w-[200px] p-3">
+                      <div className="truncate">{r.actor_email ?? "—"}</div>
+                      <div className="text-xs text-[var(--dz-faint)]">
+                        {r.actor_role}
+                      </div>
+                    </td>
+                    <td className="p-3">
+                      <span className="font-mono text-xs">{r.action}</span>
+                      <span className="block text-xs text-[var(--dz-faint)]">
+                        {r.entity}
+                      </span>
+                    </td>
+                    <td className="max-w-[420px] break-words p-3 text-xs">
+                      {Object.keys(changes).length > 0 && (
+                        <ul className="mb-1 space-y-0.5">
+                          {Object.entries(changes).map(([k, c]) => (
+                            <li key={k}>
+                              <span className="text-[var(--dz-muted)]">
+                                {k.replace(/_/g, " ")}:{" "}
+                              </span>
+                              <span className="text-[var(--dz-err)] line-through decoration-1">
+                                {show(c.before)}
+                              </span>
+                              {" → "}
+                              <span className="text-[var(--dz-ok)]">
+                                {show(c.after)}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <span className="text-[var(--dz-muted)]">
+                        {detailText(r.details) ||
+                          (Object.keys(changes).length ? "" : "—")}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {more && (
+        <Button
+          variant="outline"
+          className="w-fit"
+          disabled={busy}
+          onClick={() => load(rows?.at(-1)?.created_at)}
+        >
+          {busy ? "Loading…" : "Load older"}
+        </Button>
+      )}
+      <p className="text-xs text-[var(--dz-muted)]">
+        The log can&apos;t be edited or deleted by anyone using EMS.
+      </p>
     </div>
   );
 }

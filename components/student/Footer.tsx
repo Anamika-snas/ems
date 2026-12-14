@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useUserRole } from "@/components/discover/useUserRole";
 
-/** Light footer band the aurora fades into. */
+/** Quiet footer: wordmark, short line, links, legal. */
 export function Footer() {
   const { data: session } = useSession();
   const role = useUserRole(session?.user?.email);
@@ -12,24 +12,27 @@ export function Footer() {
   const student = !session?.user || role === "student";
   return (
     <footer className="st-footer">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-end justify-between gap-10">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-start justify-between gap-10">
         <div>
-          <p className="st-footer-word">EMS.</p>
-          <p className="mt-3 max-w-xs text-sm text-[#4b4670]">
+          <p className="st-footer-word">EMS · MLRIT</p>
+          <p className="st-footer-note mt-2 max-w-xs text-sm leading-relaxed">
             Every club event at MLRIT, in one place. Find it, grab a pass, show
             up.
           </p>
         </div>
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2">
+        <nav
+          aria-label="Footer"
+          className="grid grid-cols-2 gap-x-12 gap-y-2.5"
+        >
           <Link href="/events">All events</Link>
           {student && <Link href="/bookings">My bookings</Link>}
           <Link href="/clubs">Clubs</Link>
           {student && <Link href="/certificates">Certificates</Link>}
           <Link href="/calendar">Calendar</Link>
-          <Link href="/welcome">Organizer login</Link>
+          <Link href="/login">Login</Link>
         </nav>
       </div>
-      <p className="mx-auto mt-12 max-w-5xl border-t border-[#dedbe9] pt-5 text-xs text-[#6b6593]">
+      <p className="st-footer-legal mx-auto mt-10 max-w-5xl pt-5 text-xs">
         © {new Date().getFullYear()} MLRIT · Event Management System
       </p>
     </footer>

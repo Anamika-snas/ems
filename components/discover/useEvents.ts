@@ -65,6 +65,8 @@ export type ClubRow = {
   name: string;
   about: string | null;
   avatar_url: string | null;
+  /** clubs.page (raw); normalise with normalizeClubPage before use. */
+  page?: unknown;
 };
 
 /** Same contract as useEvents, for the clubs table. */
@@ -78,12 +80,16 @@ export function useClubs() {
     let cancelled = false;
     const load = async () => {
       setStatus("loading");
-      const { data, error } = await supabase
-        .from("clubs")
-        .select("id,name,about,avatar_url")
-        // Clubs the admin removed stay in the table but are hidden.
-        .eq("is_active", true)
-        .order("name", { ascending: true });
+      // Clubs the admin removed stay in the table but are hidden.
+      const query = (cols: string) =>
+        supabase
+          .from("clubs")
+          .select(cols)
+          .eq("is_active", true)
+          .order("name", { ascending: true });
+      let { data, error } = await query("id,name,about,avatar_url,page");
+      // Before the clubs.page migration, read the base columns only.
+      if (error) ({ data, error } = await query("id,name,about,avatar_url"));
       if (cancelled) return;
       if (error) {
         logger.error("[clubs] fetch error:", error.message);
@@ -91,7 +97,7 @@ export function useClubs() {
         setStatus("error");
         return;
       }
-      setClubs((data as ClubRow[]) ?? []);
+      setClubs((data as unknown as ClubRow[]) ?? []);
       setError(null);
       setStatus("ready");
     };

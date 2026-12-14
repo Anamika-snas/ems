@@ -33,7 +33,7 @@ export default async function DashboardLayout({
 
   if (!session?.user) {
     // Signed-out visitors go to sign-in rather than silently home.
-    redirect("/register?callbackUrl=/dashboard");
+    redirect("/login?callbackUrl=/dashboard");
   }
 
   // Student dashboard: clubs, faculty and the admin go to their own home.

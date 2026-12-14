@@ -161,7 +161,7 @@ function AccountMenu() {
 
   if (status !== "authenticated") {
     return (
-      <Link href="/login/student" className="og-btn og-btn--sm">
+      <Link href="/login" className="og-btn og-btn--sm">
         <LogIn className="size-3.5" aria-hidden />
         Login
       </Link>
@@ -178,7 +178,7 @@ function AccountMenu() {
         ]
       : []),
   ];
-  const leave = () => signOut({ callbackUrl: "/welcome" });
+  const leave = () => signOut({ callbackUrl: "/login" });
 
   return (
     <div ref={wrap} className="relative">

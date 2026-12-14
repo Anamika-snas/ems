@@ -1,5 +1,7 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { CalendarDays, Globe, MapPin, Users } from "lucide-react";
+import { skyCardStyle } from "@/lib/events/sky-themes";
 import { PosterReveal } from "@/components/discover/PosterReveal";
 import {
   eventBlurb,
@@ -34,11 +36,15 @@ export function DiscoverEventCard({
   const time = formatEventTime(event.start_datetime);
   const where = online ? "Online" : eventLocation(event) || "Venue TBA";
   const blurb = eventBlurb(event);
+  // Wears the colours the club picked for the event page, if it picked any.
+  const sky = skyCardStyle(event.theme_colors);
 
   return (
     <Link
       href={`/events/${event.id}`}
       className={`group dz-card flex min-w-0 flex-col overflow-hidden ${className}`}
+      data-themed={sky ? "true" : undefined}
+      style={sky as CSSProperties | undefined}
     >
       <div className="dz-media aspect-[16/9]">
         <PosterReveal image={eventCover(event, index)} aspectRatio="16 / 9" />

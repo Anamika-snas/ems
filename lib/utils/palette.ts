@@ -10,9 +10,9 @@ export type Palette = string[]; // 5 CSS colours, strongest first
 const BINS = 12; // hue buckets (30° each)
 const WANT = 5;
 
-type Hsl = { h: number; s: number; l: number };
+export type Hsl = { h: number; s: number; l: number };
 
-function rgbToHsl(r: number, g: number, b: number): Hsl {
+export function rgbToHsl(r: number, g: number, b: number): Hsl {
   r /= 255;
   g /= 255;
   b /= 255;
@@ -30,7 +30,8 @@ function rgbToHsl(r: number, g: number, b: number): Hsl {
   return { h, s, l };
 }
 
-const hsl = ({ h, s, l }: Hsl) =>
+/** `hsl(h s% l%)`: the notation the sky's colour reader (`hslToRgb`) parses. */
+export const hsl = ({ h, s, l }: Hsl) =>
   `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)`;
 
 const hueDist = (a: number, b: number) => {

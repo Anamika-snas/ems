@@ -68,7 +68,7 @@ export default function ClubPage() {
       const { data: eventData } = await supabase
         .from("events")
         .select(
-          "id,name,description,start_datetime,event_type,theme,venue,city,banners"
+          "id,name,description,start_datetime,event_type,theme,venue,city,banners,theme_colors"
         )
         .eq("club_id", matched.id)
         .order("start_datetime", { ascending: true });
@@ -200,6 +200,7 @@ export default function ClubPage() {
                   meta={`${formatEventDate(e.start_datetime)}${e.club ? ` · ${e.club.name}` : ""}`}
                   category={eventCategory(e)}
                   image={eventCover(e, i)}
+                  themeColors={e.theme_colors}
                 />
               ))}
             </div>

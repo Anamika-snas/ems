@@ -38,11 +38,18 @@ export type CardState = {
   action: CardAction;
   /** Registered, not team, not over: the card also offers Cancel. */
   canCancel?: boolean;
+  /**
+   * An action on the registration failed (a cancel that did not go through).
+   * The card stays as it is; the page shows this next to it.
+   */
+  error?: string;
 };
 
 export type StateInput = {
   team: boolean;
   busy: boolean;
+  /** The busy action is a cancel, not a registration. */
+  cancelling?: boolean;
   actionError: string | null;
   /** The user's registration, if any. */
   reg: {
@@ -76,10 +83,12 @@ export function registrationState(i: StateInput): CardState {
       title: "Loading",
       pill: "IN PROGRESS",
       pillTone: "brand",
-      text: "Please wait while your seat is reserved.",
+      text: i.cancelling
+        ? "Please wait while your registration is cancelled."
+        : "Please wait while your seat is reserved.",
       action: {
         kind: "disabled",
-        label: "Registering…",
+        label: i.cancelling ? "Cancelling…" : "Registering…",
         tone: "muted",
         spinner: true,
       },
@@ -95,6 +104,8 @@ export function registrationState(i: StateInput): CardState {
         tone: "ok",
       } as const,
       canCancel: !i.team && !i.ended,
+      // A cancel that failed leaves the registration as it was.
+      error: i.actionError || undefined,
     };
     if (i.reg.pass_type === "waitlist")
       return {

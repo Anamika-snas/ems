@@ -13,7 +13,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { storageUploadSchema } from "@/lib/api/schemas";
 import { authorizeEventStoragePath } from "@/lib/api/storage-auth";
 import { extractEventTheme } from "@/lib/utils/theme-color.server";
-import { SKY_KEY } from "@/lib/events/sky-themes";
+import { CUSTOM_COLORS_KEY, SKY_KEY } from "@/lib/events/sky-themes";
 import {
   forbidden,
   ok,
@@ -89,21 +89,21 @@ export async function POST(req: NextRequest) {
       try {
         const theme = await extractEventTheme(buffer);
         if (theme) {
-          // Keep the club's own colour pick (theme_colors.sky), if it has one.
+          // Keep the club's own colour pick (theme_colors.sky, and its three
+          // colours when it mixed them itself), if it has one.
           const { data: current } = await supabaseAdmin
             .from("events")
             .select("theme_colors")
             .eq("id", eventId)
             .maybeSingle();
-          const picked = current?.theme_colors?.[SKY_KEY];
+          const picked: Record<string, string> = {};
+          for (const key of [SKY_KEY, CUSTOM_COLORS_KEY]) {
+            const value = current?.theme_colors?.[key];
+            if (typeof value === "string") picked[key] = value;
+          }
           const { error: themeError } = await supabaseAdmin
             .from("events")
-            .update({
-              theme_colors:
-                typeof picked === "string"
-                  ? { ...theme, [SKY_KEY]: picked }
-                  : theme,
-            })
+            .update({ theme_colors: { ...theme, ...picked } })
             .eq("id", eventId);
           if (themeError) {
             console.error(

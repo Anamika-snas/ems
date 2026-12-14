@@ -130,11 +130,15 @@ export function NebulaLayer({
   const key = target ? target.key : null;
   const colours = target ? target.palette.join("|") : null;
   const themed = target ? target.themed : false;
+  // The light sky without a club pick is the painted picture: the poster's
+  // colours do not change it, so they are left out of its id. (A poster that
+  // finishes loading late must not start a second, identical sky.)
+  const look = mode === "light" && !themed ? "picture" : colours;
   const spec = useMemo<Spec | null>(
     () =>
       key !== null && colours !== null
         ? {
-            id: [key, colours, themed, mode, lite, tall].join("·"),
+            id: [key, look, themed, mode, lite, tall].join("·"),
             key,
             palette: colours.split("|"),
             themed,
@@ -143,7 +147,7 @@ export function NebulaLayer({
             tall,
           }
         : null,
-    [key, colours, themed, mode, lite, tall]
+    [key, colours, look, themed, mode, lite, tall]
   );
 
   // Line up the sky that is wanted now. Derived while rendering: `lineUp`

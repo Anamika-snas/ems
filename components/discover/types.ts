@@ -15,12 +15,14 @@ export type DiscoverEvent = {
   status?: string | null;
   /** events.category slug (hackathon, cultural…). */
   category?: string | null;
+  /** The club's colour pick is in `theme_colors.sky` (lib/events/sky-themes). */
+  theme_colors?: Record<string, string> | null;
   club: { name: string } | null;
 };
 
 /** Column list for `supabase.from("events").select(...)` → DiscoverEvent. */
 export const EVENT_FIELDS =
-  "id,name,description,start_datetime,end_datetime,event_type,theme,venue,city,banners,status,category,clubs(name)";
+  "id,name,description,start_datetime,end_datetime,event_type,theme,venue,city,banners,status,category,theme_colors,clubs(name)";
 
 type RawEvent = Omit<DiscoverEvent, "club"> & {
   clubs: { name: string } | { name: string }[] | null;

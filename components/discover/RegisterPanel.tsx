@@ -288,7 +288,7 @@ export function RegisterPanel({ eventId, eventStatus, endsAt, isPaid }: Props) {
             </button>
           ) : !signedIn ? (
             <Link
-              href={`/register?callbackUrl=${encodeURIComponent(`/events/${eventId}`)}`}
+              href={`/login?callbackUrl=${encodeURIComponent(`/events/${eventId}`)}`}
               className="dz-btn dz-btn--primary mt-4 w-full"
             >
               Sign in to register

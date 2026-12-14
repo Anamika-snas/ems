@@ -179,6 +179,13 @@ export const patchMeSchema = z.strictObject(
       .regex(/^[+\d\s\-().]*$/, "Phone number contains invalid characters")
       .nullable()
       .optional(),
+    /** Class section (A, B, C…). Roll, branch and year come from the email. */
+    section: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9]{0,5}$/, "Section is letters or digits, up to 5")
+      .nullable()
+      .optional(),
   },
   "Unexpected fields in request body"
 );
@@ -442,6 +449,9 @@ export const REVIEW_ACTIONS = [
   "start",
   "approve",
   "reject",
+  "request_changes",
+  "cancel",
+  "comment",
   "publish_results",
   "hide_results",
   "archive",
@@ -459,10 +469,15 @@ export const eventReviewSchema = z
       .optional()
       .transform((v) => v || undefined),
   })
-  .refine((v) => v.action !== "reject" || (v.feedback?.length ?? 0) >= 5, {
-    message: "Tell the club what to change (at least 5 characters)",
-    path: ["feedback"],
-  });
+  .refine(
+    (v) =>
+      !["reject", "request_changes", "cancel", "comment"].includes(v.action) ||
+      (v.feedback?.length ?? 0) >= 5,
+    {
+      message: "Write a note for the club (at least 5 characters)",
+      path: ["feedback"],
+    }
+  );
 
 const departmentFields = {
   code: z.string().trim().min(2, "Code is too short").max(20),
@@ -547,12 +562,68 @@ export const announcementSchema = z.strictObject({
   event_id: uuid.optional(),
 });
 
+/** POST /api/admin/announcements: college-wide, with targeting. */
+export const adminAnnouncementSchema = z
+  .strictObject({
+    title: z.string().trim().min(3, "Title is too short").max(120),
+    body: z.string().trim().min(5, "Write the message").max(4000),
+    audience: z
+      .enum([
+        "all",
+        "students",
+        "clubs",
+        "faculty",
+        "selected_clubs",
+        "departments",
+      ])
+      .default("all"),
+    kind: z
+      .enum([
+        "general",
+        "urgent",
+        "deadline",
+        "recruitment",
+        "policy",
+        "reminder",
+      ])
+      .default("general"),
+    targets: z
+      .strictObject({
+        clubs: z.array(uuid).max(200).optional(),
+        departments: z.array(uuid).max(100).optional(),
+      })
+      .default({}),
+    publish_at: z.iso.datetime({ offset: true }).nullable().optional(),
+    expires_at: z.iso.datetime({ offset: true }).nullable().optional(),
+  })
+  .refine(
+    (v) =>
+      v.audience !== "selected_clubs" || (v.targets.clubs?.length ?? 0) > 0,
+    { message: "Pick at least one club", path: ["targets"] }
+  )
+  .refine(
+    (v) =>
+      v.audience !== "departments" || (v.targets.departments?.length ?? 0) > 0,
+    { message: "Pick at least one department", path: ["targets"] }
+  )
+  .refine(
+    (v) =>
+      !v.expires_at ||
+      Date.parse(v.expires_at) >
+        Math.max(Date.now(), v.publish_at ? Date.parse(v.publish_at) : 0),
+    {
+      message: "Expiry must be in the future and after publishing",
+      path: ["expires_at"],
+    }
+  );
+
 export const updateAnnouncementSchema = z
   .strictObject({
     id: uuid.optional(),
     title: z.string().trim().min(3).max(120).optional(),
     body: z.string().trim().min(5).max(4000).optional(),
     is_active: z.boolean().optional(),
+    expires_at: z.iso.datetime({ offset: true }).nullable().optional(),
   })
   .refine((v) => Object.keys(v).some((k) => k !== "id"), {
     message: "Nothing to change",

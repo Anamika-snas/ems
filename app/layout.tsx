@@ -1,27 +1,17 @@
 import type React from "react";
 import type { Metadata } from "next";
 import { GeistMono } from "geist/font/mono";
-import {
-  DM_Sans,
-  Space_Grotesk,
-  Big_Shoulders,
-  Caveat,
-} from "next/font/google";
+import { GeistSans } from "geist/font/sans";
+import { Space_Grotesk, Big_Shoulders, Caveat } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import ConditionalFooter from "@/components/ui/conditional-footer";
 import { EquinoxChat } from "@/components/equinox-chat/EquinoxChat";
 
 export const metadata: Metadata = {
-  title: "Club Event Dashboard",
-  description: "Event management dashboard",
-  generator: "v0.app",
+  title: "EMS · MLRIT",
+  description: "Campus events, clubs and registrations at MLRIT.",
 };
-
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  variable: "--font-dm-sans",
-});
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -72,7 +62,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`font-sans ${GeistMono.variable} ${dmSans.variable} ${spaceGrotesk.variable} ${bigShouldersDisplay.variable} ${caveat.variable} ${dmSans.className}`}
+        className={`font-sans ${GeistSans.variable} ${GeistMono.variable} ${spaceGrotesk.variable} ${bigShouldersDisplay.variable} ${caveat.variable} ${GeistSans.className}`}
       >
         <Providers>
           {/* Spacer to offset the fixed top bar height */}

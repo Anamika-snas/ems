@@ -13,37 +13,22 @@
   --cc-muted: var(--dz-muted, #aaa6c4);
   --cc-faint: var(--dz-faint, #8d89aa);
   --cc-accent: var(--dz-accent, #b57cff);
-  --cc-accent-soft: rgba(181, 124, 255, 0.16);
+  --cc-accent-soft: rgba(139, 124, 246, 0.16);
   --cc-r-sm: var(--dz-r-sm, 8px);
   --cc-r-md: var(--dz-r-md, 12px);
   --cc-r-lg: var(--dz-r-lg, 16px);
   color: var(--cc-text);
 }
 
-/* The outer board: a dz panel with the landing page's violet glow. */
+/* The outer board sits straight on the page: no frame around the frames. */
 .cc-board {
   position: relative;
-  overflow: hidden;
-  border-radius: var(--cc-r-lg);
-  border: 1px solid var(--cc-line);
-  background:
-    radial-gradient(
-      900px 420px at 85% -20%,
-      rgba(181, 124, 255, 0.14),
-      transparent 60%
-    ),
-    radial-gradient(
-      600px 380px at -10% 110%,
-      rgba(255, 122, 198, 0.06),
-      transparent 60%
-    ),
-    var(--cc-surface);
 }
 
 /* Headings: the site's sans, tight tracking (not the old poster type). */
 .cc-display {
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.025em;
   line-height: 1.05;
 }
 
@@ -61,13 +46,7 @@
   --tone-glow: #7c8cff;
 }
 .cc-panel {
-  background:
-    radial-gradient(
-      520px 260px at 100% 0%,
-      color-mix(in srgb, var(--tone-glow, #b57cff) 10%, transparent),
-      transparent 65%
-    ),
-    var(--cc-raised);
+  background: var(--cc-surface);
   color: var(--cc-text);
 }
 
@@ -104,20 +83,19 @@
     border-color 0.15s ease;
 }
 .cc-btn--accent {
-  background: var(--cc-accent);
-  color: #12062b;
-  font-weight: 600;
+  background: #6d5ee8;
+  color: #fff;
 }
 .cc-btn--accent:hover {
-  background: #c79bff;
+  background: var(--cc-accent);
 }
 .cc-btn--ghost {
-  background: rgba(255, 255, 255, 0.06);
+  background: transparent;
   border: 1px solid var(--cc-line-strong);
   color: var(--cc-text);
 }
 .cc-btn--ghost:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
 }
 .cc-icon-btn {
   width: 40px;
@@ -160,8 +138,8 @@
   transition: border-color 0.15s ease;
 }
 .cc-input:focus-within {
-  border-color: rgba(181, 124, 255, 0.7);
-  box-shadow: 0 0 0 3px rgba(181, 124, 255, 0.2);
+  border-color: rgba(139, 124, 246, 0.7);
+  box-shadow: 0 0 0 3px rgba(139, 124, 246, 0.2);
 }
 .cc-input input::placeholder {
   color: var(--cc-faint);
@@ -194,7 +172,7 @@
 }
 
 .cc :focus-visible {
-  outline: 2px solid rgba(181, 124, 255, 0.7);
+  outline: 2px solid rgba(139, 124, 246, 0.7);
   outline-offset: 2px;
 }
 
@@ -239,11 +217,11 @@
 }
 .cc-day[data-selected="true"] {
   background: var(--cc-accent-soft);
-  box-shadow: inset 0 0 0 1px rgba(181, 124, 255, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(139, 124, 246, 0.45);
 }
 .cc-today-ring {
-  background: var(--cc-accent);
-  color: #12062b;
+  background: #6d5ee8;
+  color: #fff;
 }
 
 @media (prefers-reduced-motion: reduce) {

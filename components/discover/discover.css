@@ -3,17 +3,17 @@
    Radius:    8px controls · 12px cards · 16px panels/hero.
    Glass is reserved for the sticky nav and chips sitting on top of artwork. */
 .dz {
-  /* Midnight navy + violet: same palette as the landing hero. */
-  --dz-bg: #060719;
-  --dz-surface-1: #0e0f2a;
-  --dz-surface-2: #15163a;
-  --dz-surface-3: #1d1e4a;
-  --dz-border: rgba(190, 160, 255, 0.1);
-  --dz-border-strong: rgba(190, 160, 255, 0.18);
-  --dz-text: #f4f2fb;
-  --dz-muted: #aaa6c4;
-  --dz-faint: #8d89aa;
-  --dz-accent: #b57cff;
+  /* Neutral ink, same tokens as the og frame (organizer.css). */
+  --dz-bg: #0b0b0f;
+  --dz-surface-1: #131319;
+  --dz-surface-2: #191920;
+  --dz-surface-3: #202028;
+  --dz-border: rgba(255, 255, 255, 0.08);
+  --dz-border-strong: rgba(255, 255, 255, 0.14);
+  --dz-text: #ececf1;
+  --dz-muted: #a1a1ad;
+  --dz-faint: #85858f;
+  --dz-accent: #8b7cf6;
   /* Status text: ok / error / warning / info (light values in organizer-theme.css). */
   --dz-ok: #6ee7b7;
   --dz-err: #f87171;
@@ -24,14 +24,9 @@
   --dz-r-lg: var(--radius-panel);
   min-height: 100svh;
   color: var(--dz-text);
-  background:
-    radial-gradient(
-      1200px 600px at 70% -10%,
-      rgba(181, 124, 255, 0.07),
-      transparent 60%
-    ),
-    var(--dz-bg);
-  font-family: var(--font-dz), ui-sans-serif, system-ui, sans-serif;
+  background: var(--dz-bg);
+  font-family:
+    var(--font-geist-sans), var(--font-dz), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -100,12 +95,11 @@
         transparent 60%
       ),
       var(--dz-surface-2);
-    box-shadow: 0 14px 34px -18px
-      color-mix(in srgb, var(--card-sky-1) 70%, transparent);
+    box-shadow: none;
   }
   /* Popovers/menus floating over content */
   .dz-glass {
-    background: rgba(28, 28, 33, 0.92);
+    background: var(--dz-surface-2);
     border: 1px solid var(--dz-border-strong);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -119,10 +113,11 @@
     justify-content: center;
     gap: 8px;
     height: 40px;
-    padding: 0 18px;
+    padding: 0 16px;
     border-radius: var(--dz-r-sm);
     font-size: 14px;
     font-weight: 500;
+    letter-spacing: -0.005em;
     white-space: nowrap;
     transition:
       background-color 0.15s ease,
@@ -133,29 +128,27 @@
     opacity: 0.5;
     cursor: not-allowed;
   }
-  .dz-btn--primary {
-    background: #ffffff;
-    color: #111113;
-  }
-  .dz-btn--primary:hover {
-    background: #e7e7ea;
-  }
-  /* Main call to action on a page; one per view */
+  /* Primary: the one action a view is for. Same look as --accent so
+     there is a single "do it" button style across the app. */
+  .dz-btn--primary,
   .dz-btn--accent {
-    background: var(--dz-accent);
-    color: #12062b;
-    font-weight: 600;
+    background: #6d5ee8;
+    color: #fff;
   }
+  .dz-btn--primary:hover,
   .dz-btn--accent:hover {
-    background: #c79bff;
+    background: var(--dz-accent);
   }
   .dz-btn--ghost {
-    background: rgba(255, 255, 255, 0.06);
+    background: transparent;
     border: 1px solid var(--dz-border-strong);
     color: var(--dz-text);
   }
   .dz-btn--ghost:hover {
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+  }
+  .dz-btn:active:not(:disabled) {
+    transform: translateY(0.5px);
   }
   .dz-icon-btn {
     display: inline-grid;
@@ -187,11 +180,11 @@
   }
   .dz-input:focus,
   .dz-input:focus-within {
-    border-color: rgba(181, 124, 255, 0.7);
-    box-shadow: 0 0 0 3px rgba(181, 124, 255, 0.2);
+    border-color: var(--dz-accent);
+    box-shadow: 0 0 0 3px rgba(139, 124, 246, 0.22);
   }
   .dz :focus-visible {
-    outline: 2px solid rgba(181, 124, 255, 0.7);
+    outline: 2px solid var(--dz-accent);
     outline-offset: 2px;
   }
 
@@ -203,15 +196,15 @@
     height: 24px;
     padding: 0 10px;
     border-radius: 9999px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid var(--dz-border);
+    background: transparent;
+    border: 1px solid var(--dz-border-strong);
     font-size: 12px;
     color: var(--dz-muted);
     white-space: nowrap;
   }
   /* Chip sitting on top of artwork */
   .dz-dark-chip {
-    background: rgba(6, 7, 25, 0.6);
+    background: rgba(11, 11, 15, 0.7);
     border: 1px solid rgba(255, 255, 255, 0.1);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
@@ -224,6 +217,14 @@
     background: #fff;
     color: #111113;
     transition: transform 0.15s ease;
+  }
+
+  /* Copy sitting on a photo stays light in both themes. */
+  .dz-on-art {
+    --dz-text: #ffffff;
+    --dz-muted: rgba(255, 255, 255, 0.78);
+    --dz-border-strong: rgba(255, 255, 255, 0.3);
+    color: var(--dz-text);
   }
 
   /* Image media: img fills the box, bottom gradient keeps captions readable */
@@ -241,7 +242,7 @@
     transition: transform 0.4s ease;
   }
   .group:hover .dz-media > img {
-    transform: scale(1.04);
+    transform: scale(1.02);
   }
   .dz-media--caption::after {
     content: "";
@@ -251,8 +252,8 @@
     background: linear-gradient(
       180deg,
       transparent 30%,
-      rgba(6, 7, 25, 0.55) 60%,
-      rgba(6, 7, 25, 0.92) 100%
+      rgba(11, 11, 15, 0.55) 60%,
+      rgba(11, 11, 15, 0.92) 100%
     );
   }
 
@@ -264,20 +265,20 @@
     background:
       linear-gradient(
         90deg,
-        rgba(6, 7, 25, 0.92) 0%,
-        rgba(6, 7, 25, 0.72) 35%,
-        rgba(6, 7, 25, 0.15) 70%,
+        rgba(11, 11, 15, 0.92) 0%,
+        rgba(11, 11, 15, 0.72) 35%,
+        rgba(11, 11, 15, 0.15) 70%,
         transparent 100%
       ),
-      linear-gradient(180deg, transparent 55%, rgba(6, 7, 25, 0.55) 100%);
+      linear-gradient(180deg, transparent 55%, rgba(11, 11, 15, 0.55) 100%);
   }
   @media (max-width: 767px) {
     .dz-hero-shade {
       background: linear-gradient(
         180deg,
-        rgba(6, 7, 25, 0.2) 0%,
-        rgba(6, 7, 25, 0.6) 40%,
-        rgba(6, 7, 25, 0.95) 100%
+        rgba(11, 11, 15, 0.2) 0%,
+        rgba(11, 11, 15, 0.6) 40%,
+        rgba(11, 11, 15, 0.95) 100%
       );
     }
   }
@@ -346,21 +347,21 @@
 .dz.dark {
   --background: transparent;
   --foreground: #f4f4f5;
-  --card: #0e0f2a;
+  --card: #131319;
   --card-foreground: #f4f4f5;
-  --popover: #15163a;
+  --popover: #191920;
   --popover-foreground: #f4f4f5;
-  --primary: #ffffff;
-  --primary-foreground: #0b0b20;
-  --secondary: #15163a;
+  --primary: #6d5ee8;
+  --primary-foreground: #ffffff;
+  --secondary: #191920;
   --secondary-foreground: #f4f4f5;
-  --muted: #15163a;
-  --muted-foreground: #aaa6c4;
-  --accent: #1d1e4a;
+  --muted: #191920;
+  --muted-foreground: #a1a1ad;
+  --accent: #202028;
   --accent-foreground: #f4f4f5;
-  --border: rgba(190, 160, 255, 0.1);
-  --input: rgba(190, 160, 255, 0.18);
-  --ring: rgba(181, 124, 255, 0.7);
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.14);
+  --ring: #8b7cf6;
 
   /* Design-system tokens (declared in app/globals.css) */
   --surface-1: var(--dz-surface-1);
@@ -390,9 +391,9 @@
   grid-auto-flow: column;
   grid-auto-columns: minmax(150px, 1fr);
   gap: 16px;
-  /* room so the hover scale + glow isn't clipped by the scroller */
-  padding: 14px 8px 18px;
-  margin: -14px -8px -18px;
+  /* room so the focus ring isn't clipped by the scroller */
+  padding: 4px;
+  margin: -4px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
@@ -414,12 +415,11 @@
     transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
     box-shadow 0.4s,
     border-color 0.4s;
-  animation: fc-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: fc-in 0.35s ease-out both;
 }
 @keyframes fc-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
   }
 }
 .fc-card img {
@@ -489,23 +489,17 @@
 
 @media (hover: hover) {
   .fc-card:hover {
-    z-index: 1;
-    transform: scale(1.07);
-    border-color: var(--dz-accent);
-    box-shadow: 0 0 22px rgba(181, 124, 255, 0.55);
+    border-color: var(--dz-border-strong);
   }
 }
 .fc-card:focus-visible {
-  z-index: 1;
-  transform: scale(1.07);
-  outline: none;
-  border-color: var(--dz-accent);
-  box-shadow: 0 0 22px rgba(181, 124, 255, 0.55);
+  outline: 2px solid var(--dz-accent);
+  outline-offset: 2px;
 }
 .fc-card:hover img,
 .fc-card:focus-visible img {
-  filter: blur(6px) brightness(0.7);
-  transform: scale(1.08);
+  filter: brightness(0.55);
+  transform: scale(1.02);
 }
 .fc-card:hover .fc-shade,
 .fc-card:focus-visible .fc-shade {
@@ -522,21 +516,10 @@
   transform: none;
 }
 
-/* the selected type keeps a soft pulsing ring */
+/* the selected type: a steady accent ring */
 .fc-card[aria-pressed="true"] {
   border-color: var(--dz-accent);
-  animation:
-    fc-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both,
-    fc-pulse 2.4s ease-in-out 0.6s infinite;
-}
-@keyframes fc-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(181, 124, 255, 0.55);
-  }
-  50% {
-    box-shadow: 0 0 0 6px rgba(181, 124, 255, 0.18);
-  }
+  box-shadow: 0 0 0 1px var(--dz-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {

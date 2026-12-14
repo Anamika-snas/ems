@@ -31,7 +31,11 @@ type Guard =
   | { manager: EventManager; error?: undefined }
   | { manager?: undefined; error: NextResponse<ApiErrorBody> };
 
-export async function requireEventManager(eventId: string): Promise<Guard> {
+export async function requireEventManager(
+  eventId: string,
+  /** Reading only: also lets in the club's faculty coordinator. */
+  opts: { readOnly?: boolean } = {}
+): Promise<Guard> {
   if (!eventIdSchema.safeParse(eventId).success) {
     return { error: badRequest("Invalid event id") };
   }
@@ -61,6 +65,16 @@ export async function requireEventManager(eventId: string): Promise<Guard> {
 
   const isAdmin = user.role === "admin";
   const ownsIt = user.role === "club" && event.club_id === user.id;
+  if (!isAdmin && !ownsIt && opts.readOnly && user.role === "faculty") {
+    const { data: club } = await supabaseAdmin
+      .from("clubs")
+      .select("faculty_coordinator_id")
+      .eq("id", event.club_id)
+      .maybeSingle();
+    if (club?.faculty_coordinator_id === user.id) {
+      return { manager: { userId: user.id, isAdmin: false, event } };
+    }
+  }
   if (!isAdmin && !ownsIt) {
     return { error: forbidden("Only the club running this event can do this") };
   }

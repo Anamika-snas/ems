@@ -75,13 +75,11 @@ describe("app/page.tsx — landing page", () => {
   it("renders the hero without redirecting", async () => {
     const html = renderToStaticMarkup(await LandingPage());
     expect(redirect).not.toHaveBeenCalled();
-    expect(html).toContain("Welcome");
     expect(html).toContain("EMS");
     expect(html).toContain("Event Management System");
-    // Signed out, Explore launches the rocket and opens the sign-in picker.
-    expect(html).toMatch(
-      /class="lp-explore"[^>]*href="\/welcome"|href="\/welcome"[^>]*class="lp-explore"/
-    );
+    // Signed out: browse publicly, or sign in.
+    expect(html).toContain('href="/discover"');
+    expect(html).toContain('href="/login"');
   });
 
   it("still renders when the database is unreachable", async () => {

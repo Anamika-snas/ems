@@ -52,7 +52,7 @@ export function JumpIn() {
               href={href}
               className="dz-card group flex h-full items-center gap-3 p-3 sm:p-4"
             >
-              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[rgba(181,124,255,0.12)] text-[var(--dz-accent)] ring-1 ring-[rgba(181,124,255,0.2)] transition-colors group-hover:bg-[rgba(181,124,255,0.18)]">
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[rgba(139,124,246,0.12)] text-[var(--dz-accent)] ring-1 ring-[rgba(139,124,246,0.2)] transition-colors group-hover:bg-[rgba(139,124,246,0.18)]">
                 <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
               </span>
               <span className="min-w-0 flex-1">

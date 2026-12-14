@@ -83,7 +83,7 @@ export default async function LandingPage() {
                 >
                   Browse events
                 </Link>
-                <Link href="/welcome" className="dz-btn dz-btn--ghost h-9">
+                <Link href="/login" className="dz-btn dz-btn--ghost h-9">
                   Sign in
                 </Link>
               </>
@@ -124,14 +124,14 @@ export default async function LandingPage() {
             <p className="lp-hero-sub">Event Management System</p>
             {/* Explore launches the rocket, then opens sign-in (or the app). */}
             <LaunchExplore
-              href={signedIn ? appHome : "/welcome"}
+              href={signedIn ? appHome : "/login"}
               className="lp-explore"
             >
               <span>Explore</span>
               <ArrowRight className="lp-explore-arrow" aria-hidden />
             </LaunchExplore>
             {!signedIn && (
-              <Link href="/welcome" className="lp-hero-alt">
+              <Link href="/signup/student" className="lp-hero-alt">
                 New here? Create an account
               </Link>
             )}

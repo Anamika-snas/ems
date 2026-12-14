@@ -91,7 +91,7 @@ export function Rail({
       {status === "authenticated" && (
         <button
           type="button"
-          onClick={() => signOut({ callbackUrl: "/welcome" })}
+          onClick={() => signOut({ callbackUrl: "/login" })}
           aria-label={labels ? undefined : "Log out"}
           className="og-rail-btn"
         >
@@ -119,7 +119,7 @@ export function Rail({
         </Link>
       ) : (
         <Link
-          href="/login/student"
+          href="/login"
           aria-label={labels ? undefined : "Log in"}
           className="og-rail-btn"
         >

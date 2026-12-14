@@ -5,6 +5,11 @@
  *   start            submitted → under review (the club can't edit meanwhile)
  *   approve          → approved (goes public at publish_at, else now)
  *   reject           → sent back to the club with feedback (required)
+ *   request_changes  → sent back asking for changes (feedback required);
+ *                      the club edits and submits again
+ *   cancel           an approved event is called off (reason required);
+ *                      registered students see a notice on the event
+ *   comment          a review note only; nothing else changes
  *   publish_results  winners show on the public site (event must have ended)
  *   hide_results     take published results down again
  *   archive / unarchive
@@ -63,15 +68,64 @@ export async function POST(req: Request, { params }: RouteContext) {
       update = { status: "under_review" };
       break;
     case "approve":
+      if (event.status === "cancelled")
+        return conflict("A cancelled event can't be approved again");
       update = {
         status: "approved",
         review_feedback: feedback ?? null,
         ...reviewed,
+        ...("changes_requested_at" in event
+          ? { changes_requested_at: null }
+          : {}),
       };
       break;
     case "reject":
-      update = { status: "rejected", review_feedback: feedback, ...reviewed };
+      if (event.status === "cancelled")
+        return conflict("This event is already cancelled");
+      update = {
+        status: "rejected",
+        review_feedback: feedback,
+        ...reviewed,
+        ...("changes_requested_at" in event
+          ? { changes_requested_at: null }
+          : {}),
+      };
       break;
+    case "request_changes":
+      if (
+        !["pending_approval", "under_review", "approved"].includes(event.status)
+      )
+        return conflict("Only submitted or approved events can be sent back");
+      if (!("changes_requested_at" in event))
+        return conflict("Run the admin governance migration first");
+      update = {
+        status: "rejected",
+        review_feedback: feedback,
+        changes_requested_at: now,
+        ...reviewed,
+      };
+      break;
+    case "cancel":
+      if (event.status !== "approved")
+        return conflict("Only an approved event can be cancelled");
+      if (hasEnded(event)) return conflict("This event has already ended");
+      if (!("cancelled_at" in event))
+        return conflict("Run the admin governance migration first");
+      update = {
+        status: "cancelled",
+        cancelled_at: now,
+        cancel_reason: feedback,
+      };
+      break;
+    case "comment":
+      await audit({
+        actor: { ...guard.admin, role: "admin" },
+        action: "event.comment",
+        entity: "event",
+        entityId: id,
+        details: { name: event.name, feedback },
+      });
+      return ok({ event });
     case "publish_results": {
       if (event.status !== "approved")
         return conflict("Approve the event first");
@@ -107,12 +161,37 @@ export async function POST(req: Request, { params }: RouteContext) {
     return serverError("Could not update the event");
   }
   logger.info(`[review] ${guard.admin.email} ${action} event ${id}`);
+
+  if (action === "cancel") {
+    // Reuse the event-notice feed: everyone registered sees this notice.
+    const { error: noticeErr } = await supabaseAdmin
+      .from("announcements")
+      .insert({
+        title: `${event.name ?? "Event"} is cancelled`,
+        body: feedback ?? "This event has been cancelled.",
+        audience: "students",
+        club_id: event.club_id ?? null,
+        event_id: id,
+        created_by: guard.admin.id,
+      });
+    if (noticeErr) logger.warn("[review] cancel notice:", noticeErr.message);
+  }
+
   await audit({
     actor: { ...guard.admin, role: "admin" },
     action: `event.${action}`,
     entity: "event",
     entityId: id,
-    details: feedback ? { feedback } : {},
+    details: {
+      name: event.name,
+      club_id: event.club_id ?? null,
+      ...(feedback ? { feedback } : {}),
+      ...("status" in update
+        ? {
+            changes: { status: { before: event.status, after: update.status } },
+          }
+        : {}),
+    },
   });
   return ok({ event: saved });
 }

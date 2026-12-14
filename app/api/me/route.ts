@@ -12,6 +12,8 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
 import { patchMeSchema } from "@/lib/api/schemas";
+import { loadStudentProfile } from "@/lib/college/student-profile";
+import { toActorRole } from "@/lib/auth/actor";
 import {
   ok,
   serverError,
@@ -45,7 +47,24 @@ export async function GET() {
       { status: 403 }
     );
   }
-  return ok({ user: data });
+  // Students also get their college details (roll, branch, year, department),
+  // worked out from the college email so they can't be typed in wrongly.
+  let college = null;
+  if (data && toActorRole(data.role) === "student") {
+    college = await loadStudentProfile(data.email)
+      .then((p) => ({
+        roll_no: p.roll_no,
+        branch: p.branch,
+        year_of_study: p.year_of_study,
+        department: p.department,
+        section: p.section,
+      }))
+      .catch((e) => {
+        logger.warn("[/api/me] college details failed:", e);
+        return null;
+      });
+  }
+  return ok({ user: data, college });
 }
 
 export async function PATCH(req: Request) {
@@ -58,7 +77,7 @@ export async function PATCH(req: Request) {
   const parsed = patchMeSchema.safeParse(body);
   if (!parsed.success) return validationError(parsed.error.issues);
 
-  const { first_name, last_name, phone_number } = parsed.data;
+  const { first_name, last_name, phone_number, section } = parsed.data;
 
   // ── 3. Update user row ─────────────────────────────────────────────────────
   const supabase = supabaseAdmin;
@@ -68,6 +87,10 @@ export async function PATCH(req: Request) {
       first_name: first_name ?? null,
       last_name: last_name ?? null,
       phone_number: phone_number ?? null,
+      // Only touch section when the form sent it.
+      ...(section !== undefined
+        ? { section: section ? section.toUpperCase() : null }
+        : {}),
       updated_at: new Date().toISOString(),
     })
     .eq("email", session.user.email);

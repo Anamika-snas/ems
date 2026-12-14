@@ -25,74 +25,84 @@
 
 :root:not(.dark) .og {
   color-scheme: light;
-  --og-ink: #f6f4fc;
-  --og-ink-2: #eeeafb;
-  --og-glass: rgba(255, 255, 255, 0.72);
-  --og-glass-strong: rgba(255, 255, 255, 0.96);
-  --og-line: rgba(91, 33, 182, 0.13);
-  --og-line-strong: rgba(91, 33, 182, 0.3);
-  --og-text: #17133a;
-  --og-muted: #5b5683;
-  --og-dim: #8a85ab;
-  --og-glow: rgba(139, 92, 246, 0.28);
+  --og-ink: #f7f7f8;
+  --og-ink-2: #ffffff;
+  --og-glass: #ffffff;
+  --og-glass-strong: #ffffff;
+  --og-line: rgba(15, 15, 20, 0.08);
+  --og-line-strong: rgba(15, 15, 20, 0.16);
+  --og-text: #16161b;
+  --og-muted: #5c5c68;
+  --og-dim: #75757f;
+  --og-violet: #6d5ee8;
+  --og-violet-2: #5b4fd1;
+  --og-violet-ink: #5b4fd1;
+  --og-glow: rgba(15, 15, 20, 0.12);
   --og-paper: #ffffff;
-  --og-paper-2: #f4f1fd;
-  --og-paper-line: #e7e2f7;
+  --og-paper-2: #f7f7f8;
+  --og-paper-line: rgba(15, 15, 20, 0.08);
+  --og-paper-text: #16161b;
+  --og-paper-muted: #5c5c68;
   --og-bad-text: #b91c1c;
   --og-warn-text: #b45309;
-  --st-tier-1: #17133a;
+  --st-tier-1: #16161b;
   --st-tier-3: #8b90a6;
 }
 :root:not(.dark) .og ::selection {
   color: #fff;
 }
 
-/* Backdrop: soft lavender dawn instead of the night aurora. */
+/* Backdrop: plain paper-grey. */
 :root:not(.dark) .og::before {
-  background:
-    radial-gradient(
-      120% 70% at 72% 118%,
-      rgba(168, 85, 247, 0.22) 0%,
-      rgba(129, 140, 248, 0.12) 36%,
-      transparent 66%
-    ),
-    radial-gradient(
-      70% 50% at 6% 106%,
-      rgba(236, 72, 153, 0.1) 0%,
-      transparent 60%
-    ),
-    radial-gradient(
-      60% 40% at 92% -10%,
-      rgba(99, 102, 241, 0.12) 0%,
-      transparent 70%
-    ),
-    linear-gradient(180deg, #faf9ff 0%, var(--og-ink) 100%);
-}
-:root:not(.dark) .og::after {
-  background-image:
-    linear-gradient(rgba(91, 33, 182, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(91, 33, 182, 0.05) 1px, transparent 1px);
+  background: var(--og-ink);
 }
 
 /* Chrome: rail, top bar, menus. */
 :root:not(.dark) .og .og-rail {
-  background: rgba(255, 255, 255, 0.78);
+  background: var(--og-ink-2);
 }
+:root:not(.dark) .og .og-rail-btn:hover,
 :root:not(.dark) .og .og-rail-btn[aria-current="page"] {
-  color: var(--og-violet-ink);
-  background: rgba(139, 92, 246, 0.13);
+  color: var(--og-text);
+  background: rgba(15, 15, 20, 0.05);
 }
 :root:not(.dark) .og .og-rail-mark,
 :root:not(.dark) .og .st-logo i,
 :root:not(.dark) .og .og-brand i {
-  background: linear-gradient(135deg, #a855f7, #5b21b6);
+  background: var(--og-text);
 }
 :root:not(.dark) .og .st-top {
-  background: rgba(255, 255, 255, 0.8);
+  background: rgba(247, 247, 248, 0.92);
 }
 :root:not(.dark) .og .st-search input {
-  border: 1px solid var(--og-paper-line);
-  box-shadow: 0 4px 16px -10px rgba(91, 33, 182, 0.35);
+  border: 1px solid var(--og-line-strong);
+  background: #fff;
+}
+:root:not(.dark) .og .og-seg button[aria-pressed="true"],
+:root:not(.dark) .og .og-switch button[aria-pressed="true"] {
+  background: rgba(15, 15, 20, 0.07);
+}
+:root:not(.dark) .og .og-table tbody tr:hover {
+  background: rgba(15, 15, 20, 0.02);
+}
+:root:not(.dark) .og .og-pill--ok {
+  color: #15803d;
+  background: #dcfce7;
+}
+:root:not(.dark) .og .og-pill--warn {
+  color: #b45309;
+  background: #fef3c7;
+}
+:root:not(.dark) .og .og-pill--bad {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+:root:not(.dark) .og .og-pill--wait {
+  color: #4c3fc0;
+  background: #ecebfd;
+}
+:root:not(.dark) .og .og-meter {
+  background: rgba(15, 15, 20, 0.08);
 }
 :root:not(.dark) .og .st-icon:hover,
 :root:not(.dark) .og .st-head a:hover,
@@ -102,63 +112,37 @@
   color: var(--og-text);
 }
 :root:not(.dark) .og .og-avatar {
-  color: #261b63;
-  box-shadow: 0 0 0 1px var(--og-line-strong);
+  color: var(--og-text);
+  background: #fff;
 }
 :root:not(.dark) .og .st-menu,
 :root:not(.dark) .og .st-results,
 :root:not(.dark) .og .og-rail-btn > .og-tip {
-  box-shadow: 0 20px 50px -20px rgba(49, 30, 110, 0.35);
+  box-shadow: 0 12px 32px -12px rgba(15, 15, 20, 0.18);
 }
 
 /* Surfaces. */
 :root:not(.dark) .og .og-glass {
-  background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.88),
-    rgba(248, 245, 255, 0.78)
-  );
-  box-shadow:
-    inset 0 1px 0 #fff,
-    0 24px 50px -30px rgba(49, 30, 110, 0.35);
+  background: #fff;
 }
-:root:not(.dark) .og .og-paper {
-  border: 1px solid var(--og-paper-line);
-  box-shadow: 0 8px 24px -18px rgba(49, 30, 110, 0.4);
-}
-:root:not(.dark) .og .og-role {
-  background: linear-gradient(170deg, #fff, #f3effd);
-}
-:root:not(.dark) .og .og-role-orb {
-  color: #261b63;
-  box-shadow:
-    0 0 0 6px rgba(139, 92, 246, 0.08),
-    0 10px 30px -10px rgba(139, 92, 246, 0.5);
-}
-:root:not(.dark) .og .og-create {
-  color: var(--og-muted);
-  border-color: rgba(91, 33, 182, 0.3);
-  background: rgba(255, 255, 255, 0.6);
+:root:not(.dark) .og .og-role-orb,
+:root:not(.dark) .og .og-create-plus {
+  background: var(--og-paper-2);
 }
 :root:not(.dark) .og .og-create:hover,
 :root:not(.dark) .og .og-create:focus-visible {
-  color: var(--og-violet-ink);
-  background: rgba(139, 92, 246, 0.08);
-}
-:root:not(.dark) .og .og-create-plus {
-  color: #261b63;
-  background: #ede9fe;
+  border-color: rgba(15, 15, 20, 0.3);
+  background: rgba(15, 15, 20, 0.02);
 }
 :root:not(.dark) .og .og-card {
-  box-shadow: 0 14px 34px -22px rgba(49, 30, 110, 0.5);
-  border: 1px solid var(--og-paper-line);
+  box-shadow: 0 1px 2px rgba(15, 15, 20, 0.04);
 }
 :root:not(.dark) .og .og-skel {
   background: linear-gradient(
     100deg,
-    rgba(91, 33, 182, 0.05) 30%,
-    rgba(91, 33, 182, 0.11) 50%,
-    rgba(91, 33, 182, 0.05) 70%
+    rgba(15, 15, 20, 0.04) 30%,
+    rgba(15, 15, 20, 0.08) 50%,
+    rgba(15, 15, 20, 0.04) 70%
   );
   background-size: 300% 100%;
 }
@@ -170,15 +154,13 @@
   background: #fff;
 }
 :root:not(.dark) .og .og-ghost:hover {
-  background: #f4f1fd;
+  background: rgba(15, 15, 20, 0.04);
 }
 :root:not(.dark) .og .og-input::-webkit-calendar-picker-indicator {
   filter: none;
 }
 :root:not(.dark) .og .og-seg {
-  box-shadow:
-    0 0 0 1px var(--og-paper-line),
-    0 6px 18px -12px rgba(49, 30, 110, 0.4);
+  background: #fff;
 }
 
 /* Notes. */
@@ -193,19 +175,15 @@
   border-color: #bbf7d0;
 }
 :root:not(.dark) .og .og-note--info {
-  color: #4c1d95;
-  background: #f5f3ff;
-  border-color: #ddd6fe;
+  color: var(--og-text);
+  background: #fff;
+  border-color: var(--og-line-strong);
 }
 
 /* Auth + event page. */
-:root:not(.dark) .og .og-auth-title em {
-  background: linear-gradient(120deg, #17133a 10%, #7c3aed 60%, #a855f7);
-  -webkit-background-clip: text;
-  background-clip: text;
-}
+
 :root:not(.dark) .og .st-dash {
-  border-color: rgba(91, 33, 182, 0.25);
+  border-color: var(--og-line-strong);
   background: rgba(255, 255, 255, 0.6);
 }
 :root:not(.dark) .og .st-pass {
@@ -215,7 +193,7 @@
   background: #fff;
 }
 :root:not(.dark) .og .st-dots button {
-  background: rgba(91, 33, 182, 0.2);
+  background: rgba(15, 15, 20, 0.15);
 }
 :root:not(.dark) .og .st-dots button[aria-current="true"] {
   background: var(--og-violet-2);
@@ -230,26 +208,21 @@
   border-color: var(--og-violet);
 }
 :root:not(.dark) .og .st-footer::before {
-  background: linear-gradient(
-    180deg,
-    transparent,
-    rgba(168, 85, 247, 0.12) 60%,
-    #f4f3f8
-  );
+  background: none;
 }
 
 /* Older dz screens inside the frame: light tokens for them too. */
 :root:not(.dark) .og .dz {
-  --dz-bg: #f6f4fc;
+  --dz-bg: #f7f7f8;
   --dz-surface-1: #ffffff;
-  --dz-surface-2: #f4f1fd;
-  --dz-surface-3: #ebe6fb;
-  --dz-border: rgba(91, 33, 182, 0.12);
-  --dz-border-strong: rgba(91, 33, 182, 0.24);
-  --dz-text: #17133a;
-  --dz-muted: #5b5683;
-  --dz-faint: #7a759c;
-  --dz-accent: #7c3aed;
+  --dz-surface-2: #f4f4f6;
+  --dz-surface-3: #ececef;
+  --dz-border: rgba(15, 15, 20, 0.08);
+  --dz-border-strong: rgba(15, 15, 20, 0.16);
+  --dz-text: #16161b;
+  --dz-muted: #5c5c68;
+  --dz-faint: #75757f;
+  --dz-accent: #5b4fd1;
   --dz-ok: #047857;
   --dz-err: #b91c1c;
   --dz-warn: #92400e;
@@ -267,7 +240,7 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: 8px;
   color: var(--og-muted);
   border: 1px solid var(--og-line);
   background: var(--og-glass);

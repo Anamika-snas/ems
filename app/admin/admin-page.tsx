@@ -1,9 +1,9 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { IICEventCalendar } from "@/components/iic-event-calendar";
 import { ManageSelfHostedEvents } from "@/components/manage-self-hosted-events";
-import { ManageClubs } from "@/components/admin/ManageClubs";
 import { ManageEvents } from "@/components/admin/ManageEvents";
 import { ManageUsers } from "@/components/admin/ManageUsers";
 import { CollegeReports } from "@/components/admin/CollegeReports";
@@ -14,132 +14,129 @@ import { AdminRegistrations } from "@/components/admin/AdminRegistrations";
 import { ManageCategories } from "@/components/admin/ManageCategories";
 import { AdminAnnouncements } from "@/components/admin/AdminAnnouncements";
 import { AuditLog } from "@/components/admin/AuditLog";
+import { AdminHome } from "@/components/admin/AdminHome";
+import { ClubsManager } from "@/components/admin/ClubsManager";
+import { ClubRequests } from "@/components/admin/ClubRequests";
+import { FacultyCoordinators } from "@/components/admin/FacultyCoordinators";
+import { Membership } from "@/components/admin/Membership";
+import { ClubPerformance } from "@/components/admin/ClubPerformance";
+import { EventCalendarAdmin } from "@/components/admin/EventCalendarAdmin";
+import { LiveMonitoring } from "@/components/admin/LiveMonitoring";
+import { BudgetAdmin } from "@/components/admin/BudgetAdmin";
+import { ResourcesAdmin } from "@/components/admin/ResourcesAdmin";
+import { CertificatesAdmin } from "@/components/admin/CertificatesAdmin";
+import { SemesterReviews } from "@/components/admin/SemesterReviews";
 import { ChangePassword } from "@/components/change-password";
+import { ADMIN_GROUPS, findTab } from "@/lib/admin/nav";
 
-// Sections of the admin console, picked by ?tab= from the sidebar.
-// The admin is the super admin: approves every club event, adds, edits and
-// removes events, adds and removes clubs, and blocks or unblocks any account.
-const SECTIONS = {
-  dashboard: {
-    title: "Dashboard",
-    subtitle: "College-wide numbers and what needs your attention.",
-  },
-  approvals: {
-    title: "Event approvals",
-    subtitle:
-      "Every club event needs your approval before it goes public. You can also take an approval back.",
-  },
-  events: {
-    title: "All events",
-    subtitle:
-      "Every event on the site. Add events that go live at once, edit or hide any event, and delete ones nobody registered for.",
-  },
-  clubs: {
-    title: "Clubs",
-    subtitle:
-      "Add a club with its login, or remove one. Removed clubs are hidden and can't sign in; you can restore them.",
-  },
-  departments: {
-    title: "Departments",
-    subtitle:
-      "Departments clubs pick as an event's organiser, and the roll number codes that map students to them.",
-  },
-  categories: {
-    title: "Event categories",
-    subtitle:
-      "Categories clubs pick for an event. Add, rename, reorder or hide them.",
-  },
-  students: {
-    title: "Students",
-    subtitle:
-      "Every student with roll number, branch, year and section. Block or unblock an account.",
-  },
-  registrations: {
-    title: "Registrations",
-    subtitle:
-      "Every registration across all clubs. Filter and download as CSV (opens in Excel).",
-  },
-  announcements: {
-    title: "Announcements",
-    subtitle:
-      "Post notices to everyone, students or clubs. Hide any notice, clubs' too.",
-  },
-  audit: {
-    title: "Audit log",
-    subtitle: "Who did what and when: approvals, edits, blocks and more.",
-  },
-  users: {
-    title: "Accounts",
-    subtitle: "Block or unblock any account, and change roles.",
-  },
-  reports: {
-    title: "College reports",
-    subtitle:
-      "Events held, attendance by branch and year, and winners for a semester or academic year. Download one Excel file for NAAC / IIC.",
-  },
-  account: {
-    title: "Your account",
-    subtitle: "Change the password you sign in with.",
-  },
-  iic: {
-    title: "IIC calendar",
-    subtitle: "Plan and track IIC activities by semester and quarter.",
-  },
-} as const;
-type Section = keyof typeof SECTIONS;
+const SCREENS: Record<string, () => React.ReactNode> = {
+  dashboard: () => <AdminHome />,
+  analytics: () => <AdminDashboard />,
+  clubs: () => <ClubsManager />,
+  "club-requests": () => <ClubRequests />,
+  faculty: () => <FacultyCoordinators />,
+  membership: () => <Membership />,
+  performance: () => <ClubPerformance />,
+  events: () => <ManageEvents />,
+  approvals: () => <ManageSelfHostedEvents />,
+  calendar: () => <EventCalendarAdmin />,
+  monitoring: () => <LiveMonitoring />,
+  budget: () => <BudgetAdmin />,
+  resources: () => <ResourcesAdmin />,
+  certificates: () => <CertificatesAdmin />,
+  announcements: () => <AdminAnnouncements />,
+  "semester-reviews": () => <SemesterReviews />,
+  reports: () => <CollegeReports />,
+  audit: () => <AuditLog />,
+  departments: () => <ManageDepartments />,
+  categories: () => <ManageCategories />,
+  users: () => <ManageUsers />,
+  students: () => <AdminStudents />,
+  registrations: () => <AdminRegistrations />,
+  iic: () => <IICEventCalendar />,
+  account: () => <ChangePassword />,
+};
 
+/**
+ * The college admin console: a grouped section menu on the left (a picker
+ * on phones) and the chosen section, picked by ?tab=. Every section's API
+ * checks the admin role on the server; this page only arranges them.
+ */
 export default function AdminPage() {
-  const tab = useSearchParams().get("tab");
-  const section: Section =
-    tab && tab in SECTIONS ? (tab as Section) : "approvals";
+  const router = useRouter();
+  const current = findTab(useSearchParams().get("tab"));
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <p className="text-ui font-medium text-[var(--dz-accent)]">
-          Admin console
-        </p>
-        <h1 className="mt-1 text-2xl font-semibold leading-tight tracking-[-0.02em] sm:text-[28px]">
-          {SECTIONS[section].title}
-        </h1>
-        <p className="mt-1.5 text-sm text-[var(--dz-muted)]">
-          {SECTIONS[section].subtitle}
-        </p>
-      </div>
+    <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
+      <nav aria-label="Admin sections" className="max-lg:hidden">
+        <div className="sticky top-20 space-y-5">
+          {ADMIN_GROUPS.map((g) => (
+            <div key={g.id}>
+              <p className="px-2 text-[11px] font-medium uppercase tracking-wider text-[var(--dz-faint)]">
+                {g.label}
+              </p>
+              <ul className="mt-1.5 space-y-0.5">
+                {g.tabs.map((t) => {
+                  const on = t.tab === current.tab;
+                  return (
+                    <li key={t.tab}>
+                      <Link
+                        href={`/admin?tab=${t.tab}`}
+                        aria-current={on ? "page" : undefined}
+                        className={`block rounded-md px-2 py-1.5 text-[13px] transition-colors ${
+                          on
+                            ? "bg-[var(--dz-surface-2)] font-medium text-[var(--dz-text)]"
+                            : "text-[var(--dz-muted)] hover:bg-[var(--dz-surface-1)] hover:text-[var(--dz-text)]"
+                        }`}
+                      >
+                        {t.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </nav>
 
-      {/* The shell's `dark` class switches the shadcn pieces to dark tokens;
-          dz-calendar trims the older components' own page wrappers. */}
-      <section className="dz-panel dz-calendar rounded-2xl p-5 text-ui max-md:p-3.5">
-        {section === "account" ? (
-          <ChangePassword />
-        ) : section === "dashboard" ? (
-          <AdminDashboard />
-        ) : section === "students" ? (
-          <AdminStudents />
-        ) : section === "registrations" ? (
-          <AdminRegistrations />
-        ) : section === "categories" ? (
-          <ManageCategories />
-        ) : section === "announcements" ? (
-          <AdminAnnouncements />
-        ) : section === "audit" ? (
-          <AuditLog />
-        ) : section === "iic" ? (
-          <IICEventCalendar />
-        ) : section === "events" ? (
-          <ManageEvents />
-        ) : section === "clubs" ? (
-          <ManageClubs />
-        ) : section === "departments" ? (
-          <ManageDepartments />
-        ) : section === "reports" ? (
-          <CollegeReports />
-        ) : section === "users" ? (
-          <ManageUsers />
-        ) : (
-          <ManageSelfHostedEvents />
-        )}
-      </section>
+      <div className="flex min-w-0 flex-col gap-6">
+        <div>
+          <label className="mb-4 block lg:hidden">
+            <span className="sr-only">Section</span>
+            <select
+              value={current.tab}
+              onChange={(e) => router.push(`/admin?tab=${e.target.value}`)}
+              className="h-10 w-full rounded-lg border border-[var(--dz-border)] bg-[var(--dz-surface-1)] px-3 text-sm text-[var(--dz-text)] [&>optgroup]:bg-[var(--dz-surface-2)]"
+            >
+              {ADMIN_GROUPS.map((g) => (
+                <optgroup key={g.id} label={g.label}>
+                  {g.tabs.map((t) => (
+                    <option key={t.tab} value={t.tab}>
+                      {t.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <p className="text-ui font-medium text-[var(--dz-accent)]">
+            Admin console
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold leading-tight tracking-[-0.02em] sm:text-[28px]">
+            {current.title}
+          </h1>
+          <p className="mt-1.5 max-w-3xl text-sm text-[var(--dz-muted)]">
+            {current.subtitle}
+          </p>
+        </div>
+
+        {/* The shell's `dark` class switches the shadcn pieces to dark tokens;
+            dz-calendar trims the older components' own page wrappers. */}
+        <section className="dz-panel dz-calendar rounded-2xl p-5 text-ui max-md:p-3.5">
+          {SCREENS[current.tab]?.()}
+        </section>
+      </div>
     </div>
   );
 }

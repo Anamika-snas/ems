@@ -11,7 +11,7 @@ import { NextRequest } from "next/server";
 import { getActor } from "@/lib/auth/actor";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { storageUploadSchema } from "@/lib/api/schemas";
-import { authorizeEventStoragePath } from "@/lib/api/storage-auth";
+import { authorizeEventStoragePath, CLUB_PREFIX } from "@/lib/api/storage-auth";
 import { extractEventTheme } from "@/lib/utils/theme-color.server";
 import { CUSTOM_COLORS_KEY, SKY_KEY } from "@/lib/events/sky-themes";
 import {
@@ -61,6 +61,19 @@ export async function POST(req: NextRequest) {
       return forbidden(
         "You do not have permission to upload to this event's storage"
       );
+    }
+
+    // Club page photos: images only, up to 5 MB.
+    if (path.startsWith(CLUB_PREFIX)) {
+      if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
+        return validationError([
+          {
+            code: "custom",
+            path: ["file"],
+            message: "Club photos must be images up to 5 MB",
+          },
+        ]);
+      }
     }
 
     // ── 5. Upload ──────────────────────────────────────────────────────────

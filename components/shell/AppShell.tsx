@@ -4,16 +4,11 @@ import type React from "react";
 import { Suspense } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
+  LayoutTemplate,
   Award,
-  BadgeCheck,
-  ClipboardList,
   Gauge,
-  GraduationCap,
-  History,
   Megaphone,
-  Tags,
   FileBarChart,
-  Landmark,
   Building2,
   CalendarCheck,
   CalendarDays,
@@ -21,33 +16,19 @@ import {
   Home,
   LayoutGrid,
   Ticket,
-  UserCog,
   UserRound,
   UsersRound,
+  Settings,
+  Wallet,
+  Briefcase,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { ADMIN_GROUPS, groupOf } from "@/lib/admin/nav";
 import { Rail } from "@/components/organizer/Rail";
 import { TopBar } from "@/components/student/TopBar";
 import { EventAmbience } from "@/components/student/EventAmbience";
 import type { UserRole } from "@/components/discover/useUserRole";
 import { HOME_OF, PROFILE_OF, useShellRole } from "./useShellRole";
-
-// Admin tabs other than approvals (the default one).
-const ADMIN_TABS = [
-  "dashboard",
-  "events",
-  "clubs",
-  "departments",
-  "categories",
-  "students",
-  "registrations",
-  "announcements",
-  "audit",
-  "users",
-  "reports",
-  "iic",
-  "account",
-];
 
 type Item = {
   id: string;
@@ -58,6 +39,18 @@ type Item = {
 };
 
 const starts = (prefix: string) => (p: string) => p.startsWith(prefix);
+
+/** A rail entry for one admin console group (opens its first section). */
+function adminGroup(id: string, label: string, icon: LucideIcon): Item {
+  const g = ADMIN_GROUPS.find((x) => x.id === id)!;
+  return {
+    id: `admin-${id}`,
+    label,
+    icon,
+    href: `/admin?tab=${g.tabs[0].tab}`,
+    isActive: (p, q) => p === "/admin" && groupOf(q.get("tab")).id === id,
+  };
+}
 
 const EVENTS: Item = {
   id: "events",
@@ -120,6 +113,13 @@ const MENUS: Record<UserRole | "guest", Item[]> = {
   ],
   club: [
     {
+      id: "club-overview",
+      label: "Overview",
+      icon: Gauge,
+      href: "/club/overview",
+      isActive: starts("/club/overview"),
+    },
+    {
       id: "my-events",
       label: "My events",
       icon: LayoutGrid,
@@ -138,6 +138,55 @@ const MENUS: Record<UserRole | "guest", Item[]> = {
     CALENDAR,
     EVENTS,
     {
+      id: "club-activity",
+      label: "Activity",
+      icon: Megaphone,
+      href: "/club/activity",
+      isActive: starts("/club/activity"),
+    },
+    {
+      id: "club-members",
+      label: "Members",
+      icon: UsersRound,
+      href: "/club/members",
+      isActive: starts("/club/members"),
+    },
+    {
+      id: "club-certificates",
+      label: "Certificates",
+      icon: Award,
+      href: "/club/certificates",
+      isActive: starts("/club/certificates"),
+    },
+    {
+      id: "club-budget",
+      label: "Budget",
+      icon: Wallet,
+      href: "/club/budget",
+      isActive: starts("/club/budget"),
+    },
+    {
+      id: "club-bookings",
+      label: "Venues",
+      icon: Building2,
+      href: "/club/bookings",
+      isActive: starts("/club/bookings"),
+    },
+    {
+      id: "club-report",
+      label: "Report",
+      icon: FileBarChart,
+      href: "/club/semester-report",
+      isActive: starts("/club/semester-report"),
+    },
+    {
+      id: "club-page",
+      label: "Club page",
+      icon: LayoutTemplate,
+      href: "/club/club-page",
+      isActive: starts("/club/club-page"),
+    },
+    {
       id: "club-profile",
       label: "Profile",
       icon: Building2,
@@ -145,110 +194,30 @@ const MENUS: Record<UserRole | "guest", Item[]> = {
       isActive: starts("/club/profile"),
     },
   ],
+  // One entry per section group; the console lists every section.
   admin: [
-    {
-      id: "dashboard",
-      label: "Dashboard",
-      icon: Gauge,
-      href: "/admin?tab=dashboard",
-      isActive: (p, q) => p === "/admin" && q.get("tab") === "dashboard",
-    },
-    {
-      id: "approvals",
-      label: "Approvals",
-      icon: BadgeCheck,
-      href: "/admin?tab=approvals",
-      isActive: (p, q) =>
-        p === "/admin" && !ADMIN_TABS.includes(q.get("tab") ?? ""),
-    },
-    {
-      id: "events-admin",
-      label: "Events",
-      icon: LayoutGrid,
-      href: "/admin?tab=events",
-      isActive: (p, q) => p === "/admin" && q.get("tab") === "events",
-    },
-    {
-      id: "clubs-admin",
-      label: "Clubs",
-      icon: Building2,
-      href: "/admin?tab=clubs",
-      isActive: (p, q) => p === "/admin" && q.get("tab") === "clubs",
-    },
-    {
-      id: "departments",
-      label: "Departments",
-      icon: Landmark,
-      href: "/admin?tab=departments",
-      isActive: (p, q) => p === "/admin" && q.get("tab") === "departments",
-    },
-    {
-      id: "categories",
-      label: "Categories",
-      icon: Tags,
-      href: "/admin?tab=categories",
-      isActive: (p, q) => p === "/admin" && q.get("tab") === "categories",
-    },
-    {
-      id: "students",
-      label: "Students",
-      icon: GraduationCap,
-      href: "/admin?tab=students",
-      isActive: (p, q) => p === "/admin" && q.get("tab") === "students",
-    },
-    {
-      id: "registrations",
-      label: "Registrations",
-      icon: ClipboardList,
-      href: "/admin?tab=registrations",
-      isActive: (p, q) => p === "/admin" && q.get("tab") === "registrations",
-    },
-    {
-      id: "announcements",
-      label: "Announcements",
-      icon: Megaphone,
-      href: "/admin?tab=announcements",
-      isActive: (p, q) => p === "/admin" && q.get("tab") === "announcements",
-    },
-    {
-      id: "audit",
-      label: "Audit log",
-      icon: History,
-      href: "/admin?tab=audit",
-      isActive: (p, q) => p === "/admin" && q.get("tab") === "audit",
-    },
-    {
-      id: "users",
-      label: "Accounts",
-      icon: UserCog,
-      href: "/admin?tab=users",
-      isActive: (p, q) => p === "/admin" && q.get("tab") === "users",
-    },
-    {
-      id: "reports",
-      label: "Reports",
-      icon: FileBarChart,
-      href: "/admin?tab=reports",
-      isActive: (p, q) => p === "/admin" && q.get("tab") === "reports",
-    },
-    {
-      id: "iic",
-      label: "IIC",
-      icon: CalendarCheck,
-      href: "/admin?tab=iic",
-      isActive: (p, q) => p === "/admin" && q.get("tab") === "iic",
-    },
-    // No public Events/Clubs links here: they read as duplicates of the
-    // admin tabs above. Each admin row has an "Open" link to its page.
+    adminGroup("overview", "Dashboard", Gauge),
+    adminGroup("clubs", "Clubs", Building2),
+    adminGroup("events", "Events", LayoutGrid),
+    adminGroup("operations", "Operations", Wallet),
+    adminGroup("reporting", "Reports", FileBarChart),
+    adminGroup("system", "System", Settings),
     CALENDAR,
   ],
   faculty: [
     {
+      id: "my-clubs",
+      label: "My clubs",
+      icon: Briefcase,
+      href: "/faculty",
+      isActive: (p) => p === "/faculty",
+    },
+    {
       id: "iic",
       label: "IIC",
       icon: CalendarCheck,
-      href: "/faculty",
-      isActive: starts("/faculty"),
+      href: "/faculty/iic",
+      isActive: starts("/faculty/iic"),
     },
     CALENDAR,
     EVENTS,

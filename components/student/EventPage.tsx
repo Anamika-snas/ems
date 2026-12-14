@@ -40,6 +40,8 @@ import { CardActionButton } from "./RegistrationCard";
 import { EventRail } from "./EventRail";
 import { registrationState } from "./registration-state";
 import type { Palette } from "@/lib/utils/palette";
+import { EventSchedule } from "./EventSchedule";
+import { CheckinPass } from "./CheckinPass";
 import { EventWinners } from "./EventWinners";
 import { TeamPanel } from "./TeamPanel";
 import {
@@ -321,7 +323,7 @@ function EventBody({
   // Team events: seat cap counts teams (checked by the team API).
   const teamBlock =
     r.blocked && r.blocked.code !== "full" ? r.blocked.reason : null;
-  const callback = `/login/student?callbackUrl=${encodeURIComponent(`/events/${event.id}`)}`;
+  const callback = `/login?callbackUrl=${encodeURIComponent(`/events/${event.id}`)}`;
   const fee = Number(event.registration_fee) || 0;
   const price = chosen?.price ?? fee;
   const state = registrationState({
@@ -487,6 +489,12 @@ function EventBody({
                       {state.error}
                     </p>
                   )}
+                  {state.key === "registered" &&
+                    new Date(
+                      event.end_datetime || event.start_datetime
+                    ).getTime() > now && (
+                      <CheckinPass eventId={event.id} eventName={event.name} />
+                    )}
                 </>
               ) : null
             }
@@ -540,6 +548,8 @@ function EventBody({
             myEmail={session?.user?.email ?? null}
           />
         )}
+
+        <EventSchedule eventId={event.id} />
 
         <EventWinners eventId={event.id} />
 

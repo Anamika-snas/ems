@@ -72,12 +72,8 @@
     gap: 16px;
     height: 64px;
     padding: 0 clamp(16px, 4vw, 40px);
-    background: linear-gradient(
-      180deg,
-      rgba(7, 6, 26, 0.92),
-      rgba(7, 6, 26, 0.6)
-    );
-    backdrop-filter: blur(14px);
+    background: rgba(11, 11, 15, 0.88);
+    backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--og-line);
   }
   .st-logo {
@@ -93,8 +89,7 @@
     width: 20px;
     height: 20px;
     border-radius: 6px;
-    background: linear-gradient(135deg, #fff, #cfc4ff);
-    box-shadow: 0 0 18px var(--og-glow);
+    background: var(--og-text);
   }
   .st-nav {
     display: flex;
@@ -112,8 +107,8 @@
   }
   .st-nav a:hover,
   .st-nav a[aria-current="page"] {
-    color: #fff;
-    background: rgba(139, 92, 246, 0.14);
+    color: var(--og-text);
+    background: rgba(255, 255, 255, 0.06);
   }
   .st-search {
     position: relative;
@@ -125,16 +120,25 @@
     width: 100%;
     height: 36px;
     padding: 0 14px 0 36px;
-    border-radius: 999px;
+    border-radius: 8px;
     font-size: 13px;
-    color: var(--og-paper-text);
-    background: #fff;
-    border: 0;
-    box-shadow: 0 6px 22px -12px rgba(0, 0, 0, 0.7);
+    color: var(--og-text);
+    background: var(--og-glass);
+    border: 1px solid var(--og-line);
+    transition:
+      border-color 0.15s,
+      background-color 0.15s;
+  }
+  .st-search input::placeholder {
+    color: var(--og-dim);
+  }
+  .st-search input:hover {
+    border-color: var(--og-line-strong);
   }
   .st-search input:focus {
-    outline: 2px solid var(--og-violet-2);
-    outline-offset: 2px;
+    outline: none;
+    border-color: var(--og-violet);
+    box-shadow: 0 0 0 3px rgba(139, 124, 246, 0.22);
   }
   .st-search svg {
     position: absolute;
@@ -152,11 +156,10 @@
     max-height: 360px;
     overflow: auto;
     padding: 6px;
-    border-radius: 14px;
+    border-radius: 12px;
     background: var(--og-glass-strong);
     border: 1px solid var(--og-line-strong);
-    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.8);
-    backdrop-filter: blur(18px);
+    box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.7);
   }
   .st-results a {
     display: flex;
@@ -168,7 +171,7 @@
   }
   .st-results a:hover,
   .st-results a[data-active="true"] {
-    background: rgba(139, 92, 246, 0.18);
+    background: rgba(255, 255, 255, 0.06);
   }
   .st-thumb {
     position: relative;
@@ -195,15 +198,15 @@
     place-items: center;
     width: 36px;
     height: 36px;
-    border-radius: 10px;
+    border-radius: 8px;
     color: var(--og-muted);
     transition:
       color 0.15s,
       background 0.15s;
   }
   .st-icon:hover {
-    color: #fff;
-    background: rgba(139, 92, 246, 0.14);
+    color: var(--og-text);
+    background: rgba(255, 255, 255, 0.06);
   }
   .st-menu {
     position: absolute;
@@ -211,11 +214,10 @@
     top: calc(100% + 8px);
     min-width: 200px;
     padding: 6px;
-    border-radius: 14px;
+    border-radius: 12px;
     background: var(--og-glass-strong);
     border: 1px solid var(--og-line-strong);
-    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.8);
-    backdrop-filter: blur(18px);
+    box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.7);
   }
   .st-menu a,
   .st-menu button {
@@ -224,7 +226,7 @@
     align-items: center;
     gap: 10px;
     padding: 8px 10px;
-    border-radius: 9px;
+    border-radius: 8px;
     font-size: 13px;
     color: var(--og-text);
     text-align: left;
@@ -234,7 +236,7 @@
   .st-menu a:focus-visible,
   .st-menu button:focus-visible {
     outline: none;
-    background: rgba(139, 92, 246, 0.18);
+    background: rgba(255, 255, 255, 0.06);
   }
   @media (max-width: 860px) {
     .st-nav {
@@ -272,11 +274,11 @@
     flex: 0 0 min(1040px, calc(100% - 32px));
     aspect-ratio: 21 / 8;
     min-height: 220px;
-    border-radius: 18px;
+    border-radius: 16px;
     overflow: hidden;
     scroll-snap-align: center;
-    background: #120e33;
-    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.9);
+    background: var(--og-glass);
+    border: 1px solid var(--og-line);
   }
   .st-slide img {
     position: absolute;
@@ -287,7 +289,7 @@
     transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .st-slide:hover img {
-    transform: scale(1.03);
+    transform: scale(1.015);
   }
   .st-slide::after {
     content: "";
@@ -295,8 +297,8 @@
     inset: 0;
     background: linear-gradient(
       90deg,
-      rgba(7, 6, 26, 0.92) 0%,
-      rgba(7, 6, 26, 0.55) 45%,
+      rgba(11, 11, 15, 0.92) 0%,
+      rgba(11, 11, 15, 0.55) 45%,
       transparent 75%
     );
   }
@@ -398,22 +400,18 @@
     position: relative;
     display: block;
     aspect-ratio: 4 / 5;
-    border-radius: 14px;
+    border-radius: 12px;
     overflow: hidden;
-    background: #120e33;
-    box-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.9);
-    transition:
-      transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
-      box-shadow 0.35s;
+    background: var(--og-glass);
+    box-shadow: inset 0 0 0 1px var(--og-line);
+    transition: box-shadow 0.2s;
   }
-  .st-tile:hover,
+  .st-tile:hover {
+    box-shadow: inset 0 0 0 1px var(--og-line-strong);
+  }
   .st-tile:focus-visible {
-    outline: none;
-    transform: translateY(-5px);
-    box-shadow:
-      0 30px 50px -24px rgba(0, 0, 0, 0.9),
-      0 0 0 1px var(--og-line-strong),
-      0 0 40px -10px var(--og-glow);
+    outline: 2px solid var(--og-violet);
+    outline-offset: 2px;
   }
   .st-tile img {
     position: absolute;
@@ -424,7 +422,7 @@
     transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .st-tile:hover img {
-    transform: scale(1.06);
+    transform: scale(1.02);
   }
   .st-tile::after {
     content: "";
@@ -433,7 +431,7 @@
     background: linear-gradient(
       180deg,
       transparent 40%,
-      rgba(7, 6, 26, 0.95) 100%
+      rgba(11, 11, 15, 0.95) 100%
     );
   }
   .st-tile-copy {
@@ -493,14 +491,12 @@
     height: 84px;
     border-radius: 999px;
     overflow: hidden;
-    font-size: 22px;
-    font-weight: 700;
-    color: #261b63;
-    background: radial-gradient(circle at 35% 30%, #fff, #d6d0f0 70%);
-    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.05);
-    transition:
-      transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
-      box-shadow 0.35s;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--og-text);
+    background: var(--og-glass-strong);
+    box-shadow: inset 0 0 0 1px var(--og-line-strong);
+    transition: box-shadow 0.2s;
   }
   .st-orb img {
     width: 100%;
@@ -509,10 +505,7 @@
   }
   .st-orb:hover span:first-child,
   .st-orb:focus-visible span:first-child {
-    transform: translateY(-4px) scale(1.04);
-    box-shadow:
-      0 0 0 3px var(--og-violet-2),
-      0 14px 30px -10px var(--og-glow);
+    box-shadow: 0 0 0 2px var(--og-violet);
   }
   .st-orb:focus-visible {
     outline: none;
@@ -529,7 +522,7 @@
 
   /* ── Event page ─────────────────────────────────────────────────────── */
   .st-dash {
-    border: 1.5px dashed rgba(203, 191, 255, 0.35);
+    border: 1px dashed var(--og-line-strong);
     border-radius: 6px;
     background: rgba(255, 255, 255, 0.025);
   }
@@ -538,8 +531,7 @@
     aspect-ratio: 1 / 1;
     border-radius: 6px;
     overflow: hidden;
-    background: #d9d6e6;
-    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.9);
+    background: var(--og-glass);
   }
   .st-poster img {
     width: 100%;
@@ -590,7 +582,6 @@
   }
   .st-pass:hover:not(:disabled) {
     background: rgba(255, 255, 255, 0.05);
-    transform: translateX(3px);
   }
   .st-pass[aria-checked="true"] {
     background: color-mix(in srgb, var(--tier) 12%, transparent);
@@ -617,17 +608,11 @@
   .st-pass-card {
     position: relative;
     padding: 18px;
-    border-radius: 4px;
+    border-radius: 12px;
     overflow: hidden;
-    background:
-      radial-gradient(
-        120% 90% at 100% 100%,
-        rgba(168, 85, 247, 0.75),
-        transparent 60%
-      ),
-      linear-gradient(160deg, #2a2a7a 0%, #4c2a9a 55%, #6b3fb8 100%);
-    box-shadow: 0 30px 60px -28px rgba(124, 58, 237, 0.8);
-    animation: og-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    background: #241f4d;
+    border: 1px solid rgba(139, 124, 246, 0.35);
+    animation: og-rise 0.3s ease-out both;
   }
   .st-pass-card ul {
     margin-top: 6px;
@@ -658,10 +643,11 @@
     height: clamp(84px, 12vw, 118px);
     border-radius: 999px;
     overflow: hidden;
-    font-size: 34px;
-    font-weight: 800;
-    color: #261b63;
-    background: radial-gradient(circle at 35% 30%, #fff, #d6d0f0 70%);
+    font-size: 32px;
+    font-weight: 600;
+    color: var(--og-text);
+    background: var(--og-glass-strong);
+    box-shadow: inset 0 0 0 1px var(--og-line-strong);
   }
   .st-organizer-mark img {
     width: 100%;
@@ -692,7 +678,7 @@
     min-height: 170px;
     overflow: hidden;
     scroll-snap-align: center;
-    background: #d9d6e6;
+    background: var(--og-glass);
   }
   .st-wide img {
     position: absolute;
@@ -705,7 +691,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(0deg, rgba(7, 6, 26, 0.85), transparent 60%);
+    background: linear-gradient(0deg, rgba(11, 11, 15, 0.85), transparent 60%);
   }
   .st-wide span {
     position: absolute;
@@ -720,43 +706,30 @@
     position: relative;
     margin-top: auto;
     /* Gap above when the page is long enough to push it down anyway. */
-    border-top: 96px solid transparent;
-    background-clip: padding-box;
-    padding: 56px clamp(16px, 5vw, 64px) 32px;
-    color: var(--og-paper-text);
-    background: #f4f3f8;
-  }
-  .st-footer::before {
-    /* Aurora fades into the footer instead of a hard edge. */
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 100%;
-    height: 220px;
-    background: linear-gradient(
-      180deg,
-      transparent,
-      rgba(124, 58, 237, 0.3) 45%,
-      rgba(150, 160, 250, 0.45) 75%,
-      #f4f3f8
-    );
-    pointer-events: none;
+    margin-top: 96px;
+    padding: 40px clamp(16px, 5vw, 64px) 32px;
+    color: var(--og-text);
+    border-top: 1px solid var(--og-line);
   }
   .st-footer-word {
-    font-size: clamp(56px, 12vw, 160px);
-    font-weight: 800;
-    letter-spacing: -0.06em;
-    line-height: 0.85;
-    color: #0d0b28;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .st-footer-note {
+    color: var(--og-muted);
+  }
+  .st-footer-legal {
+    border-top: 1px solid var(--og-line);
+    color: var(--og-dim);
   }
   .st-footer a {
     font-size: 13px;
-    color: #4b4670;
+    color: var(--og-muted);
+    transition: color 0.15s;
   }
   .st-footer a:hover {
-    color: #0d0b28;
-    text-decoration: underline;
+    color: var(--og-text);
   }
 
   /* ── Ticket stub (bookings) ─────────────────────────────────────────── */
@@ -766,8 +739,8 @@
     display: grid;
     grid-template-columns: 34px 1fr;
     min-height: 116px;
-    color: #1b1640;
-    background: linear-gradient(180deg, #f6eefc 0%, #ecd9f6 55%, #d9a8ef 100%);
+    color: #16161b;
+    background: #ececf1;
     /* Notches top/bottom at the perforation + scalloped short edges. */
     -webkit-mask:
       radial-gradient(circle var(--notch) at 34px 0, transparent 98%, #000)
@@ -780,20 +753,19 @@
       radial-gradient(circle var(--notch) at 34px 100%, transparent 98%, #000)
         bottom / 100% 51% no-repeat;
     border-radius: 6px;
-    transition:
-      transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
-      filter 0.3s;
+    transition: background-color 0.2s;
   }
-  .st-ticket:hover,
+  .st-ticket:hover {
+    background: #f7f7f9;
+  }
   .st-ticket:focus-visible {
-    outline: none;
-    transform: translateY(-4px) rotate(-0.6deg);
-    filter: drop-shadow(0 18px 24px rgba(168, 85, 247, 0.35));
+    outline: 2px solid var(--og-violet);
+    outline-offset: 3px;
   }
   .st-ticket-stub {
     display: grid;
     place-items: center;
-    border-right: 2px dashed rgba(27, 22, 64, 0.35);
+    border-right: 1.5px dashed rgba(22, 22, 27, 0.3);
     overflow: hidden;
   }
   .st-ticket-stub span {
@@ -821,8 +793,8 @@
   }
   .st-ticket-body ul {
     margin-top: 6px;
-    font-size: 11px;
-    color: #4b4670;
+    font-size: 12px;
+    color: #5c5c68;
   }
   .st-ticket-body li {
     display: flex;
@@ -843,16 +815,14 @@
   .st-cert {
     display: flex;
     flex-direction: column;
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    background: #1f1f2e;
+    border: 1px solid var(--og-line-strong);
+    border-radius: 12px;
+    background: var(--og-glass);
     overflow: hidden;
-    transition:
-      border-color 0.2s,
-      transform 0.25s;
+    transition: border-color 0.2s;
   }
   .st-cert:hover {
-    border-color: #fff;
-    transform: translateY(-3px);
+    border-color: rgba(255, 255, 255, 0.3);
   }
   .st-cert-art {
     position: relative;
@@ -866,7 +836,7 @@
         rgba(255, 255, 255, 0.025) 0 10px,
         transparent 10px 20px
       ),
-      #26263a;
+      var(--og-glass-strong);
   }
   .st-cert-art img {
     position: absolute;
@@ -1394,8 +1364,8 @@ html:root[data-ambience] .og .og-rail::before {
   /* The panel as student.css paints it. */
   background: linear-gradient(
     180deg,
-    rgba(7, 6, 26, 0.92),
-    rgba(7, 6, 26, 0.6)
+    rgba(11, 11, 15, 0.92),
+    rgba(11, 11, 15, 0.6)
   );
   animation: neb-chrome-out var(--neb-fade) ease both;
 }

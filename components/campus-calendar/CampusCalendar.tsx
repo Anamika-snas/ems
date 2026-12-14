@@ -92,16 +92,6 @@ function EventChip({
   );
 }
 
-/** Soft violet glows behind the header; purely decorative. */
-function BoardShapes() {
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0">
-      <span className="absolute -right-24 -top-24 size-72 rounded-full bg-[rgba(181,124,255,0.18)] blur-3xl" />
-      <span className="absolute right-1/3 -top-16 size-48 rounded-full bg-[rgba(255,122,198,0.08)] blur-3xl" />
-    </div>
-  );
-}
-
 function EmptyNote({ children }: { children: React.ReactNode }) {
   return (
     <p className="rounded-[var(--cc-r-md)] border border-dashed border-[var(--cc-line-strong)] px-4 py-6 text-center text-sm text-[var(--cc-muted)]">
@@ -361,7 +351,7 @@ function WeekView({
               <span
                 className={`cc-display text-2xl tabular-nums ${
                   isToday(day)
-                    ? "rounded-md bg-[var(--cc-accent)] px-1.5 text-[#12062b]"
+                    ? "rounded-md bg-[var(--cc-accent)] px-1.5 text-white"
                     : ""
                 }`}
               >
@@ -632,16 +622,11 @@ export function CampusCalendar({
 
   return (
     <div ref={setRoot} className="cc">
-      <div className="cc-board px-4 pb-6 pt-6 sm:px-8 sm:pb-8 sm:pt-8">
-        <BoardShapes />
-
+      <div className="cc-board">
         {/* Header */}
         <div className="relative flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-[var(--cc-accent)]">
-              What&apos;s on
-            </p>
-            <h1 className="cc-display mt-1 text-3xl sm:text-4xl">
+            <h1 className="cc-display text-2xl sm:text-[28px]">
               Campus calendar
             </h1>
             <p className="mt-1.5 text-sm text-[var(--cc-muted)]">

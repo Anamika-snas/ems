@@ -25,6 +25,7 @@ export const STAGES = [
   "ongoing",
   "completed",
   "results_published",
+  "cancelled",
   "archived",
 ] as const;
 export type Stage = (typeof STAGES)[number];
@@ -41,6 +42,7 @@ export const STAGE_LABEL: Record<Stage, string> = {
   ongoing: "Ongoing",
   completed: "Completed",
   results_published: "Results published",
+  cancelled: "Cancelled",
   archived: "Archived",
 };
 
@@ -60,6 +62,7 @@ export const STAGE_TONE: Record<
   ongoing: "ok",
   completed: "muted",
   results_published: "ok",
+  cancelled: "err",
   archived: "muted",
 };
 
@@ -153,6 +156,8 @@ export function eventStage(e: LifecycleEvent, now = new Date()): Stage {
       return "under_review";
     case "rejected":
       return "rejected";
+    case "cancelled":
+      return "cancelled";
   }
   if (e.status !== "approved") return "draft";
 

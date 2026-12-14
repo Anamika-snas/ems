@@ -15,6 +15,7 @@ import logger from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireEventManager } from "@/lib/auth/require-event-manager";
 import { rollFromEmail, studentDetails } from "@/lib/college/roll";
+import { logAttendance } from "@/lib/events/attendance-log";
 import {
   eventIdSchema,
   postAttendanceSchema,
@@ -158,6 +159,15 @@ export async function POST(req: Request, { params }: RouteContext) {
       logger.error("[attendance] insert error:", error.message);
       return serverError("Could not save attendance");
     }
+    await logAttendance({
+      event_id: id,
+      action: "manual_add",
+      actor_id: guard.manager.userId,
+      method: "manual",
+      name: rows.length === 1 ? rows[0].name : null,
+      participant_id: rows.length === 1 ? rows[0].participant_id : null,
+      detail: rows.length === 1 ? null : `${rows.length} people added`,
+    });
   }
 
   return created({ added: rows.length, skipped });
@@ -178,13 +188,21 @@ export async function DELETE(req: Request, { params }: RouteContext) {
     .delete()
     .eq("id", attendeeId)
     .eq("event_id", id)
-    .select("id")
+    .select("id, name, participant_id")
     .maybeSingle();
   if (error) {
     logger.error("[attendance] delete error:", error.message);
     return serverError("Could not remove the entry");
   }
   if (!data) return notFound("Entry not found");
+  await logAttendance({
+    event_id: id,
+    action: "remove",
+    actor_id: guard.manager.userId,
+    attendance_id: attendeeId,
+    participant_id: data.participant_id,
+    name: data.name,
+  });
   return ok({ id: attendeeId });
 }
 
@@ -275,5 +293,12 @@ export async function PUT(req: Request, { params }: RouteContext) {
     }
   }
 
+  await logAttendance({
+    event_id: id,
+    action: "import",
+    actor_id: guard.manager.userId,
+    method: "import",
+    detail: `List replaced: ${insertRows.length} saved, ${old?.length ?? 0} before`,
+  });
   return ok({ saved: insertRows.length, skipped });
 }

@@ -31,15 +31,8 @@ export function RoleGate({
 
   useEffect(() => {
     if (status === "unauthenticated") {
-      // Each area's own sign-in page; any account can use any of them.
-      const portal = allow.includes("club")
-        ? "club"
-        : allow.includes("admin")
-          ? "admin"
-          : "student";
-      router.replace(
-        `/login/${portal}?callbackUrl=${encodeURIComponent(pathname)}`
-      );
+      // One sign-in page for every role.
+      router.replace(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
     } else if (roleStatus === "ready" && role && !allow.includes(role)) {
       router.replace(ROLE_HOME[role]);
     }

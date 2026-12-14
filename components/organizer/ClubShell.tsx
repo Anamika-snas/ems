@@ -2,7 +2,12 @@
 
 import type React from "react";
 import { usePathname } from "next/navigation";
-import { CalendarPlus, LayoutGrid, UserRound } from "lucide-react";
+import {
+  CalendarPlus,
+  LayoutGrid,
+  LayoutTemplate,
+  UserRound,
+} from "lucide-react";
 import { Rail, type RailItem } from "./Rail";
 
 const CLUB_RAIL: RailItem[] = [
@@ -12,6 +17,12 @@ const CLUB_RAIL: RailItem[] = [
     label: "Create event",
     icon: CalendarPlus,
     href: "/club/event/create",
+  },
+  {
+    id: "club-page",
+    label: "Club page",
+    icon: LayoutTemplate,
+    href: "/club/club-page",
   },
   {
     id: "profile",
@@ -29,11 +40,13 @@ export function ClubShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/club";
   if (EVENT_WORKSPACE.test(pathname)) return <>{children}</>;
 
-  const active = pathname.startsWith("/club/profile")
-    ? "profile"
-    : pathname === "/club/event/create"
-      ? "create"
-      : "events";
+  const active = pathname.startsWith("/club/club-page")
+    ? "club-page"
+    : pathname.startsWith("/club/profile")
+      ? "profile"
+      : pathname === "/club/event/create"
+        ? "create"
+        : "events";
 
   return (
     <>

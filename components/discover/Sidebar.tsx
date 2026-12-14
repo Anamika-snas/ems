@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import {
+  LayoutTemplate,
   Award,
   Bell,
   BadgeCheck,
@@ -116,6 +117,12 @@ const CLUB_MAIN: Item[] = [
     href: "/club/event/create",
     icon: CalendarPlus,
     isActive: (p) => p === "/club/event/create",
+  },
+  {
+    label: "Club page",
+    href: "/club/club-page",
+    icon: LayoutTemplate,
+    isActive: (p) => p.startsWith("/club/club-page"),
   },
   {
     label: "Club profile",
@@ -396,7 +403,7 @@ export function Sidebar({
           aria-label="EMS.MLRIT home"
           className="flex min-w-0 items-center gap-3 rounded-lg"
         >
-          <StarMark className="size-9 shrink-0 drop-shadow-[0_0_10px_rgba(190,120,255,0.55)]" />
+          <StarMark className="size-9 shrink-0" />
           <span className="dz-sb-label truncate text-[15px] font-semibold tracking-tight">
             EMS<span className="text-faint">.MLRIT</span>
           </span>
@@ -505,11 +512,11 @@ export function Sidebar({
           <NavRow
             item={{
               label: status === "loading" ? "Account" : "Sign in",
-              href: "/register",
+              href: "/login",
               icon: LogIn,
-              isActive: (p) => p.startsWith("/register"),
+              isActive: (p) => p.startsWith("/login"),
             }}
-            active={pathname.startsWith("/register")}
+            active={pathname.startsWith("/login")}
             onNavigate={onNavigate}
           />
         )}

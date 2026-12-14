@@ -1,0 +1,331 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Download, Search, Trash2 } from "lucide-react";
+import { clubApi, shortDate } from "@/components/club/clubApi";
+
+type Member = {
+  id: string;
+  name: string | null;
+  email: string;
+  role: "member" | "core" | "lead" | "president";
+  joined_at: string;
+  roll_no: string | null;
+  branch: string | null;
+  year_of_study: number | null;
+};
+
+const ROLE_LABEL: Record<Member["role"], string> = {
+  president: "President",
+  lead: "Club lead",
+  core: "Core",
+  member: "Member",
+};
+
+function csvCell(v: unknown) {
+  const s = v == null ? "" : String(v);
+  // Quote, and stop spreadsheet formulas from running.
+  const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+/** People who joined the club from its public page. */
+export default function ClubMembersPage() {
+  const [members, setMembers] = useState<Member[] | null>(null);
+  const [available, setAvailable] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [branch, setBranch] = useState("all");
+  const [year, setYear] = useState("all");
+  const [role, setRole] = useState("all");
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    setError(null);
+    clubApi<{ available: boolean; members: Member[] }>("/api/club/members")
+      .then((d) => {
+        setAvailable(d.available);
+        setMembers(d.members);
+      })
+      .catch((e: Error) => setError(e.message));
+  }, []);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(load, [load]);
+
+  const branches = useMemo(
+    () =>
+      [
+        ...new Set((members ?? []).map((m) => m.branch).filter(Boolean)),
+      ].sort() as string[],
+    [members]
+  );
+  const years = useMemo(
+    () =>
+      [
+        ...new Set((members ?? []).map((m) => m.year_of_study).filter(Boolean)),
+      ].sort() as number[],
+    [members]
+  );
+
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (members ?? []).filter(
+      (m) =>
+        (branch === "all" || m.branch === branch) &&
+        (year === "all" || String(m.year_of_study) === year) &&
+        (role === "all" || m.role === role) &&
+        (!q ||
+          [m.name, m.email, m.roll_no].some((v) =>
+            v?.toLowerCase().includes(q)
+          ))
+    );
+  }, [members, query, branch, year, role]);
+
+  const exportCsv = () => {
+    const rows = [
+      ["Name", "Roll number", "Email", "Branch", "Year", "Role", "Joined"],
+      ...shown.map((m) => [
+        m.name,
+        m.roll_no,
+        m.email,
+        m.branch,
+        m.year_of_study,
+        ROLE_LABEL[m.role],
+        m.joined_at?.slice(0, 10),
+      ]),
+    ];
+    const blob = new Blob(
+      [rows.map((r) => r.map(csvCell).join(",")).join("\n")],
+      {
+        type: "text/csv;charset=utf-8",
+      }
+    );
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `club-members-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  const setMemberRole = async (m: Member, r: Member["role"]) => {
+    if (
+      r === "president" &&
+      !confirm(
+        `Make ${m.name || m.email} president? The current president becomes a club lead.`
+      )
+    )
+      return;
+    setBusy(m.id);
+    try {
+      await clubApi("/api/club/members", {
+        method: "PATCH",
+        body: JSON.stringify({ id: m.id, role: r }),
+      });
+      // Only one president: the old one is now a lead (as on the server).
+      setMembers(
+        (list) =>
+          list?.map((x) =>
+            x.id === m.id
+              ? { ...x, role: r }
+              : r === "president" && x.role === "president"
+                ? { ...x, role: "lead" }
+                : x
+          ) ?? null
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not update");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const remove = async (m: Member) => {
+    if (!confirm(`Remove ${m.name || m.email} from the club?`)) return;
+    setBusy(m.id);
+    try {
+      await clubApi(`/api/club/members?id=${m.id}`, { method: "DELETE" });
+      setMembers((list) => list?.filter((x) => x.id !== m.id) ?? null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not remove");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em]">Members</h1>
+          <p className="mt-1 text-sm text-[var(--og-muted)]">
+            Students who joined from your club page. Members get your club
+            notices.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="og-ghost h-10 px-4"
+          onClick={exportCsv}
+          disabled={!shown.length}
+        >
+          <Download className="size-4" aria-hidden />
+          Export CSV
+        </button>
+      </div>
+
+      {!available ? (
+        <div className="og-note og-note--info p-4 text-sm">
+          Membership needs a one-time database update (the{" "}
+          <code>club_members</code> table). Ask the admin to apply it; this page
+          works right after.
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="og-search w-full max-w-xs [&_input]:h-10">
+              <span className="sr-only">Search members</span>
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Name, roll number or email"
+              />
+              <Search className="size-3.5" aria-hidden />
+            </label>
+            <label>
+              <span className="sr-only">Branch</span>
+              <select
+                value={branch}
+                onChange={(e) => setBranch(e.target.value)}
+                className="og-input h-10 w-auto"
+              >
+                <option value="all">All branches</option>
+                {branches.map((b) => (
+                  <option key={b}>{b}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span className="sr-only">Year</span>
+              <select
+                value={year}
+                onChange={(e) => setYear(e.target.value)}
+                className="og-input h-10 w-auto"
+              >
+                <option value="all">All years</option>
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    Year {y}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span className="sr-only">Role</span>
+              <select
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                className="og-input h-10 w-auto"
+              >
+                <option value="all">All roles</option>
+                {Object.entries(ROLE_LABEL).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <span className="ml-auto text-sm text-[var(--og-muted)]">
+              {members ? `${shown.length} of ${members.length}` : ""}
+            </span>
+          </div>
+
+          {error && <p className="text-sm text-red-300">{error}</p>}
+
+          <div className="og-paper overflow-x-auto rounded-xl">
+            <table className="og-table w-full min-w-[760px]">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Roll number</th>
+                  <th>Branch</th>
+                  <th>Year</th>
+                  <th>Role</th>
+                  <th>Joined</th>
+                  <th>
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {!members ? (
+                  <tr>
+                    <td colSpan={7} className="h-24 animate-pulse" />
+                  </tr>
+                ) : shown.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={7}
+                      className="py-10 text-center text-[var(--og-paper-muted)]"
+                    >
+                      {members.length
+                        ? "No members match."
+                        : "No members yet. Share your club page so students can join."}
+                    </td>
+                  </tr>
+                ) : (
+                  shown.map((m) => (
+                    <tr key={m.id}>
+                      <td>
+                        <span className="block font-medium">
+                          {m.name || "—"}
+                        </span>
+                        <span className="block text-xs text-[var(--og-paper-muted)]">
+                          {m.email}
+                        </span>
+                      </td>
+                      <td className="font-mono text-xs">{m.roll_no ?? "—"}</td>
+                      <td>{m.branch ?? "—"}</td>
+                      <td>{m.year_of_study ?? "—"}</td>
+                      <td>
+                        <select
+                          aria-label={`Role of ${m.name || m.email}`}
+                          value={m.role}
+                          disabled={busy === m.id}
+                          onChange={(e) =>
+                            setMemberRole(m, e.target.value as Member["role"])
+                          }
+                          className="og-input h-8 w-auto py-0 text-xs"
+                        >
+                          {Object.entries(ROLE_LABEL).map(([k, v]) => (
+                            <option key={k} value={k}>
+                              {v}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="text-xs text-[var(--og-paper-muted)]">
+                        {shortDate(m.joined_at)}
+                      </td>
+                      <td className="text-right">
+                        <button
+                          type="button"
+                          aria-label={`Remove ${m.name || m.email}`}
+                          disabled={busy === m.id}
+                          onClick={() => remove(m)}
+                          className="grid size-8 place-items-center rounded-md text-[var(--og-paper-muted)] hover:bg-red-500/10 hover:text-red-300"
+                        >
+                          <Trash2 className="size-4" aria-hidden />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

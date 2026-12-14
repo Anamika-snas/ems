@@ -8,7 +8,9 @@ import { useSession } from "next-auth/react";
 import {
   ArrowLeft,
   CalendarCheck,
+  CalendarRange,
   ChartColumn,
+  Radio,
   ExternalLink,
   Pencil,
   LayoutDashboard,
@@ -31,6 +33,8 @@ import {
   type WorkspaceEvent,
 } from "@/components/organizer/EventEditSection";
 import { TeamsSection } from "@/components/organizer/TeamsSection";
+import { LiveSection } from "@/components/organizer/LiveSection";
+import { ScheduleSection } from "@/components/organizer/ScheduleSection";
 import { LifecycleBanner } from "@/components/organizer/LifecycleBanner";
 import { StageBadge } from "@/components/events/StageBadge";
 import { useEventLedger } from "@/components/organizer/useEventLedger";
@@ -38,9 +42,11 @@ import { eventPhase, PHASE_LABEL } from "@/components/organizer/format";
 
 const SECTIONS = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "live", label: "Live", icon: Radio },
   { id: "analytics", label: "Analytics", icon: ChartColumn },
   { id: "participants", label: "Participants", icon: Users },
   { id: "teams", label: "Teams", icon: UsersRound },
+  { id: "schedule", label: "Schedule", icon: CalendarRange },
   { id: "results", label: "Results", icon: Trophy },
   { id: "event-info", label: "Event info", icon: ReceiptText },
   { id: "after-event", label: "After event", icon: CalendarCheck },
@@ -198,6 +204,10 @@ export default function EventWorkspace() {
           />
         )}
         {active === "analytics" && <AnalyticsSection ledger={ledger} />}
+        {active === "live" && (
+          <LiveSection eventId={eventId} eventName={event.name} />
+        )}
+        {active === "schedule" && <ScheduleSection eventId={eventId} />}
         {active === "teams" && isTeam && <TeamsSection eventId={eventId} />}
         {active === "participants" && (
           <ParticipantsSection ledger={ledger} eventName={event.name} />

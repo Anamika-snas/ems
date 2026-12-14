@@ -5,7 +5,11 @@
  *           students  college-wide (all / students) + notices from clubs
  *                     for events they registered for
  *           clubs     college-wide (all / clubs) + their own notices
- *           staff     college-wide
+ *           faculty   college-wide (all / faculty)
+ *           admin     everything college-wide
+ *         College-wide notices also respect publish_at / expires_at and
+ *         targets (selected clubs, students of selected departments).
+ *         Each item carries read: true once the user opened it.
  * POST  → a club posts a notice to students registered for one of its
  *         events (or all its events when event_id is left out).
  * PATCH → a club hides or edits its own notice ({ id, ... }).
@@ -21,9 +25,12 @@ import {
 import { audit } from "@/lib/audit/log";
 import {
   ANNOUNCEMENT_COLUMNS,
+  isForReader,
   toAnnouncements,
   type Announcement,
+  type Reader,
 } from "@/lib/announcements";
+import { parseRoll, rollFromEmail } from "@/lib/college/roll";
 import {
   badRequest,
   created,
@@ -39,20 +46,28 @@ export async function GET() {
   const actor = await getActor();
   if (!actor) return unauthorized("Not authenticated");
 
-  const audience =
-    actor.role === "student"
-      ? ["all", "students"]
-      : actor.role === "club"
-        ? ["all", "clubs"]
-        : ["all", "students", "clubs"];
   const college = supabaseAdmin
     .from("announcements")
     .select(ANNOUNCEMENT_COLUMNS)
     .is("club_id", null)
     .eq("is_active", true)
-    .in("audience", audience)
     .order("created_at", { ascending: false })
-    .limit(50);
+    .limit(200);
+
+  // A student's departments, from the branch code in their roll number.
+  let departments: string[] = [];
+  if (actor.role === "student") {
+    const roll = rollFromEmail(actor.email);
+    const code = roll ? parseRoll(roll)?.branchCode : null;
+    if (code) {
+      const { data } = await supabaseAdmin
+        .from("departments")
+        .select("id, branch_codes")
+        .contains("branch_codes", [code]);
+      departments = (data ?? []).map((d) => d.id as string);
+    }
+  }
+  const reader: Reader = { id: actor.id, role: actor.role, departments };
 
   let fromClubs: Promise<{ data: unknown; error: { message: string } | null }> =
     Promise.resolve({ data: [], error: null });
@@ -66,20 +81,33 @@ export async function GET() {
         .limit(100)
     );
   } else if (actor.role === "student") {
-    // Clubs whose events this student registered for, and those events.
-    const { data: regs } = await supabaseAdmin
-      .from("event_participants")
-      .select("event_id")
-      .ilike("email", actor.email)
-      .limit(500);
+    // Clubs whose events this student registered for, those events, and
+    // clubs the student joined (club_members; ignored until it exists).
+    const [{ data: regs }, { data: joined }] = await Promise.all([
+      supabaseAdmin
+        .from("event_participants")
+        .select("event_id")
+        .ilike("email", actor.email)
+        .limit(500),
+      supabaseAdmin
+        .from("club_members")
+        .select("club_id")
+        .eq("user_id", actor.id)
+        .eq("status", "active"),
+    ]);
     const eventIds = [...new Set((regs ?? []).map((r) => r.event_id))];
-    if (eventIds.length) {
-      const { data: evs } = await supabaseAdmin
-        .from("events")
-        .select("id, club_id")
-        .in("id", eventIds);
+    const memberOf = (joined ?? []).map((m) => m.club_id as string);
+    if (eventIds.length || memberOf.length) {
+      const { data: evs } = eventIds.length
+        ? await supabaseAdmin
+            .from("events")
+            .select("id, club_id")
+            .in("id", eventIds)
+        : { data: [] as { id: string; club_id: string | null }[] };
       const clubIds = [
-        ...new Set((evs ?? []).map((e) => e.club_id).filter(Boolean)),
+        ...new Set(
+          [...(evs ?? []).map((e) => e.club_id), ...memberOf].filter(Boolean)
+        ),
       ];
       if (clubIds.length) {
         fromClubs = Promise.resolve(
@@ -106,10 +134,29 @@ export async function GET() {
     logger.error("[announcements] read error:", (a.error ?? b.error)!.message);
     return serverError("Could not load announcements");
   }
+  const now = Date.now();
   const all: Announcement[] = [
-    ...toAnnouncements(a.data),
+    ...toAnnouncements(a.data)
+      .filter((x) => isForReader(x, reader, now))
+      .slice(0, 50),
     ...toAnnouncements(b.data),
-  ].sort((x, y) => y.created_at.localeCompare(x.created_at));
+  ].sort(
+    (x, y) =>
+      Number(y.kind === "urgent") - Number(x.kind === "urgent") ||
+      (y.publish_at ?? y.created_at).localeCompare(x.publish_at ?? x.created_at)
+  );
+
+  // Read receipts (table may not exist yet: then nothing is marked read).
+  const ids = all.map((x) => x.id);
+  if (ids.length) {
+    const { data: reads } = await supabaseAdmin
+      .from("announcement_reads")
+      .select("announcement_id")
+      .eq("user_id", actor.id)
+      .in("announcement_id", ids);
+    const seen = new Set((reads ?? []).map((r) => r.announcement_id as string));
+    for (const x of all) x.read = seen.has(x.id);
+  }
   return ok({ announcements: all });
 }
 

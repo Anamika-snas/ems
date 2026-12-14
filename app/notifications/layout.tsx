@@ -20,7 +20,7 @@ export default async function NotificationsLayout({
 
   if (!session?.user) {
     // Signed-out visitors go to sign-in rather than silently home.
-    redirect("/register?callbackUrl=/notifications");
+    redirect("/login?callbackUrl=/notifications");
   }
 
   // Built from the student's own registrations.

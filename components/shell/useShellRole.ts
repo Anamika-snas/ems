@@ -26,7 +26,7 @@ export const HOME_OF: Record<ShellRole, string> = {
 };
 
 export const PROFILE_OF: Record<ShellRole, string> = {
-  guest: "/login/student",
+  guest: "/login",
   student: "/user/profile",
   club: "/club/profile",
   admin: "/admin?tab=account",

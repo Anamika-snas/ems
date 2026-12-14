@@ -29,7 +29,7 @@ export default async function SignupPage({
   params: Promise<{ kind: string }>;
 }) {
   const { kind } = await params;
-  if (kind === "club") redirect("/login/club");
+  if (kind === "club") redirect("/login");
   if (!KINDS.includes(kind)) notFound();
   return (
     <OrganizerFrame>

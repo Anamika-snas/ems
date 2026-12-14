@@ -12,7 +12,19 @@ import {
   CarouselContent,
   CarouselItem,
 } from "@/components/ui/carousel";
-import { ImageIcon, Pencil, Trash2, Plus } from "lucide-react";
+import {
+  ImageIcon,
+  Pencil,
+  Trash2,
+  Plus,
+  Download,
+  Upload,
+} from "lucide-react";
+import {
+  downloadCouncilTemplate,
+  readCouncilFile,
+  type CouncilKind,
+} from "@/lib/excel/council-workbook";
 import Image from "next/image";
 import {
   Dialog,
@@ -460,6 +472,138 @@ export default function ProfilePage() {
     }
   };
 
+  // Excel template export / import for both council lists.
+  const [councilBusy, setCouncilBusy] = useState<CouncilKind | null>(null);
+
+  const exportCouncil = async (kind: CouncilKind) => {
+    try {
+      setCouncilBusy(kind);
+      await downloadCouncilTemplate(
+        kind,
+        (kind === "student"
+          ? studentCouncil
+          : facultyCouncil) as unknown as Record<string, unknown>[]
+      );
+    } catch (error: unknown) {
+      logger.error("Error making council template:", error);
+      alert("Could not make the template. Try again.");
+    } finally {
+      setCouncilBusy(null);
+    }
+  };
+
+  const importCouncil = async (kind: CouncilKind, file: File | undefined) => {
+    if (!file || !sessionUserId) return;
+    if (!/\.xlsx$/i.test(file.name)) {
+      alert("Upload the .xlsx file (Excel). .xls and .csv are not supported.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      alert("That file is over 5 MB.");
+      return;
+    }
+    setCouncilBusy(kind);
+    try {
+      const { rows, errors } = await readCouncilFile(kind, file);
+      if (rows.length === 0) {
+        alert(
+          errors.length
+            ? `Nothing imported:\n${errors.slice(0, 10).join("\n")}`
+            : "The file has no members."
+        );
+        return;
+      }
+      // Same email = same member: update it instead of adding a duplicate.
+      const existing = kind === "student" ? studentCouncil : facultyCouncil;
+      const idByEmail = new Map(
+        existing.map((m) => [m.email.trim().toLowerCase(), m.id])
+      );
+      const records = rows.map((r) => {
+        const id = idByEmail.get(String(r.email));
+        return {
+          ...r,
+          ...(kind === "faculty" ? { phone: r.phone ?? "" } : {}),
+          club_id: sessionUserId,
+          ...(id ? { id } : {}),
+        };
+      });
+      const updates = records.filter((r) => "id" in r).length;
+      const adds = records.length - updates;
+      const skipped = errors.length
+        ? `\n\n${errors.length} row(s) will be skipped:\n${errors.slice(0, 10).join("\n")}`
+        : "";
+      if (
+        !confirm(
+          `Import ${records.length} member(s)? ${adds} new, ${updates} updated.${skipped}`
+        )
+      )
+        return;
+      const table = kind === "student" ? "student_council" : "faculty_council";
+      // Split so rows with and without an id don't get mixed column sets.
+      const withId = records.filter((r) => "id" in r);
+      const withoutId = records.filter((r) => !("id" in r));
+      if (withId.length) {
+        const { error } = await db.from(table).upsert(withId);
+        if (error) throw error;
+      }
+      if (withoutId.length) {
+        const { error } = await db.from(table).insert(withoutId);
+        if (error) throw error;
+      }
+      await (kind === "student"
+        ? fetchStudentCouncil()
+        : fetchFacultyCouncil());
+    } catch (error: unknown) {
+      logger.error("Error importing council:", error);
+      alert(
+        error instanceof Error
+          ? `Import failed: ${error.message}`
+          : "Could not read that file. Save it as .xlsx and try again."
+      );
+    } finally {
+      setCouncilBusy(null);
+    }
+  };
+
+  const councilActions = (kind: CouncilKind, onAdd: () => void) => (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <Button
+        variant="outline"
+        onClick={() => exportCouncil(kind)}
+        disabled={councilBusy !== null}
+        className="border-neutral-600"
+      >
+        <Download className="h-4 w-4 mr-2" />
+        Export template
+      </Button>
+      <Button
+        variant="outline"
+        asChild
+        className={`border-neutral-600 ${councilBusy !== null ? "pointer-events-none opacity-50" : "cursor-pointer"}`}
+      >
+        <label>
+          <Upload className="h-4 w-4 mr-2" />
+          {councilBusy === kind ? "Working…" : "Import"}
+          <input
+            type="file"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            className="sr-only"
+            disabled={councilBusy !== null}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              void importCouncil(kind, f);
+            }}
+          />
+        </label>
+      </Button>
+      <GradientButton onClick={onAdd}>
+        <Plus className="h-4 w-4 mr-2" />
+        Add Member
+      </GradientButton>
+    </div>
+  );
+
   const handleDeleteFaculty = async (id: string) => {
     if (!confirm("Are you sure you want to delete this member?")) return;
 
@@ -697,10 +841,7 @@ export default function ProfilePage() {
               <CardTitle className="text-2xl">
                 Student Council Members
               </CardTitle>
-              <GradientButton onClick={() => openStudentModal()}>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Member
-              </GradientButton>
+              {councilActions("student", () => openStudentModal())}
             </CardHeader>
             <CardContent>
               <Table>
@@ -776,10 +917,7 @@ export default function ProfilePage() {
               <CardTitle className="text-2xl">
                 Faculty Council Members
               </CardTitle>
-              <GradientButton onClick={() => openFacultyModal()}>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Member
-              </GradientButton>
+              {councilActions("faculty", () => openFacultyModal())}
             </CardHeader>
             <CardContent>
               <Table>

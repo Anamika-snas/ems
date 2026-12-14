@@ -24,8 +24,8 @@
   --color-ems-black: var(--clr-black);
   --color-ems-white: var(--clr-white);
   --color-ems-cream: var(--clr-cream);
-  --font-sans: var(--font-dm-sans);
-  --font-display: var(--font-space-grotesk), var(--font-dm-sans), sans-serif;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-geist-sans), sans-serif;
   --font-heading:
     var(--font-big-shoulders), var(--font-space-grotesk), sans-serif;
   --font-marker: var(--font-caveat), cursive;

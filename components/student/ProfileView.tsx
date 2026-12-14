@@ -14,6 +14,19 @@ type Profile = {
   avatar_url: string | null;
 };
 type Note = { kind: "ok" | "err"; text: string } | null;
+/** From /api/me: worked out from the college email (section is typed). */
+type College = {
+  roll_no: string | null;
+  branch: string | null;
+  year_of_study: number | null;
+  department: string | null;
+  section: string | null;
+};
+
+const ORDINAL = ["", "1st", "2nd", "3rd", "4th"];
+export const yearLabel = (y: number | null) =>
+  y && ORDINAL[y] ? `${ORDINAL[y]} year` : null;
+const SECTION_RE = /^[A-Za-z0-9]{0,5}$/;
 
 const PHONE_RE = /^[+\d\s\-().]*$/;
 
@@ -45,6 +58,8 @@ export function ProfileView() {
     phone_number: "",
     avatar_url: null,
   });
+  const [college, setCollege] = useState<College | null>(null);
+  const [section, setSection] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState<Note>(null);
@@ -72,6 +87,9 @@ export function ProfileView() {
             phone_number: u.phone_number ?? "",
             avatar_url: u.avatar_url ?? null,
           });
+          const c: College | null = body?.data?.college ?? null;
+          setCollege(c);
+          setSection(c?.section ?? "");
         }
       } catch (e) {
         logger.error("[profile] load failed:", e);
@@ -96,6 +114,13 @@ export function ProfileView() {
       });
       return;
     }
+    if (college && !SECTION_RE.test(section.trim())) {
+      setNote({
+        kind: "err",
+        text: "Section is letters or digits only, like A or B2.",
+      });
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/me", {
@@ -105,9 +130,15 @@ export function ProfileView() {
           first_name: p.first_name.trim() || null,
           last_name: p.last_name.trim() || null,
           phone_number: p.phone_number.trim() || null,
+          ...(college ? { section: section.trim().toUpperCase() || null } : {}),
         }),
       });
       const body = await res.json().catch(() => ({}));
+      if (res.ok && college)
+        setCollege({
+          ...college,
+          section: section.trim().toUpperCase() || null,
+        });
       setNote(
         res.ok
           ? { kind: "ok", text: "Profile updated." }
@@ -153,7 +184,19 @@ export function ProfileView() {
         aria-label="Your identity"
       >
         <p className="text-lg font-semibold">{display}</p>
-        <p className="og-sub">Student</p>
+        <p className="og-sub">
+          {[
+            college?.department || college?.branch,
+            yearLabel(college?.year_of_study ?? null),
+          ]
+            .filter(Boolean)
+            .join(" · ") || "Student"}
+        </p>
+        {college?.roll_no && (
+          <p className="og-sub mt-1 font-mono text-xs tracking-wider">
+            {college.roll_no}
+          </p>
+        )}
         <div className="og-role-orb mt-6 !size-36 overflow-hidden !text-4xl font-bold">
           {avatar ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -202,6 +245,63 @@ export function ProfileView() {
               maxLength: 20,
             })}
           </div>
+
+          {college && (
+            <div className="mt-6">
+              <h3 className="og-h2 mb-1 !text-sm">College details</h3>
+              <p className="og-sub mb-3 !text-xs">
+                Roll number, branch, year and department come from your college
+                email.
+              </p>
+              <dl className="grid gap-3 sm:grid-cols-2">
+                {(
+                  [
+                    ["Roll number", college.roll_no],
+                    ["Department", college.department],
+                    ["Branch", college.branch],
+                    ["Year", yearLabel(college.year_of_study)],
+                  ] as const
+                ).map(([label, value]) => (
+                  <div
+                    key={label}
+                    className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2"
+                  >
+                    <dt className="og-sub !text-xs">{label}</dt>
+                    <dd className="mt-0.5 text-sm font-medium">
+                      {value || "—"}
+                    </dd>
+                  </div>
+                ))}
+                <div>
+                  <dt>
+                    <label
+                      htmlFor={`${ids}-section`}
+                      className="og-sub !text-xs"
+                    >
+                      Section
+                    </label>
+                  </dt>
+                  <dd>
+                    <input
+                      id={`${ids}-section`}
+                      className="og-input mt-1 uppercase"
+                      placeholder="e.g. A"
+                      value={section}
+                      maxLength={5}
+                      onChange={(e) => setSection(e.target.value)}
+                      disabled={!loaded || saving}
+                    />
+                  </dd>
+                </div>
+              </dl>
+              {!college.roll_no && (
+                <p className="og-sub mt-3 !text-xs">
+                  Your email isn&apos;t a college roll-number email, so these
+                  can&apos;t be filled in automatically.
+                </p>
+              )}
+            </div>
+          )}
           <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
             <div className="mr-auto min-w-0 flex-1">
               <NoteLine note={note} />

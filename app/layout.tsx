@@ -10,7 +10,6 @@ import {
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import ConditionalFooter from "@/components/ui/conditional-footer";
-import { DemoBar } from "@/components/demo/DemoBar";
 import { EquinoxChat } from "@/components/equinox-chat/EquinoxChat";
 
 export const metadata: Metadata = {
@@ -80,7 +79,6 @@ export default function RootLayout({
           <main className="min-h-screen bg-background text-foreground">
             {children}
           </main>
-          <DemoBar />
         </Providers>
         <ConditionalFooter />
         <EquinoxChat />

@@ -11,7 +11,6 @@ import {
 } from "@/components/discover/useMyBookings";
 import { friendlyError } from "@/components/discover/useEvents";
 import { shortRange } from "@/components/organizer/format";
-import { useSampleBookings } from "@/components/demo/useSampleBookings";
 
 type When = "upcoming" | "past";
 const timeFmt = new Intl.DateTimeFormat("en-IN", {
@@ -35,9 +34,7 @@ export function BookingsView() {
   const email =
     auth === "authenticated" ? (session?.user?.email ?? null) : null;
   const mine = useMyBookings(email);
-  const sample = useSampleBookings(!!email);
-  const bookings = sample ?? mine.bookings;
-  const status = sample ? "ready" : mine.status;
+  const { bookings, status } = mine;
   const { error, retry } = mine;
   const [picked, setPicked] = useState<When | null>(null);
   const [now] = useState(() => Date.now());

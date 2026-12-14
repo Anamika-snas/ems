@@ -8,8 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSession } from "next-auth/react";
 import logger from "@/lib/logger";
-import { useDemoRole } from "@/lib/demo";
-import { sampleReport } from "@/lib/reports/sample-report";
 import {
   reportPeriods,
   type CollegeReport,
@@ -49,9 +47,7 @@ export function CollegeReports({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Click-through demo (no sign-in): show sample numbers, not an error.
   const { status } = useSession();
-  const demo = useDemoRole() !== null && status === "unauthenticated";
 
   // Only the latest request may update the screen.
   const latest = useRef(0);
@@ -61,11 +57,6 @@ export function CollegeReports({
       const run = ++latest.current;
       setLoading(true);
       setError(null);
-      if (demo) {
-        setReport(sampleReport(from));
-        setLoading(false);
-        return;
-      }
       try {
         const res = await fetch(
           `${endpoint}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
@@ -83,11 +74,11 @@ export function CollegeReports({
         if (run === latest.current) setLoading(false);
       }
     },
-    [demo, endpoint]
+    [endpoint]
   );
 
   useEffect(() => {
-    if (status === "loading") return; // wait to know demo vs signed in
+    if (status === "loading") return; // wait to know if signed in
     if (period.from && period.to && period.from <= period.to) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       void load(period.from, period.to);
@@ -174,12 +165,6 @@ export function CollegeReports({
       {error && (
         <p role="alert" className="text-sm text-[var(--dz-err)]">
           {error}
-        </p>
-      )}
-      {demo && (
-        <p className="rounded-lg border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-sm text-[var(--dz-warn)]">
-          Demo: these are sample numbers. Sign in as admin to see real college
-          data.
         </p>
       )}
       {loading && (

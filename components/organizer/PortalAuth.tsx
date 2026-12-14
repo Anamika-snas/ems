@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2 } from "lucide-react";
+import { DEV_SKIP_PASSWORD } from "@/lib/auth/dev-bypass";
 import logger from "@/lib/logger";
 import {
   ROLE_HOME,
@@ -148,8 +149,10 @@ export function PortalLogin({ portal }: { portal: Portal }) {
     if (busy) return;
     const clean = email.trim().toLowerCase();
     const errs: Errors = {};
-    if (!EMAIL_RE.test(clean)) errs.email = "Enter a valid email.";
-    if (!password) errs.password = "Enter your password.";
+    // Dev bypass: empty fields are fine, the server picks an account.
+    if (!(DEV_SKIP_PASSWORD && !clean) && !EMAIL_RE.test(clean))
+      errs.email = "Enter a valid email.";
+    if (!password && !DEV_SKIP_PASSWORD) errs.password = "Enter your password.";
     setErrors(errs);
     setError(null);
     if (Object.keys(errs).length) return;
@@ -158,6 +161,7 @@ export function PortalLogin({ portal }: { portal: Portal }) {
       const res = await signIn("credentials", {
         email: clean,
         password,
+        devPortal: portal,
         redirect: false,
       });
       if (res?.error) {
@@ -203,6 +207,13 @@ export function PortalLogin({ portal }: { portal: Portal }) {
               Signed in. Taking you there…
             </p>
           )}
+          {DEV_SKIP_PASSWORD && (
+            <p role="note" className="og-note">
+              <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+              Dev mode: just press Login. Or type an account&apos;s email to
+              pick one.
+            </p>
+          )}
           {field("email", "Email", {
             type: "email",
             inputMode: "email",
@@ -213,7 +224,7 @@ export function PortalLogin({ portal }: { portal: Portal }) {
           })}
           {field(
             "password",
-            "Password",
+            DEV_SKIP_PASSWORD ? "Password (optional)" : "Password",
             {
               type: show ? "text" : "password",
               autoComplete: "current-password",

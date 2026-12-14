@@ -2,7 +2,6 @@ import Link from "next/link";
 import { GraduationCap, Landmark, Users } from "lucide-react";
 import { OrganizerFrame } from "@/components/organizer/OrganizerFrame";
 import { Brand } from "@/components/organizer/PortalAuth";
-import { RealLoginLinks, RoleLoginButton } from "@/components/demo/DemoButtons";
 
 export const metadata = {
   title: "Welcome — EMS.MLRIT",
@@ -71,14 +70,10 @@ export default function WelcomePage() {
                   <h2>{r.title}</h2>
                   <p>{r.blurb}</p>
                   <div className="og-role-actions">
-                    <RoleLoginButton
-                      role={r.role}
-                      href={r.login}
-                      className="og-btn og-btn--sm"
-                    >
+                    <Link href={r.login} className="og-btn og-btn--sm">
                       Login
                       <span className="sr-only"> as {r.title}</span>
-                    </RoleLoginButton>
+                    </Link>
                     {r.signup && (
                       <Link
                         href={r.signup}
@@ -93,7 +88,6 @@ export default function WelcomePage() {
               );
             })}
           </ul>
-          <RealLoginLinks />
         </div>
       </div>
     </OrganizerFrame>

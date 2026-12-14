@@ -3,9 +3,7 @@
 import type React from "react";
 import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import { LogIn, LogOut } from "lucide-react";
-import { endDemo, useDemoRole } from "@/lib/demo";
 import type { LucideIcon } from "lucide-react";
 
 export type RailItem = {
@@ -43,10 +41,7 @@ export function Rail({
   labels?: boolean;
 }) {
   const { data: session, status } = useSession();
-  const router = useRouter();
-  const demoRole = useDemoRole();
-  const demo = status !== "authenticated" && demoRole !== null;
-  const name = session?.user?.name ?? (demo ? "Demo" : "Account");
+  const name = session?.user?.name ?? "Account";
 
   return (
     <nav
@@ -93,27 +88,22 @@ export function Rail({
           );
         })}
       </div>
-      {(status === "authenticated" || demo) && (
+      {status === "authenticated" && (
         <button
           type="button"
-          onClick={() => {
-            if (demo) {
-              endDemo();
-              router.push("/welcome");
-            } else signOut({ callbackUrl: "/welcome" });
-          }}
-          aria-label={labels ? undefined : demo ? "Exit demo" : "Log out"}
+          onClick={() => signOut({ callbackUrl: "/welcome" })}
+          aria-label={labels ? undefined : "Log out"}
           className="og-rail-btn"
         >
           <LogOut className="size-[17px]" aria-hidden />
           {labels ? (
-            <span className="og-rail-label">{demo ? "Exit" : "Log out"}</span>
+            <span className="og-rail-label">Log out</span>
           ) : (
-            <span className="og-tip">{demo ? "Exit demo" : "Log out"}</span>
+            <span className="og-tip">Log out</span>
           )}
         </button>
       )}
-      {status === "authenticated" || demo ? (
+      {status === "authenticated" ? (
         <Link
           href={profileHref}
           aria-label={`${name} — profile`}

@@ -18,7 +18,6 @@ import { formatEventDate } from "@/components/discover/types";
 import { Poster } from "./Poster";
 import { useUserRole } from "@/components/discover/useUserRole";
 import { ThemeButton } from "@/components/shell/ThemeButton";
-import { endDemo, useDemoRole } from "@/lib/demo";
 import {
   PROFILE_OF,
   ROLE_LABEL,
@@ -139,9 +138,6 @@ function SearchBox() {
 function AccountMenu() {
   const { data: session, status } = useSession();
   const role = useShellRole();
-  const demoRole = useDemoRole();
-  const demo = status !== "authenticated" && demoRole !== null;
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
 
@@ -163,7 +159,7 @@ function AccountMenu() {
     };
   }, [open]);
 
-  if (status !== "authenticated" && !demo) {
+  if (status !== "authenticated") {
     return (
       <Link href="/login/student" className="og-btn og-btn--sm">
         <LogIn className="size-3.5" aria-hidden />
@@ -172,9 +168,7 @@ function AccountMenu() {
     );
   }
 
-  const name = demo
-    ? `Demo ${ROLE_LABEL[role].toLowerCase()}`
-    : (session?.user?.name ?? ROLE_LABEL[role]);
+  const name = session?.user?.name ?? ROLE_LABEL[role];
   const items = [
     { href: PROFILE_OF[role], label: "Profile", icon: UserRound },
     ...(role === "student"
@@ -184,12 +178,7 @@ function AccountMenu() {
         ]
       : []),
   ];
-  const leave = () => {
-    if (demo) {
-      endDemo();
-      router.push("/welcome");
-    } else signOut({ callbackUrl: "/welcome" });
-  };
+  const leave = () => signOut({ callbackUrl: "/welcome" });
 
   return (
     <div ref={wrap} className="relative">
@@ -201,7 +190,7 @@ function AccountMenu() {
         aria-label={`Account menu for ${name}`}
         onClick={() => setOpen((o) => !o)}
       >
-        {!demo && session?.user?.image ? (
+        {session?.user?.image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={session.user.image} alt="" />
         ) : (
@@ -211,9 +200,7 @@ function AccountMenu() {
       {open && (
         <div role="menu" className="st-menu og-rise">
           <p className="truncate px-2.5 pb-2 pt-1 text-xs text-[var(--og-muted)]">
-            {demo
-              ? `${ROLE_LABEL[role]} demo · view only`
-              : session?.user?.email}
+            {session?.user?.email}
           </p>
           {items.map(({ href, label, icon: Icon }) => (
             <Link
@@ -228,7 +215,7 @@ function AccountMenu() {
           ))}
           <button type="button" role="menuitem" onClick={leave}>
             <LogOut className="size-4 text-[var(--og-muted)]" aria-hidden />
-            {demo ? "Exit demo" : "Log out"}
+            Log out
           </button>
         </div>
       )}

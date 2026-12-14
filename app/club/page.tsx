@@ -11,8 +11,6 @@ import IICEventDetailDialog from "@/components/club/iic-event-detail-dialog";
 import CalendarTable from "@/components/club/calendar-table";
 import type { ClubEvent } from "@/components/club/types";
 import { EventPosterCard } from "@/components/organizer/EventPosterCard";
-import { useDemoRole } from "@/lib/demo";
-import { useEvents } from "@/components/discover/useEvents";
 import { ClubNotices } from "@/components/club/ClubNotices";
 import { CollegeReports } from "@/components/admin/CollegeReports";
 
@@ -43,25 +41,8 @@ export default function ClubEventsPage() {
     isEventInCalendar,
   } = useClubEvents(authStatus === "loading" ? null : sessionUserId);
 
-  // Demo (no sign-in): show published events as sample cards, view only.
-  const demo = useDemoRole() === "club" && !sessionUserId;
-  const sample = useEvents({ approvedOnly: true });
-  const demoEvents = useMemo<ClubEvent[]>(
-    () =>
-      sample.events.slice(0, 8).map((e) => ({
-        id: e.id,
-        name: e.name,
-        start_datetime: e.start_datetime ?? "",
-        end_datetime: e.end_datetime ?? e.start_datetime ?? "",
-        event_type: e.event_type ?? "free",
-        status: e.status ?? "approved",
-        created_at: "",
-        banners: e.banners,
-      })),
-    [sample.events]
-  );
-  const ownEvents = demo ? demoEvents : selfEvents;
-  const eventsLoading = demo ? sample.status === "loading" : isLoading;
+  const ownEvents = selfEvents;
+  const eventsLoading = isLoading;
 
   const [view, setView] = useState<View>("events");
   const [when, setWhen] = useState<When>("active");
@@ -78,12 +59,10 @@ export default function ClubEventsPage() {
     return ownEvents.filter((e) => {
       const ended =
         new Date(e.end_datetime || e.start_datetime).getTime() < now;
-      // Demo samples are mostly past events; show them all.
-      if (demo) return matches(e);
       return (when === "past" ? ended : !ended) && matches(e);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ownEvents, when, q, now, demo]);
+  }, [ownEvents, when, q, now]);
 
   const shownIic = useMemo(
     () => iicEvents.filter(matches),
@@ -231,14 +210,11 @@ export default function ClubEventsPage() {
       )}
 
       {/* Notices to the club's students */}
-      {view === "notices" && !demo && (
+      {view === "notices" && (
         <ClubNotices
           clubId={sessionUserId}
           events={selfEvents.map((e) => ({ id: e.id, name: e.name }))}
         />
-      )}
-      {view === "notices" && demo && (
-        <p className="og-sub mt-5">Sign in as a club to post notices.</p>
       )}
 
       {/* Club report: own events' registrations, attendance, winners */}

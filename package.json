@@ -63,6 +63,7 @@
     "tailwind-merge": "^3.7.0",
     "three": "^0.169.0",
     "undici": "^7.30.1",
+    "unicornstudio": "^2.6.4",
     "uuid": "^13.0.0",
     "vaul": "^1.1.2",
     "write-excel-file": "4.1.1",

@@ -421,6 +421,19 @@ export function EventWizard({ eventId }: { eventId?: string }) {
         setErrors({ name: "Give the event a name first." });
         return null;
       }
+      // events.start_datetime is NOT NULL, so a draft can't exist without a
+      // start date. Say so instead of surfacing a raw "Database error".
+      if (!form.start_date) {
+        setErrors((e) => ({ ...e, start_date: "Pick the start date." }));
+        setNote({
+          kind: "err",
+          text: quiet
+            ? "Set the start date under “Date & venue” first, then upload the poster."
+            : "Set the start date under “Date & venue” to save a draft.",
+        });
+        if (!quiet) setStep("schedule");
+        return null;
+      }
       setBusy("save");
       setNote(null);
       try {

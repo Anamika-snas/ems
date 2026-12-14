@@ -5,19 +5,16 @@ import {
   useUserRoleState,
   type UserRole,
 } from "@/components/discover/useUserRole";
-import { useDemoRole } from "@/lib/demo";
 
 export type ShellRole = UserRole | "guest";
 
-/** Signed-in role, else the click-through demo role, else "guest". */
+/** Signed-in role, else "guest". */
 export function useShellRole(): ShellRole {
   const { data: session, status } = useSession();
-  const demo = useDemoRole();
   const { role } = useUserRoleState(
     status === "authenticated" ? session?.user?.email : null
   );
-  if (status === "authenticated") return role ?? "guest";
-  return demo ?? "guest";
+  return status === "authenticated" ? (role ?? "guest") : "guest";
 }
 
 export const HOME_OF: Record<ShellRole, string> = {

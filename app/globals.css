@@ -26,7 +26,8 @@
   --color-ems-cream: var(--clr-cream);
   --font-sans: var(--font-dm-sans);
   --font-display: var(--font-space-grotesk), var(--font-dm-sans), sans-serif;
-  --font-heading: var(--font-big-shoulders), var(--font-space-grotesk), sans-serif;
+  --font-heading:
+    var(--font-big-shoulders), var(--font-space-grotesk), sans-serif;
   --font-marker: var(--font-caveat), cursive;
   --font-mono: var(--font-geist-mono);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -354,159 +355,159 @@
 /* `fixed`-positioned elements like dialogs it was combined with).    */
 /* ---------------------------------------------------------------- */
 @layer utilities {
-.font-display {
-  font-family: var(--font-display);
-}
+  .font-display {
+    font-family: var(--font-display);
+  }
 
-.font-heading {
-  font-family: var(--font-heading);
-}
+  .font-heading {
+    font-family: var(--font-heading);
+  }
 
-.font-marker {
-  font-family: var(--font-marker);
-}
+  .font-marker {
+    font-family: var(--font-marker);
+  }
 
-/* Subtle fibrous grain over any paper-colored surface. */
-.paper-grain {
-  position: relative;
-  isolation: isolate;
-}
-.paper-grain::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.5;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
+  /* Subtle fibrous grain over any paper-colored surface. */
+  .paper-grain {
+    position: relative;
+    isolation: isolate;
+  }
+  .paper-grain::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.5;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
 
-/* Ripped bottom edge, like a page torn from a notebook. */
-.torn-edge-bottom {
-  clip-path: polygon(
-    0% 0%,
-    100% 0%,
-    100% 96%,
-    97% 100%,
-    93% 95%,
-    89% 100%,
-    85% 96%,
-    81% 100%,
-    77% 95%,
-    73% 100%,
-    69% 96%,
-    65% 100%,
-    61% 95%,
-    57% 100%,
-    53% 96%,
-    49% 100%,
-    45% 95%,
-    41% 100%,
-    37% 96%,
-    33% 100%,
-    29% 95%,
-    25% 100%,
-    21% 96%,
-    17% 100%,
-    13% 95%,
-    9% 100%,
-    5% 96%,
-    1% 100%,
-    0% 97%
-  );
-}
+  /* Ripped bottom edge, like a page torn from a notebook. */
+  .torn-edge-bottom {
+    clip-path: polygon(
+      0% 0%,
+      100% 0%,
+      100% 96%,
+      97% 100%,
+      93% 95%,
+      89% 100%,
+      85% 96%,
+      81% 100%,
+      77% 95%,
+      73% 100%,
+      69% 96%,
+      65% 100%,
+      61% 95%,
+      57% 100%,
+      53% 96%,
+      49% 100%,
+      45% 95%,
+      41% 100%,
+      37% 96%,
+      33% 100%,
+      29% 95%,
+      25% 100%,
+      21% 96%,
+      17% 100%,
+      13% 95%,
+      9% 100%,
+      5% 96%,
+      1% 100%,
+      0% 97%
+    );
+  }
 
-/* Hand-drawn marker highlight behind inline text, e.g. a headline word.
+  /* Hand-drawn marker highlight behind inline text, e.g. a headline word.
    A background band (not an absolutely-positioned pseudo-element) so it
    scales with font-size and never drifts away from the glyphs. */
-.marker-highlight {
-  padding: 0 0.06em;
-  background-image: linear-gradient(
-    color-mix(in oklab, var(--hotpink) 60%, transparent),
-    color-mix(in oklab, var(--hotpink) 60%, transparent)
-  );
-  background-repeat: no-repeat;
-  background-size: 100% 0.4em;
-  background-position: 0 78%;
-}
+  .marker-highlight {
+    padding: 0 0.06em;
+    background-image: linear-gradient(
+      color-mix(in oklab, var(--hotpink) 60%, transparent),
+      color-mix(in oklab, var(--hotpink) 60%, transparent)
+    );
+    background-repeat: no-repeat;
+    background-size: 100% 0.4em;
+    background-position: 0 78%;
+  }
 
-/* Torn on top AND bottom — for cards that read as a ripped scrap rather
+  /* Torn on top AND bottom — for cards that read as a ripped scrap rather
    than a page with one clean edge. */
-.torn-edge-both {
-  clip-path: polygon(
-    0% 4%,
-    3% 0%,
-    7% 5%,
-    11% 0%,
-    15% 4%,
-    19% 0%,
-    23% 5%,
-    27% 0%,
-    31% 4%,
-    35% 0%,
-    39% 5%,
-    43% 0%,
-    47% 4%,
-    51% 0%,
-    55% 5%,
-    59% 0%,
-    63% 4%,
-    67% 0%,
-    71% 5%,
-    75% 0%,
-    79% 4%,
-    83% 0%,
-    87% 5%,
-    91% 0%,
-    95% 4%,
-    99% 0%,
-    100% 3%,
-    100% 96%,
-    97% 100%,
-    93% 95%,
-    89% 100%,
-    85% 96%,
-    81% 100%,
-    77% 95%,
-    73% 100%,
-    69% 96%,
-    65% 100%,
-    61% 95%,
-    57% 100%,
-    53% 96%,
-    49% 100%,
-    45% 95%,
-    41% 100%,
-    37% 96%,
-    33% 100%,
-    29% 95%,
-    25% 100%,
-    21% 96%,
-    17% 100%,
-    13% 95%,
-    9% 100%,
-    5% 96%,
-    1% 100%,
-    0% 97%
-  );
-}
+  .torn-edge-both {
+    clip-path: polygon(
+      0% 4%,
+      3% 0%,
+      7% 5%,
+      11% 0%,
+      15% 4%,
+      19% 0%,
+      23% 5%,
+      27% 0%,
+      31% 4%,
+      35% 0%,
+      39% 5%,
+      43% 0%,
+      47% 4%,
+      51% 0%,
+      55% 5%,
+      59% 0%,
+      63% 4%,
+      67% 0%,
+      71% 5%,
+      75% 0%,
+      79% 4%,
+      83% 0%,
+      87% 5%,
+      91% 0%,
+      95% 4%,
+      99% 0%,
+      100% 3%,
+      100% 96%,
+      97% 100%,
+      93% 95%,
+      89% 100%,
+      85% 96%,
+      81% 100%,
+      77% 95%,
+      73% 100%,
+      69% 96%,
+      65% 100%,
+      61% 95%,
+      57% 100%,
+      53% 96%,
+      49% 100%,
+      45% 95%,
+      41% 100%,
+      37% 96%,
+      33% 100%,
+      29% 95%,
+      25% 100%,
+      21% 96%,
+      17% 100%,
+      13% 95%,
+      9% 100%,
+      5% 96%,
+      1% 100%,
+      0% 97%
+    );
+  }
 
-/* Small diagonal "washi tape" strip, e.g. a pinned label on a photo/card. */
-.washi-tape {
-  display: inline-block;
-  background: color-mix(in oklab, var(--hotpink) 70%, white);
-  color: #fff;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.15);
-  opacity: 0.92;
-}
+  /* Small diagonal "washi tape" strip, e.g. a pinned label on a photo/card. */
+  .washi-tape {
+    display: inline-block;
+    background: color-mix(in oklab, var(--hotpink) 70%, white);
+    color: #fff;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.15);
+    opacity: 0.92;
+  }
 
-/* Polaroid-style photo frame: white border, heavier bottom margin, soft shadow. */
-.polaroid {
-  background: #fff;
-  padding: 0.6rem 0.6rem 1.6rem;
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.08),
-    0 12px 24px -8px rgb(0 0 0 / 0.25);
-}
+  /* Polaroid-style photo frame: white border, heavier bottom margin, soft shadow. */
+  .polaroid {
+    background: #fff;
+    padding: 0.6rem 0.6rem 1.6rem;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.08),
+      0 12px 24px -8px rgb(0 0 0 / 0.25);
+  }
 } /* end @layer utilities */

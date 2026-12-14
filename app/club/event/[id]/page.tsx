@@ -35,7 +35,6 @@ import { LifecycleBanner } from "@/components/organizer/LifecycleBanner";
 import { StageBadge } from "@/components/events/StageBadge";
 import { useEventLedger } from "@/components/organizer/useEventLedger";
 import { eventPhase, PHASE_LABEL } from "@/components/organizer/format";
-import { useDemoRole } from "@/lib/demo";
 
 const SECTIONS = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -59,8 +58,6 @@ export default function EventWorkspace() {
   const { id: eventId } = useParams<{ id: string }>();
   const router = useRouter();
   const { data: session } = useSession();
-  // Demo (no sign-in): open any event view-only; saves fail server-side.
-  const demo = useDemoRole() === "club" && !session?.user?.id;
   const [section, setSection] = useState<Section>("overview");
   const [event, setEvent] = useState<WorkspaceEvent | null>(null);
   const [loading, setLoading] = useState(true);
@@ -128,7 +125,7 @@ export default function EventWorkspace() {
     );
   } else if (!event) {
     body = <Notice title="Event not found" text="It may have been deleted." />;
-  } else if (!demo && event.club_id !== session?.user?.id) {
+  } else if (event.club_id !== session?.user?.id) {
     // A club's id is its owner's user id; clubs only manage their own events.
     body = (
       <Notice

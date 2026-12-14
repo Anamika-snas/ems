@@ -1012,3 +1012,1207 @@
     }
   }
 }
+
+/* ── Event sky: nebula + stars behind an open event page ─────────────────
+   One fixed, full-screen layer (components/student/NebulaLayer.tsx) behind
+   the page, the top bar and the sidebar. While it is on, the bars drop their
+   own panels, so the sky runs under them with no seam.
+
+   Knobs: change these to tune the effect. */
+:root {
+  --neb-fade: 450ms; /* fade in on open, fade out on close */
+  --neb-speed: 1; /* drift + twinkle: 0.5 = half speed, 2 = double, 0 = still */
+  --neb-intensity: 1; /* cloud strength, 0..1 */
+  --neb-stars: 1; /* star strength, 0..1 */
+  --neb-grain: 1; /* film grain, 0..1 */
+  --neb-blur: 16px; /* blur of the page where it slides under the top bar */
+
+  /* Colours. `initial` = taken from the event's poster. Pin any of the five
+     to a fixed colour: 1 top-left, 2 top-right, 3 centre, 4 bottom-left,
+     5 bottom-right (2 and 4 are the open space). The Unicorn Studio scene
+     uses #473d9e, #03030a, #ad2d8c, #030207, #60196b. */
+  --neb-color-1: initial;
+  --neb-color-2: initial;
+  --neb-color-3: initial;
+  --neb-color-4: initial;
+  --neb-color-5: initial;
+
+  /* Dark theme. */
+  --neb-space-dark: #05040e; /* the sky between the clouds */
+  --neb-veil-dark: rgba(5, 4, 14, 0); /* extra shade over the sky: try 0.2 */
+  --neb-tint-dark: rgba(5, 4, 14, 0.6); /* shade behind top bar and sidebar */
+  --neb-line-dark: rgba(255, 255, 255, 0); /* 1px divider: try 0.08 */
+
+  /* Light theme. */
+  --neb-space-light: #f5f3ff;
+  --neb-veil-light: rgba(150, 100, 200, 0.15);
+  --neb-tint-light: rgba(180, 120, 220, 0.18);
+  --neb-line-light: rgba(50, 20, 100, 0.05); /* 1px divider: try 0.07 */
+}
+
+@layer components {
+  .st-neb {
+    --neb-veil: var(--neb-veil-dark);
+    --neb-tint: var(--neb-tint-dark);
+    /* Speed as a divisor that is never zero (0 = as good as still). */
+    --neb-pace: max(var(--neb-speed), 0.0001);
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    contain: layout paint style;
+    opacity: 0;
+    transition: opacity var(--neb-fade) ease;
+  }
+  /* Phones: still cover the screen while the address bar slides away. */
+  @supports (height: 100lvh) {
+    .st-neb {
+      bottom: auto;
+      height: 100lvh;
+    }
+  }
+  .st-neb[data-mode="light"] {
+    --neb-veil: var(--neb-veil-light);
+    --neb-tint: var(--neb-tint-light);
+  }
+  .st-neb[data-on="true"] {
+    opacity: 1;
+  }
+
+  /* One sky. Two overlap only while a new one fades in over the old (the
+     poster's colours arrived, or the theme changed). */
+  .st-neb-scene {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background-color: var(--neb-space-dark);
+    opacity: 0;
+  }
+  .st-neb-scene[data-mode="light"] {
+    background-color: var(--neb-space-light);
+  }
+  .st-neb-scene[data-ready="true"] {
+    opacity: 1;
+  }
+  .st-neb-scene[data-swap="true"] {
+    transition: opacity 700ms ease;
+  }
+
+  /* The cloud picture: drawn once, then only moved. Oversized so the drift
+     never shows an edge. The drift goes in steps: 16 a second (36s x 16 =
+     576), the same beat as the stars' twinkle (BEAT in lib/utils/nebula.ts),
+     so the sky changes at shared moments, not twice as often. Each step is
+     under half a pixel, so it reads as continuous; every change makes the
+     browser redraw, and blur again, the frosted cards over it. A full sweep
+     takes 36s at --neb-speed 1; lower --neb-speed to calm it. */
+  .st-neb-cloud {
+    position: absolute;
+    left: -9%;
+    top: -9%;
+    width: 118%;
+    height: 118%;
+    object-fit: cover;
+    opacity: var(--neb-intensity);
+    will-change: transform;
+    transition: opacity 0.9s ease;
+    animation: neb-drift calc(36s / var(--neb-pace)) steps(576) infinite
+      alternate;
+  }
+  /* The thin haze over the clouds: drawn a moment later, so it fades in.
+     NebulaLayer then copies it into the main picture and drops this one. */
+  .st-neb-cloud--b {
+    opacity: 0;
+  }
+  .st-neb-cloud--b[data-drawn="true"] {
+    opacity: var(--neb-intensity);
+  }
+  .st-neb-cloud--b[data-merged="true"] {
+    display: none;
+  }
+
+  /* Bright stars, placed one by one: a white core in a soft halo. Each
+     twinkles at its own pace, in steps on the beat the drift keeps (BEAT in
+     lib/utils/nebula.ts), so the whole sky changes at the same moments. */
+  .st-neb-glints {
+    position: absolute;
+    inset: 0;
+    transition: opacity 0.9s ease;
+  }
+  .st-neb-star {
+    --size: calc(var(--r) * 10);
+    --a: var(--neb-stars);
+    position: absolute;
+    width: var(--size);
+    height: var(--size);
+    margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+    background: radial-gradient(
+      closest-side,
+      rgba(var(--c), var(--a)) 0,
+      rgba(var(--c), calc(0.95 * var(--a))) 13%,
+      rgba(var(--c), calc(0.26 * var(--a))) 26%,
+      rgba(var(--c), calc(0.07 * var(--a))) 56%,
+      rgba(var(--c), 0) 100%
+    );
+    animation: neb-pulse calc(var(--t) / var(--neb-pace)) steps(var(--n))
+      calc(var(--d) / var(--neb-pace)) infinite alternate;
+  }
+  /* The few biggest also throw four thin rays. */
+  .st-neb-star[data-flare="true"] {
+    --size: calc(var(--r) * 22);
+    background:
+      radial-gradient(
+        closest-side,
+        rgba(var(--c), var(--a)) 0,
+        rgba(var(--c), calc(0.9 * var(--a))) 6%,
+        rgba(var(--c), calc(0.22 * var(--a))) 13%,
+        rgba(var(--c), calc(0.06 * var(--a))) 30%,
+        rgba(var(--c), 0) 62%
+      ),
+      linear-gradient(
+          90deg,
+          rgba(var(--c), 0),
+          rgba(var(--c), calc(0.75 * var(--a))) 50%,
+          rgba(var(--c), 0)
+        )
+        center / 100% 1px no-repeat,
+      linear-gradient(
+          0deg,
+          rgba(var(--c), 0),
+          rgba(var(--c), calc(0.75 * var(--a))) 50%,
+          rgba(var(--c), 0)
+        )
+        center / 1px 100% no-repeat;
+  }
+  /* Faint stars: tiled specks, all on one still layer. */
+  .st-neb-sky {
+    position: absolute;
+    inset: 0;
+    opacity: var(--neb-stars);
+    transition: opacity 0.9s ease;
+  }
+  /* A pale sky has no night: keep only a hint of sparkle on the colour. */
+  .st-neb-scene[data-mode="light"] .st-neb-sky {
+    opacity: calc(var(--neb-stars) * 0.85);
+  }
+  .st-neb-scene[data-mode="light"] .st-neb-star {
+    --a: calc(var(--neb-stars) * 0.85);
+  }
+
+  /* Optional Unicorn Studio scene (see NebulaLayer): takes over once loaded. */
+  .st-neb-live {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.9s ease;
+  }
+  .st-neb-scene[data-live="true"] .st-neb-live {
+    opacity: 1;
+  }
+  .st-neb-scene[data-live="true"] > .st-neb-cloud,
+  .st-neb-scene[data-live="true"] > .st-neb-glints,
+  .st-neb-scene[data-live="true"] > .st-neb-sky {
+    opacity: 0;
+  }
+
+  /* Over the sky, under the page: a light shade so text reads anywhere, and
+     a deeper one along the top and the side, where the bars sit. These are
+     one continuous sheet, so there is nothing to line up at the corner. */
+  .st-neb-veil {
+    position: absolute;
+    inset: 0;
+    background: var(--neb-veil);
+  }
+  .st-neb-shade,
+  .st-neb-bar {
+    --neb-to: to bottom;
+    /* Eased stops: the fade has no visible start or end. */
+    --neb-ease: linear-gradient(
+      var(--neb-to),
+      #000 0%,
+      rgba(0, 0, 0, 0.738) 19%,
+      rgba(0, 0, 0, 0.541) 34%,
+      rgba(0, 0, 0, 0.382) 47%,
+      rgba(0, 0, 0, 0.278) 56.5%,
+      rgba(0, 0, 0, 0.194) 65%,
+      rgba(0, 0, 0, 0.126) 73%,
+      rgba(0, 0, 0, 0.075) 80.2%,
+      rgba(0, 0, 0, 0.042) 86.1%,
+      rgba(0, 0, 0, 0.021) 91%,
+      rgba(0, 0, 0, 0.008) 95.2%,
+      rgba(0, 0, 0, 0.002) 98.2%,
+      transparent 100%
+    );
+    -webkit-mask-image: var(--neb-ease);
+    mask-image: var(--neb-ease);
+  }
+  .st-neb-shade {
+    position: absolute;
+    background: var(--neb-tint);
+  }
+  /* Lighter than the side: the bar above the page (.st-neb-bar) adds its
+     own shade on top of this one. */
+  .st-neb-shade--top {
+    inset: 0 0 auto;
+    height: 200px;
+    opacity: 0.5;
+  }
+  .st-neb-shade--side {
+    --neb-to: to right;
+    inset: 0 auto 0 0;
+    width: 210px;
+  }
+  /* Film grain: fine dark specks at low strength, so the sky's soft slopes
+     never show bands. Plain blending on purpose: a blend mode would have the
+     browser put the whole sky together twice on every frame. */
+  .st-neb-grain {
+    position: absolute;
+    inset: 0;
+    background-size: 240px 240px;
+    opacity: calc(0.2 * var(--neb-grain));
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.1 -.1'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+  .st-neb[data-mode="light"] .st-neb-grain {
+    opacity: calc(0.12 * var(--neb-grain));
+  }
+
+  /* Over the page, under the bars: what scrolls beneath the top bar (and the
+     bottom bar on phones) blurs and dims away gradually, with no edge. */
+  .st-neb-bar {
+    --neb-tint: var(--neb-tint-dark);
+    --neb-ease: linear-gradient(
+      var(--neb-to),
+      #000 0,
+      #000 44px,
+      rgba(0, 0, 0, 0.78) 54px,
+      rgba(0, 0, 0, 0.54) 63px,
+      rgba(0, 0, 0, 0.33) 72px,
+      rgba(0, 0, 0, 0.17) 81px,
+      rgba(0, 0, 0, 0.06) 91px,
+      transparent 104px
+    );
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    z-index: 39;
+    height: 104px;
+    pointer-events: none;
+    background: var(--neb-tint);
+    -webkit-backdrop-filter: blur(var(--neb-blur));
+    backdrop-filter: blur(var(--neb-blur));
+    opacity: 0;
+    transition: opacity var(--neb-fade) ease;
+  }
+  .st-neb-bar[data-mode="light"] {
+    --neb-tint: var(--neb-tint-light);
+  }
+  .st-neb-bar[data-on="true"] {
+    opacity: 1;
+  }
+  .st-neb-bar--bottom {
+    --neb-to: to top;
+    display: none;
+    top: auto;
+    bottom: 0;
+  }
+
+  /* Phones: the sidebar is a bottom bar, so the side shade moves there. One
+     cloud layer and fewer stars (see NebulaLayer); no grain. */
+  @media (max-width: 767px) {
+    .st-neb-shade--top {
+      height: 170px;
+    }
+    .st-neb-shade--side {
+      --neb-to: to top;
+      inset: auto 0 0;
+      width: auto;
+      height: 170px;
+    }
+    .st-neb-bar--bottom {
+      display: block;
+    }
+    .st-neb-grain {
+      display: none;
+    }
+  }
+
+  /* Tab in the background: stop everything. */
+  .st-neb[data-paused="true"] * {
+    animation-play-state: paused;
+  }
+  /* Reduced motion: a still sky. Stars and clouds stay, nothing moves. */
+  @media (prefers-reduced-motion: reduce) {
+    .st-neb-cloud,
+    .st-neb-star {
+      animation: none;
+    }
+  }
+
+  /* Other panels on the event page (organizer, winners, team, details form):
+     the same frosted cards as the rest of the page, not the dashed outline. */
+  .st-evt .st-dash {
+    border: 1px solid var(--ev-card-line);
+    border-radius: 18px;
+    background: var(--ev-card);
+    box-shadow: var(--ev-shadow);
+    -webkit-backdrop-filter: blur(20px) saturate(1.35);
+    backdrop-filter: blur(20px) saturate(1.35);
+  }
+}
+
+/* While the sky is on, the top bar and the sidebar drop their own panels,
+   borders and blur, so the sky runs under them. Each bar's old panel is
+   repainted on a ::before that fades away (and back in on close), so nothing
+   snaps. Unlayered, and specific enough to beat the light theme's rules in
+   organizer-theme.css. `data-ambience` is set on <html> by NebulaLayer. */
+html:root[data-ambience] .og .st-top,
+html:root[data-ambience] .og .og-rail {
+  background: none;
+  border-color: var(--neb-line-dark);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html:root[data-ambience]:not(.dark) .og .st-top,
+html:root[data-ambience]:not(.dark) .og .og-rail {
+  border-color: var(--neb-line-light);
+}
+html:root[data-ambience] .og .st-top::before,
+html:root[data-ambience] .og .og-rail::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* The panel as student.css paints it. */
+  background: linear-gradient(
+    180deg,
+    rgba(7, 6, 26, 0.92),
+    rgba(7, 6, 26, 0.6)
+  );
+  animation: neb-chrome-out var(--neb-fade) ease both;
+}
+html:root[data-ambience] .og .og-rail::before {
+  /* …as organizer.css paints it. */
+  background: linear-gradient(
+    180deg,
+    rgba(10, 8, 32, 0.9),
+    rgba(14, 10, 40, 0.75)
+  );
+}
+/* …and as organizer-theme.css paints them in the light theme. */
+html:root[data-ambience]:not(.dark) .og .st-top::before {
+  background: rgba(255, 255, 255, 0.8);
+}
+html:root[data-ambience]:not(.dark) .og .og-rail::before {
+  background: rgba(255, 255, 255, 0.78);
+}
+html:root[data-ambience="closing"] .og .st-top::before,
+html:root[data-ambience="closing"] .og .og-rail::before {
+  animation-name: neb-chrome-in;
+}
+/* The hairline under the logo follows the divider knob. */
+html:root[data-ambience] .og .og-rail--labels .og-rail-mark::after {
+  background: var(--neb-line-dark);
+}
+html:root[data-ambience]:not(.dark) .og .og-rail--labels .og-rail-mark::after {
+  background: var(--neb-line-light);
+}
+/* The footer's pale band would stop at the sidebar's edge, with open sky
+   beside it. Let the sky run to the bottom of the page instead. */
+html:root[data-ambience] .og .st-footer {
+  background: none;
+  color: var(--og-text);
+  transition:
+    background-color var(--neb-fade) ease,
+    color var(--neb-fade) ease;
+}
+html:root[data-ambience] .og .st-footer::before {
+  opacity: 0;
+}
+html:root[data-ambience] .og .st-footer .st-footer-word {
+  color: var(--og-text);
+}
+html:root[data-ambience] .og .st-footer a,
+html:root[data-ambience] .og .st-footer p {
+  color: var(--og-muted);
+  border-color: var(--og-line);
+}
+html:root[data-ambience] .og .st-footer a:hover {
+  color: var(--og-text);
+}
+/* The frame's faint survey grid would sit on top of the sky: fade it out. */
+.og::after {
+  transition: opacity 0.45s ease;
+}
+html:root[data-ambience="on"] .og::after {
+  opacity: 0;
+}
+
+@keyframes neb-drift {
+  from {
+    transform: translate3d(-5%, -3.5%, 0) scale(1.02) rotate(-1.4deg);
+  }
+  to {
+    transform: translate3d(5.5%, 4%, 0) scale(1.14) rotate(1.6deg);
+  }
+}
+/* Shine for half the round, then dip (and, with `alternate`, come back). */
+@keyframes neb-pulse {
+  0%,
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.3;
+    transform: scale(0.72);
+  }
+}
+@keyframes neb-chrome-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes neb-chrome-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── Registration / venue cards: Figma "Registration state examples" on a
+   poster-coloured mesh gradient ──────────────────────────────────────── */
+@layer components {
+  .st-rcard {
+    --rc-ink: #211536;
+    --rc-sub: #3f3558;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 13px;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: 0 18px 40px -26px rgba(33, 21, 54, 0.45);
+  }
+  .st-rcard[data-mode="dark"] {
+    --rc-ink: #fff;
+    --rc-sub: rgba(255, 255, 255, 0.84);
+    border-color: rgba(255, 255, 255, 0.22);
+    box-shadow: 0 22px 44px -26px rgba(0, 0, 0, 0.7);
+  }
+  .st-rcard-mesh {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+  .st-rcard-mesh.is-ready {
+    opacity: 1;
+  }
+  .st-rcard-body {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .st-rcard[data-mode="dark"] .st-rcard-body {
+    background: rgba(8, 6, 20, 0.2);
+  }
+  .st-rcard-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .st-rcard-head h3 {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 19px;
+    font-weight: 700;
+    color: var(--rc-ink);
+    overflow-wrap: anywhere;
+  }
+  .st-rcard-pill {
+    flex: none;
+    padding: 3px 7px;
+    border-radius: 6px;
+    font-size: 9px;
+    line-height: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    background: rgba(255, 255, 255, 0.74);
+  }
+  .st-rcard-pill[data-tone="brand"] {
+    color: #692ad2;
+  }
+  .st-rcard-pill[data-tone="ok"] {
+    color: #186045;
+  }
+  .st-rcard-pill[data-tone="warn"] {
+    color: #854400;
+  }
+  .st-rcard-pill[data-tone="err"] {
+    color: #9b263d;
+  }
+  .st-rcard[data-mode="dark"] .st-rcard-pill {
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .st-rcard[data-mode="dark"] .st-rcard-pill[data-tone="brand"] {
+    color: #e1d4ff;
+  }
+  .st-rcard[data-mode="dark"] .st-rcard-pill[data-tone="ok"] {
+    color: #b4f2d1;
+  }
+  .st-rcard[data-mode="dark"] .st-rcard-pill[data-tone="warn"] {
+    color: #ffd9a0;
+  }
+  .st-rcard[data-mode="dark"] .st-rcard-pill[data-tone="err"] {
+    color: #ffb4c4;
+  }
+  .st-rcard-text {
+    min-height: 32px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--rc-sub);
+    overflow-wrap: anywhere;
+  }
+  .st-rcard-text[data-tone="err"] {
+    color: #9b263d;
+    font-weight: 600;
+  }
+  .st-rcard[data-mode="dark"] .st-rcard-text[data-tone="err"] {
+    color: #ffb4c4;
+  }
+  .st-rcard-incl {
+    margin: -2px 0 2px;
+    padding-left: 16px;
+    list-style: disc;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--rc-sub);
+  }
+  .st-rcard-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 30px;
+    padding: 7px 8px;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 700;
+    text-align: center;
+    transition:
+      filter 0.15s,
+      transform 0.15s;
+  }
+  .st-rcard-btn:not(:disabled):hover {
+    filter: brightness(1.08);
+  }
+  .st-rcard-btn:not(:disabled):active {
+    transform: translateY(1px);
+  }
+  .st-rcard-btn:focus-visible,
+  .st-rcard-cancel:focus-visible {
+    outline: 2px solid var(--rc-ink);
+    outline-offset: 2px;
+  }
+  .st-rcard-btn:disabled {
+    cursor: not-allowed;
+  }
+  .st-rcard-btn--primary {
+    background: #692ad2;
+    color: #fff;
+  }
+  .st-rcard-btn--primary:disabled {
+    opacity: 0.55;
+  }
+  .st-rcard-btn--ok {
+    background: rgba(229, 246, 236, 0.96);
+    color: #186045;
+  }
+  .st-rcard-btn--muted {
+    background: rgba(255, 255, 255, 0.62);
+    color: #605770;
+  }
+  .st-rcard-btn--soft {
+    background: rgba(240, 231, 254, 0.96);
+    color: #692ad2;
+  }
+  .st-rcard[data-mode="dark"] .st-rcard-btn--primary {
+    background: #7c3aed;
+  }
+  .st-rcard[data-mode="dark"] .st-rcard-btn--ok {
+    background: rgba(180, 242, 209, 0.24);
+    color: #c9f7dd;
+  }
+  .st-rcard[data-mode="dark"] .st-rcard-btn--muted {
+    background: rgba(255, 255, 255, 0.14);
+    color: rgba(255, 255, 255, 0.78);
+  }
+  .st-rcard[data-mode="dark"] .st-rcard-btn--soft {
+    background: rgba(255, 255, 255, 0.2);
+    color: #efe6ff;
+  }
+  .st-rcard-cancel {
+    align-self: center;
+    padding: 2px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--rc-sub);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .st-rcard-cancel:disabled {
+    opacity: 0.6;
+  }
+}
+
+/* ── Event detail: Figma "Event detail · Desktop" ─────────────────────────
+   Breadcrumb, title panel, About + Participation cards on the left; poster
+   and a Registration card on a poster-coloured mesh on the right. */
+@layer components {
+  .st-evt {
+    --ev-ink: #211536;
+    --ev-sub: #4a4060;
+    --ev-brand: #692ad2;
+    --ev-line: #e9e1f2;
+    --ev-card: rgba(255, 255, 255, 0.66);
+    --ev-card-line: rgba(255, 255, 255, 0.85);
+    --ev-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.9) inset,
+      0 28px 56px -36px rgba(44, 22, 96, 0.4);
+    --ev-title: rgba(255, 255, 255, 0.42);
+    --ev-title-line: rgba(255, 255, 255, 0.85);
+    --ev-tile: rgba(255, 255, 255, 0.58);
+    --ev-chip: #f0e7fe;
+  }
+  :root.dark .st-evt {
+    --ev-ink: #fff;
+    --ev-sub: rgba(255, 255, 255, 0.76);
+    --ev-brand: #c9b0ff;
+    --ev-line: rgba(255, 255, 255, 0.2);
+    --ev-card: rgba(14, 10, 34, 0.46);
+    --ev-card-line: rgba(255, 255, 255, 0.16);
+    --ev-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.1) inset,
+      0 30px 60px -34px rgba(0, 0, 0, 0.75);
+    --ev-title: rgba(18, 12, 46, 0.4);
+    --ev-title-line: rgba(255, 255, 255, 0.2);
+    --ev-tile: rgba(255, 255, 255, 0.07);
+    --ev-chip: rgba(255, 255, 255, 0.16);
+  }
+
+  .st-ev-crumb {
+    align-items: center;
+    gap: 9px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    color: var(--ev-sub);
+  }
+  .st-ev-crumb a {
+    font-weight: 600;
+    color: var(--ev-brand);
+  }
+  .st-ev-crumb a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .st-ev-crumb svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  /* Title panel */
+  .st-ev-title {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+    padding: clamp(18px, 4vw, 28px);
+    border-radius: 20px;
+    border: 1px solid var(--ev-title-line);
+    background: var(--ev-title);
+    box-shadow: var(--ev-shadow);
+    -webkit-backdrop-filter: blur(20px) saturate(1.35);
+    backdrop-filter: blur(20px) saturate(1.35);
+  }
+  .st-ev-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border-radius: 7px;
+    background: #fff;
+    color: #692ad2;
+    font-size: 10px;
+    line-height: 14px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  :root.dark .st-ev-tag {
+    background: rgba(255, 255, 255, 0.16);
+    color: #e1d4ff;
+  }
+  .st-ev-tag svg {
+    width: 13px;
+    height: 13px;
+  }
+  .st-ev-title h1 {
+    max-width: 100%;
+    font-size: clamp(32px, 5.2vw, 49px);
+    line-height: 1.12;
+    font-weight: 700;
+    letter-spacing: -0.049em;
+    color: var(--ev-ink);
+    overflow-wrap: anywhere;
+  }
+  .st-ev-org {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    color: var(--ev-sub);
+  }
+  .st-ev-org svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+  .st-ev-org-logo {
+    display: grid;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    background: var(--ev-chip);
+  }
+  .st-ev-org-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Content cards */
+  .st-ev-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px;
+    border-radius: 18px;
+    border: 1px solid var(--ev-card-line);
+    background: var(--ev-card);
+    box-shadow: var(--ev-shadow);
+    -webkit-backdrop-filter: blur(20px) saturate(1.35);
+    backdrop-filter: blur(20px) saturate(1.35);
+  }
+  .st-ev-card h2 {
+    font-size: 23px;
+    line-height: 31px;
+    font-weight: 700;
+    color: var(--ev-ink);
+  }
+  .st-ev-card--sm {
+    gap: 15px;
+  }
+  .st-ev-card--sm h2 {
+    font-size: 21px;
+    line-height: 28px;
+  }
+  .st-ev-about {
+    font-size: 15px;
+    line-height: 25px;
+    color: var(--ev-sub);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .st-ev-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px 16px;
+  }
+  .st-ev-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--ev-card-line);
+    background: var(--ev-tile);
+  }
+  .st-ev-tile dt {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 10px;
+    line-height: 14px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ev-sub);
+  }
+  .st-ev-tile dt svg {
+    width: 15px;
+    height: 15px;
+    color: var(--ev-brand);
+  }
+  .st-ev-tile dd {
+    font-size: 14px;
+    line-height: 19px;
+    font-weight: 600;
+    color: var(--ev-ink);
+    overflow-wrap: anywhere;
+  }
+  .st-ev-contact {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--ev-sub);
+    overflow-wrap: anywhere;
+  }
+  .st-ev-contact svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    color: var(--ev-brand);
+  }
+
+  /* Right rail: poster + registration card */
+  .st-ev-rail {
+    display: contents;
+  }
+  @media (min-width: 1024px) {
+    .st-ev-rail {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: sticky;
+      top: 84px;
+      align-self: start;
+    }
+  }
+  .st-ev-poster {
+    position: relative;
+    aspect-ratio: 424 / 196;
+    overflow: hidden;
+    border-radius: 18px;
+    background: #d9d6e6;
+    box-shadow: 0 28px 52px -30px rgba(33, 21, 54, 0.6);
+  }
+  .st-ev-poster::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+    pointer-events: none;
+  }
+  .st-ev-poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .st-ev-reg {
+    --rc-ink: var(--ev-ink);
+    --rc-sub: var(--ev-sub);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.9) inset,
+      0 30px 60px -34px rgba(44, 22, 96, 0.5);
+  }
+  .st-ev-reg[data-mode="dark"] {
+    border-color: rgba(255, 255, 255, 0.22);
+    box-shadow: 0 24px 48px -30px rgba(0, 0, 0, 0.7);
+  }
+  .st-ev-reg-mesh {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+  .st-ev-reg-mesh.is-ready {
+    opacity: 1;
+  }
+  .st-ev-reg-body {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding: 20px 22px 22px;
+    background: rgba(255, 255, 255, 0.62);
+    -webkit-backdrop-filter: blur(10px) saturate(1.3);
+    backdrop-filter: blur(10px) saturate(1.3);
+  }
+  .st-ev-reg[data-mode="dark"] .st-ev-reg-body {
+    background: rgba(10, 7, 26, 0.5);
+  }
+  .st-ev-reg-title {
+    font-size: 20px;
+    line-height: 26px;
+    font-weight: 700;
+    color: var(--ev-ink);
+  }
+  .st-ev-rule {
+    height: 1px;
+    border: 0;
+    background: var(--ev-line);
+  }
+  .st-ev-reg[data-mode="dark"] .st-ev-rule {
+    background: rgba(255, 255, 255, 0.22);
+  }
+  .st-ev-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 19px;
+  }
+  .st-ev-row > svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    color: var(--ev-brand);
+  }
+  .st-ev-row-main {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 19px;
+    font-weight: 600;
+    color: var(--ev-ink);
+    overflow-wrap: anywhere;
+  }
+  .st-ev-row[data-soft="true"] .st-ev-row-main {
+    font-weight: 500;
+    color: var(--ev-sub);
+  }
+  .st-ev-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .st-ev-chip {
+    flex: none;
+    padding: 4px 7px;
+    border-radius: 6px;
+    font-size: 10px;
+    line-height: 13px;
+    font-weight: 700;
+    font-style: normal;
+    white-space: nowrap;
+    color: #692ad2;
+    background: #f0e7fe;
+  }
+  .st-ev-chip[data-tone="warn"] {
+    color: #854400;
+    background: #fff0d8;
+  }
+  .st-ev-chip[data-tone="ok"] {
+    color: #186045;
+    background: #e5f6ec;
+  }
+  .st-ev-chip[data-tone="err"] {
+    color: #9b263d;
+    background: #ffe4ea;
+  }
+  .st-ev-reg[data-mode="dark"] .st-ev-chip {
+    color: #e1d4ff;
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .st-ev-reg[data-mode="dark"] .st-ev-chip[data-tone="warn"] {
+    color: #ffd9a0;
+  }
+  .st-ev-reg[data-mode="dark"] .st-ev-chip[data-tone="ok"] {
+    color: #b4f2d1;
+  }
+  .st-ev-reg[data-mode="dark"] .st-ev-chip[data-tone="err"] {
+    color: #ffb4c4;
+  }
+
+  .st-ev-seats {
+    display: flex;
+    gap: 3px;
+  }
+  .st-ev-seats span {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(33, 21, 54, 0.14);
+  }
+  .st-ev-reg[data-mode="dark"] .st-ev-seats span {
+    background: rgba(255, 255, 255, 0.2);
+  }
+  .st-ev-seats span[data-on="true"] {
+    background: #692ad2;
+  }
+  .st-ev-reg[data-mode="dark"] .st-ev-seats span[data-on="true"] {
+    background: #b79cff;
+  }
+  .st-ev-seats[data-low="true"] span[data-on="true"] {
+    background: #d28a2f;
+  }
+  .st-ev-reg[data-mode="dark"]
+    .st-ev-seats[data-low="true"]
+    span[data-on="true"] {
+    background: #f0b25a;
+  }
+
+  .st-ev-deadline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    background: rgba(248, 243, 255, 0.82);
+  }
+  .st-ev-reg[data-mode="dark"] .st-ev-deadline {
+    background: rgba(255, 255, 255, 0.1);
+  }
+  .st-ev-deadline > svg {
+    width: 17px;
+    height: 17px;
+    flex: none;
+    color: var(--ev-brand);
+  }
+  .st-ev-deadline div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .st-ev-deadline strong {
+    font-weight: 700;
+    color: var(--ev-brand);
+  }
+  .st-ev-deadline span {
+    font-weight: 500;
+    color: var(--ev-sub);
+  }
+
+  .st-ev-note {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--ev-sub);
+    overflow-wrap: anywhere;
+  }
+  .st-ev-note[data-tone="err"] {
+    color: #9b263d;
+    font-weight: 600;
+  }
+  .st-ev-reg[data-mode="dark"] .st-ev-note[data-tone="err"] {
+    color: #ffb4c4;
+  }
+  .st-ev-note span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .st-ev-note strong {
+    flex: 1;
+    font-size: 14px;
+    line-height: 19px;
+    font-weight: 700;
+    color: var(--ev-ink);
+  }
+  .st-ev-action-skel {
+    height: 43px;
+    border-radius: 10px;
+  }
+
+  /* Primary action: the shared card buttons, at the rail's larger size. */
+  .st-ev-reg .st-rcard-btn {
+    min-height: 43px;
+    padding: 12px 10px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 19px;
+  }
+  .st-ev-reg[data-mode="dark"] .st-rcard-btn--primary {
+    background: #7c3aed;
+  }
+  .st-ev-reg[data-mode="dark"] .st-rcard-btn--ok {
+    background: rgba(180, 242, 209, 0.24);
+    color: #c9f7dd;
+  }
+  .st-ev-reg[data-mode="dark"] .st-rcard-btn--muted {
+    background: rgba(255, 255, 255, 0.14);
+    color: rgba(255, 255, 255, 0.78);
+  }
+  .st-ev-reg[data-mode="dark"] .st-rcard-btn--soft {
+    background: rgba(255, 255, 255, 0.2);
+    color: #efe6ff;
+  }
+
+  .st-ev-secondary {
+    display: flex;
+    gap: 8px;
+  }
+  .st-ev-secondary > * {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 6px;
+    border-radius: 8px;
+    border: 1px solid var(--ev-line);
+    background: rgba(255, 255, 255, 0.5);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    color: var(--ev-brand);
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+  .st-ev-secondary > *:hover {
+    background: rgba(255, 255, 255, 0.85);
+  }
+  .st-ev-reg[data-mode="dark"] .st-ev-secondary > * {
+    border-color: rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .st-ev-reg[data-mode="dark"] .st-ev-secondary > *:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .st-ev-secondary svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+  }
+}

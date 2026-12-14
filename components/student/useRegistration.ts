@@ -68,7 +68,7 @@ export function useRegistration(
 
   useEffect(() => {
     // Reload once the session settles so `registration` reflects this user.
-    if (sessionStatus === "loading") return;
+    if (sessionStatus === "loading" || !eventId) return;
     let cancelled = false;
     fetchInfo(eventId).then((r) => {
       if (!cancelled) apply(r);

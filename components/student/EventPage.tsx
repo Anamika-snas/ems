@@ -1,18 +1,21 @@
 "use client";
 
 import { isScheduled, liveFilter } from "@/lib/events/visibility";
+import type React from "react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
-  CalendarDays,
-  CheckCircle2,
-  Clock,
+  Building2,
+  CalendarClock,
+  ChevronRight,
   Globe,
-  Hourglass,
-  MapPin,
-  Share2,
+  Mail,
+  Ticket,
+  User,
+  Users,
+  Zap,
 } from "lucide-react";
 import logger from "@/lib/logger";
 import { supabase } from "@/lib/supabase/browserClient";
@@ -23,15 +26,19 @@ import {
   EVENT_FIELDS,
   type DiscoverEvent,
 } from "@/components/discover/types";
-import { shortRange } from "@/components/organizer/format";
-import { allowsTeams } from "@/lib/events/lifecycle";
-import { CategoryBadge } from "@/components/events/CategoryBadge";
+import { allowsTeams, categoryBadge } from "@/lib/events/lifecycle";
 import { fetchMyRole, toUserRole } from "@/components/discover/useUserRole";
 import { Footer } from "./Footer";
 import { Carousel } from "./Carousel";
 import { useRegistration } from "./useRegistration";
 import { SafeImg } from "./SafeImg";
-import { Poster } from "./Poster";
+import { Poster, bannerFor } from "./Poster";
+import { usePosterPaletteState } from "./usePosterPalette";
+import { useEventAmbience } from "./event-ambience";
+import { CardActionButton } from "./RegistrationCard";
+import { EventRail } from "./EventRail";
+import { registrationState } from "./registration-state";
+import type { Palette } from "@/lib/utils/palette";
 import { EventWinners } from "./EventWinners";
 import { TeamPanel } from "./TeamPanel";
 import {
@@ -104,7 +111,6 @@ export function EventPage({ eventId }: { eventId: string }) {
   const [event, setEvent] = useState<EventDetail | null>(null);
   const [past, setPast] = useState<DiscoverEvent[]>([]);
   const [loading, setLoading] = useState(true);
-  const [copied, setCopied] = useState(false);
   // Only students register; clubs, faculty and the admin just view.
   // null until known; guests count as students (they see "Log in").
   const [viewerIsStudent, setViewerIsStudent] = useState<boolean | null>(null);
@@ -148,6 +154,15 @@ export function EventPage({ eventId }: { eventId: string }) {
     };
   }, [eventId]);
 
+  // Poster colours drive the sky and the cards (seeded fallback until read).
+  const { palette, settled } = usePosterPaletteState(
+    event ? bannerFor(event, "16:9") : null,
+    event?.id ?? eventId
+  );
+  // The sky behind the page, the top bar and the sidebar: on while this
+  // event is open, off again when the page goes.
+  useEventAmbience(event ? event.id : null, palette, settled);
+
   if (loading) {
     return (
       <>
@@ -178,14 +193,186 @@ export function EventPage({ eventId }: { eventId: string }) {
     );
   }
 
-  const about =
-    eventBlurb(event) ?? eventBlurb({ description: event.additional_details });
+  return (
+    <EventBody
+      event={event}
+      past={past}
+      palette={palette}
+      viewerIsStudent={viewerIsStudent}
+    />
+  );
+}
+
+const DAY = 86_400_000;
+const dayMonthFmt = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+});
+const dayMonthYearFmt = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+/** "22 Feb – 12 Mar 2027". */
+function dateRange(start: string, end: string | null) {
+  const s = new Date(start);
+  const e = end ? new Date(end) : s;
+  if (s.toDateString() === e.toDateString()) return dayMonthYearFmt.format(s);
+  const same = s.getFullYear() === e.getFullYear();
+  return `${(same ? dayMonthFmt : dayMonthYearFmt).format(s)} – ${dayMonthYearFmt.format(e)}`;
+}
+const dayTimeFmt = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+/** "In 3 days", "Tomorrow", "Today"… for an upcoming moment. */
+function untilLabel(at: Date, now: number, lead: string) {
+  const days = Math.ceil((at.getTime() - now) / DAY);
+  if (days <= 0) return null;
+  if (days === 1) return `${lead} tomorrow`;
+  return `${lead} ${days} days`;
+}
+
+/** Google Calendar "add event" link for this event. */
+function calendarLink(
+  name: string,
+  start: Date,
+  end: Date | null,
+  place: string,
+  url: string
+) {
+  const f = (d: Date) =>
+    d
+      .toISOString()
+      .replace(/[-:]/g, "")
+      .replace(/\.\d{3}/, "");
+  const to = end ?? new Date(start.getTime() + 3_600_000);
+  const q = new URLSearchParams({
+    action: "TEMPLATE",
+    text: name,
+    dates: `${f(start)}/${f(to)}`,
+    details: url,
+    location: place,
+  });
+  return `https://calendar.google.com/calendar/render?${q.toString()}`;
+}
+
+function EventBody({
+  event,
+  past,
+  palette,
+  viewerIsStudent,
+}: {
+  event: EventDetail;
+  past: DiscoverEvent[];
+  palette: Palette;
+  viewerIsStudent: boolean | null;
+}) {
+  const [copied, setCopied] = useState(false);
+  const [now] = useState(() => Date.now());
+  const student = viewerIsStudent === true;
+  // Only students register; the rest of the page is the same for everyone.
+  const r = useRegistration(
+    student ? event.id : "",
+    event.status,
+    event.end_datetime ?? event.start_datetime
+  );
+  const chosen = r.chosen;
+  // Registration form (college details), opened by Register.
+  const [details, setDetails] = useState<DetailsInput | null>(null);
+  const [detailsError, setDetailsError] = useState<string | null>(null);
+  const openForm = () => {
+    setDetailsError(null);
+    setDetails(detailsFrom(r.info?.profile ?? null));
+    setTimeout(
+      () =>
+        document
+          .getElementById("reg-form")
+          ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+      50
+    );
+  };
+  const confirm = async () => {
+    if (!details) return;
+    const problem = detailsProblem(details);
+    if (problem) {
+      setDetailsError(problem);
+      return;
+    }
+    setDetailsError(null);
+    if (await r.register(details)) setDetails(null);
+  };
+  // "team": teams only. "both": solo register button and the team panel.
+  const team = event.participation === "team";
+  const teamsToo = allowsTeams(event.participation);
+  const { data: session } = useSession();
+  // Team events: seat cap counts teams (checked by the team API).
+  const teamBlock =
+    r.blocked && r.blocked.code !== "full" ? r.blocked.reason : null;
+  const callback = `/login/student?callbackUrl=${encodeURIComponent(`/events/${event.id}`)}`;
+  const fee = Number(event.registration_fee) || 0;
+  const price = chosen?.price ?? fee;
+  const state = registrationState({
+    team,
+    busy: r.busy,
+    actionError: r.actionError,
+    reg: r.reg,
+    ended: r.ended,
+    open: r.open,
+    signedIn: r.signedIn,
+    blocked: r.blocked,
+    full: r.full,
+    price,
+    isPaid: event.event_type === "paid",
+    teamBlock,
+    loginHref: callback,
+  });
+
   const start = new Date(event.start_datetime);
   const end = event.end_datetime ? new Date(event.end_datetime) : null;
   const place = [event.venue, event.city].filter(Boolean).join(", ");
   const logo =
     event.clubs?.avatar_url ||
     (event.clubs ? clubLogo(event.clubs.name) : undefined);
+  const about =
+    eventBlurb(event) ?? eventBlurb({ description: event.additional_details });
+  const tag = categoryBadge(event.category);
+
+  // Seats: the chosen pass, or the event's own cap.
+  const left = r.passes.length ? (chosen?.remaining ?? null) : r.seatsLeft;
+  const limit = r.info?.capacity.limit ?? null;
+  const seats =
+    student && left != null
+      ? {
+          left,
+          limit,
+          low: left <= Math.max(3, Math.ceil((limit ?? 0) * 0.1)),
+        }
+      : null;
+
+  const closes = new Date(event.registration_closes_at ?? event.start_datetime);
+  const showDeadline =
+    student &&
+    !r.reg &&
+    (state.key === "open" || state.key === "signin" || state.key === "soldout");
+  const deadline =
+    showDeadline && closes.getTime() > now
+      ? {
+          title: untilLabel(closes, now, "Closes in") ?? "Closes today",
+          when: dayTimeFmt.format(closes),
+        }
+      : null;
+
+  const timeLabel = `From ${timeFmt.format(start)}${
+    end && start.toDateString() === end.toDateString()
+      ? ` to ${timeFmt.format(end)}`
+      : ""
+  }`;
 
   const share = async () => {
     const url = window.location.href;
@@ -202,94 +389,135 @@ export function EventPage({ eventId }: { eventId: string }) {
     }
   };
 
+  const showPasses =
+    student && (r.passes.length > 0 || !!details || teamsToo || !!r.loadError);
+
   return (
-    <div className="flex flex-1 flex-col">
-      <article className="mx-auto mt-4 w-[min(980px,100%)]">
-        {/* Header */}
-        <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_280px]">
-          <div className="min-w-0">
-            {event.category && (
-              <p className="og-rise mb-3">
-                <CategoryBadge category={event.category} />
-              </p>
-            )}
-            <h1 className="og-rise text-[clamp(40px,6.5vw,72px)] font-extrabold leading-[0.95] tracking-[-0.04em]">
-              {event.name}
-            </h1>
-            <div
-              className="og-rise mt-5 flex flex-wrap gap-2"
-              style={{ ["--i" as string]: 1 }}
+    <div className="relative flex flex-1 flex-col">
+      <article className="st-evt relative z-10 mx-auto mt-4 w-[min(1160px,100%)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-[14px] lg:grid-cols-[minmax(0,1fr)_minmax(300px,424px)] lg:items-start lg:gap-9">
+          {/* Left column: breadcrumb, title, about, participation */}
+          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-[18px]">
+            <nav
+              aria-label="Breadcrumb"
+              className="st-ev-crumb order-2 hidden lg:order-none lg:flex"
             >
-              {viewerIsStudent === true && (
-                <a href="#passes" className="og-btn og-btn--sm">
-                  Register
-                </a>
+              <Link href="/events">Events</Link>
+              <ChevronRight aria-hidden />
+              <span aria-current="page">Event details</span>
+            </nav>
+
+            <header className="st-ev-title order-2 lg:order-none">
+              {tag && (
+                <span className="st-ev-tag" title={event.category ?? undefined}>
+                  <Zap aria-hidden />
+                  {tag}
+                </span>
               )}
-              <button
-                type="button"
-                onClick={share}
-                className="og-ghost h-7 rounded-[7px] px-3 text-xs"
-              >
-                <Share2 className="size-3.5" aria-hidden />
-                {copied ? "Link copied" : "Share"}
-              </button>
-            </div>
+              <h1>{event.name}</h1>
+              <p className="st-ev-org">
+                {logo && event.clubs ? (
+                  <span aria-hidden className="st-ev-org-logo">
+                    <SafeImg
+                      src={logo}
+                      alt=""
+                      fallback={event.clubs.name.charAt(0).toUpperCase()}
+                    />
+                  </span>
+                ) : (
+                  <Building2 aria-hidden />
+                )}
+                {event.clubs?.name ?? "Organizer not listed"}
+              </p>
+            </header>
+
             <section
-              className="st-dash og-rise mt-8 p-5"
-              style={{ ["--i" as string]: 2 }}
+              className="st-ev-card order-4 lg:order-none"
               aria-labelledby="about-h"
             >
-              <h2 id="about-h" className="text-sm font-semibold">
-                About Event
-              </h2>
-              <p className="mt-3 whitespace-pre-line text-sm leading-[1.7] text-[var(--og-muted)]">
+              <h2 id="about-h">About the event</h2>
+              <p className="st-ev-about">
                 {about ?? "The organizers haven't added a description yet."}
               </p>
             </section>
+
+            <EventDetails event={event} />
           </div>
 
-          <div className="og-rise space-y-5" style={{ ["--i" as string]: 2 }}>
-            <div className="st-poster">
-              <Poster event={event} prefer="1x1" eager />
-            </div>
-            <ul className="st-dash st-facts p-4">
-              <li>
-                <CalendarDays className="size-4" aria-hidden />
-                {shortRange(event.start_datetime, event.end_datetime)}
-              </li>
-              <li>
-                <Clock className="size-4" aria-hidden />
-                From {timeFmt.format(start)}
-                {end && start.toDateString() === end.toDateString()
-                  ? ` to ${timeFmt.format(end)}`
-                  : ""}
-              </li>
-              {place && (
-                <li>
-                  <MapPin className="size-4" aria-hidden />
-                  {place}
-                </li>
-              )}
-              {event.website && (
-                <li>
-                  <Globe className="size-4" aria-hidden />
-                  <a
-                    href={event.website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {event.website.replace(/^https?:\/\//, "")}
-                  </a>
-                </li>
-              )}
-            </ul>
-          </div>
+          <EventRail
+            palette={palette}
+            poster={<Poster event={event} prefer="16:9" eager />}
+            dateLabel={dateRange(event.start_datetime, event.end_datetime)}
+            startPill={untilLabel(start, now, "In")}
+            timeLabel={timeLabel}
+            place={place}
+            website={event.website}
+            priceLabel={price ? inr(price) : "Free"}
+            seats={seats}
+            deadline={deadline}
+            note={
+              student && r.info && state.key !== "open" ? (
+                <p className="st-ev-note" data-tone={state.pillTone}>
+                  <span>
+                    <strong>{state.title}</strong>
+                    <em className="st-ev-chip" data-tone={state.pillTone}>
+                      {state.pill}
+                    </em>
+                  </span>
+                  {state.text}
+                </p>
+              ) : null
+            }
+            action={
+              !student ? null : r.info ? (
+                <CardActionButton
+                  action={state.action}
+                  onRegister={openForm}
+                  disabled={
+                    r.busy || (r.passes.length > 0 && !r.selected && !r.full)
+                  }
+                />
+              ) : r.loadError ? null : (
+                <div className="og-skel st-ev-action-skel" />
+              )
+            }
+            footer={
+              student && state.canCancel ? (
+                <button
+                  type="button"
+                  onClick={r.cancel}
+                  disabled={r.busy}
+                  className="st-rcard-cancel"
+                >
+                  {r.busy ? "Cancelling…" : "Cancel registration"}
+                </button>
+              ) : null
+            }
+            onShare={share}
+            shareLabel={copied ? "Link copied" : "Share"}
+            calendarHref={calendarLink(
+              event.name,
+              start,
+              end,
+              place,
+              typeof window === "undefined" ? "" : window.location.href
+            )}
+          />
         </div>
 
-        <EventDetails event={event} />
-
-        {/* Registration is for students; organisers and staff only view. */}
-        {viewerIsStudent === true && <Passes event={event} />}
+        {showPasses && (
+          <PassesSection
+            event={event}
+            r={r}
+            details={details}
+            detailsError={detailsError}
+            setDetails={setDetails}
+            onConfirm={confirm}
+            teamsToo={teamsToo}
+            teamBlock={teamBlock}
+            myEmail={session?.user?.email ?? null}
+          />
+        )}
 
         <EventWinners eventId={event.id} />
 
@@ -342,133 +570,37 @@ export function EventPage({ eventId }: { eventId: string }) {
   );
 }
 
-function Passes({ event }: { event: EventDetail }) {
-  const r = useRegistration(
-    event.id,
-    event.status,
-    event.end_datetime ?? event.start_datetime
-  );
+/** Pass choice, the college-details form and the team panel. */
+function PassesSection({
+  event,
+  r,
+  details,
+  detailsError,
+  setDetails,
+  onConfirm,
+  teamsToo,
+  teamBlock,
+  myEmail,
+}: {
+  event: EventDetail;
+  r: ReturnType<typeof useRegistration>;
+  details: DetailsInput | null;
+  detailsError: string | null;
+  setDetails: (d: DetailsInput | null) => void;
+  onConfirm: () => void;
+  teamsToo: boolean;
+  teamBlock: string | null;
+  myEmail: string | null;
+}) {
   const chosen = r.chosen;
-  // Registration form (college details), opened by Register.
-  const [details, setDetails] = useState<DetailsInput | null>(null);
-  const [detailsError, setDetailsError] = useState<string | null>(null);
-  const openForm = () => {
-    setDetailsError(null);
-    setDetails(detailsFrom(r.info?.profile ?? null));
-    setTimeout(
-      () =>
-        document
-          .getElementById("reg-form")
-          ?.scrollIntoView({ behavior: "smooth", block: "center" }),
-      50
-    );
-  };
-  const confirm = async () => {
-    if (!details) return;
-    const problem = detailsProblem(details);
-    if (problem) {
-      setDetailsError(problem);
-      return;
-    }
-    setDetailsError(null);
-    if (await r.register(details)) setDetails(null);
-  };
-  // "team": teams only. "both": solo register button and the team panel.
-  const team = event.participation === "team";
-  const teamsToo = allowsTeams(event.participation);
-  const { data: session } = useSession();
-  // Team events: seat cap counts teams (checked by the team API).
-  const teamBlock =
-    r.blocked && r.blocked.code !== "full" ? r.blocked.reason : null;
-  const callback = `/login/student?callbackUrl=${encodeURIComponent(`/events/${event.id}`)}`;
-
-  const action = (() => {
-    if (!r.info) return null;
-    if (team) {
-      if (r.reg || r.ended) return null;
-      if (!r.signedIn)
-        return (
-          <Link href={callback} className="og-btn og-btn--sm mt-4 w-full">
-            Log in to register
-          </Link>
-        );
-      return teamBlock ? null : (
-        <a href="#team" className="og-btn og-btn--sm mt-4 w-full">
-          Register as a team
-        </a>
-      );
-    }
-    if (r.reg) {
-      return r.ended ? null : (
-        <button
-          type="button"
-          onClick={r.cancel}
-          disabled={r.busy}
-          className="og-ghost mt-4 h-8 w-full text-xs"
-        >
-          {r.busy ? "Cancelling…" : "Cancel registration"}
-        </button>
-      );
-    }
-    if (!r.open)
-      return (
-        <button
-          type="button"
-          disabled
-          className="og-btn og-btn--sm mt-4 w-full"
-        >
-          {r.ended ? "Event has ended" : "Registration not open yet"}
-        </button>
-      );
-    if (!r.signedIn && (!r.blocked || r.blocked.code === "no_roll"))
-      return (
-        <Link href={callback} className="og-btn og-btn--sm mt-4 w-full">
-          Log in to register
-        </Link>
-      );
-    if (r.blocked)
-      return (
-        <>
-          <button
-            type="button"
-            disabled
-            className="og-btn og-btn--sm mt-4 w-full"
-          >
-            {r.blocked.code === "full"
-              ? "Event is full"
-              : r.blocked.code === "closed"
-                ? "Registration closed"
-                : r.blocked.code === "not_open_yet"
-                  ? "Registration not open yet"
-                  : r.blocked.code === "not_student"
-                    ? "Students only"
-                    : "Not eligible"}
-          </button>
-          <p className="mt-2 text-center text-xs text-[var(--og-muted)]">
-            {r.blocked.reason}
-          </p>
-        </>
-      );
-    return (
-      <button
-        type="button"
-        onClick={openForm}
-        disabled={r.busy || (r.passes.length > 0 && !r.selected)}
-        className="og-btn og-btn--sm mt-4 w-full"
-      >
-        {r.full ? "Join waitlist" : "Register"}
-      </button>
-    );
-  })();
-
   return (
     <section
       id="passes"
-      className="mt-20 scroll-mt-24"
+      className="mt-16 scroll-mt-24"
       aria-labelledby="passes-h"
     >
       <h2 id="passes-h" className="st-display">
-        {r.passes.length ? "Passes" : "Entry"}
+        {r.passes.length ? "Passes" : "Registration"}
       </h2>
       {r.loadError && (
         <p role="alert" className="og-note og-note--err mt-4">
@@ -482,11 +614,12 @@ function Passes({ event }: { event: EventDetail }) {
           </button>
         </p>
       )}
-      <div className="mt-6 grid gap-8 md:grid-cols-[minmax(0,1fr)_260px] md:items-start">
-        <div role="radiogroup" aria-label="Choose a pass" className="space-y-4">
-          {!r.info &&
-            !r.loadError &&
-            [0, 1, 2].map((i) => <div key={i} className="og-skel h-[52px]" />)}
+      {r.passes.length > 0 && (
+        <div
+          role="radiogroup"
+          aria-label="Choose a pass"
+          className="mt-6 grid gap-4 md:max-w-[560px]"
+        >
           {r.passes.map((p, i) => {
             const mine = r.reg?.ticket_id === p.id;
             return (
@@ -519,59 +652,18 @@ function Passes({ event }: { event: EventDetail }) {
               </button>
             );
           })}
-          {r.info && r.passes.length === 0 && (
-            <div className="st-pass" style={{ ["--tier" as string]: TIERS[0] }}>
-              <span>
-                {event.event_type === "paid" ? "Paid entry" : "Free entry"}
-                <small className="block">
-                  {r.seatsLeft == null
-                    ? "Open seating"
-                    : r.seatsLeft > 0
-                      ? `${r.seatsLeft} seats left`
-                      : "Full · join the waitlist"}
-                </small>
-              </span>
-            </div>
+          {chosen && chosen.inclusions.length > 0 && (
+            <ul
+              className="list-disc pl-5 text-sm leading-[1.7] text-[var(--og-muted)]"
+              aria-label="What's included"
+            >
+              {chosen.inclusions.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
           )}
         </div>
-
-        <aside
-          className="st-pass-card"
-          key={chosen?.id ?? "entry"}
-          aria-live="polite"
-        >
-          <p className="st-display !text-[22px]">
-            {chosen?.name ??
-              (event.event_type === "paid" ? "Paid entry" : "Free entry")}
-          </p>
-          {chosen && (
-            <p className="mt-1 text-sm font-semibold">{inr(chosen.price)}</p>
-          )}
-          {chosen && chosen.inclusions.length > 0 ? (
-            <>
-              <p className="mt-3 text-sm">What&apos;s included?</p>
-              <ul>
-                {chosen.inclusions.map((x) => (
-                  <li key={x}>{x}</li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p className="mt-3 text-sm text-white/75">
-              Entry to the event{chosen ? " with this pass" : ""}.
-            </p>
-          )}
-          {r.reg && (
-            <RegStatus reg={r.reg} isPaid={event.event_type === "paid"} />
-          )}
-          {action}
-          {r.actionError && (
-            <p role="alert" className="mt-2 text-xs text-red-200">
-              {r.actionError}
-            </p>
-          )}
-        </aside>
-      </div>
+      )}
       {details && !r.reg && r.info?.profile && (
         <form
           id="reg-form"
@@ -579,7 +671,7 @@ function Passes({ event }: { event: EventDetail }) {
           aria-labelledby="reg-form-h"
           onSubmit={(e) => {
             e.preventDefault();
-            void confirm();
+            onConfirm();
           }}
         >
           <h3 id="reg-form-h" className="mb-4 text-sm font-semibold">
@@ -627,51 +719,11 @@ function Passes({ event }: { event: EventDetail }) {
                   : "Log in with your student account to register."))
           }
           onChanged={r.reload}
-          myEmail={session?.user?.email ?? null}
+          myEmail={myEmail}
           profile={r.info.profile}
         />
       )}
     </section>
-  );
-}
-
-function RegStatus({
-  reg,
-  isPaid,
-}: {
-  reg: NonNullable<ReturnType<typeof useRegistration>["reg"]>;
-  isPaid: boolean;
-}) {
-  const [icon, text] =
-    reg.pass_type === "waitlist"
-      ? [
-          <Hourglass key="i" className="size-4" aria-hidden />,
-          "You're on the waitlist. The club will tell you if a seat opens.",
-        ]
-      : reg.registration_status === "pending"
-        ? [
-            <Clock key="i" className="size-4" aria-hidden />,
-            isPaid
-              ? "Reserved. The club confirms once payment is received."
-              : "Reserved. Waiting for the club to confirm.",
-          ]
-        : reg.registration_status === "rejected"
-          ? [
-              <Hourglass key="i" className="size-4" aria-hidden />,
-              "The club declined this registration.",
-            ]
-          : [
-              <CheckCircle2 key="i" className="size-4" aria-hidden />,
-              "You're in! Your pass is confirmed.",
-            ];
-  return (
-    <p
-      role="status"
-      className="mt-4 flex gap-2 rounded-md bg-black/25 p-2.5 text-xs leading-relaxed"
-    >
-      <span className="mt-0.5 shrink-0">{icon}</span>
-      {text}
-    </p>
   );
 }
 
@@ -683,92 +735,97 @@ const dateFmt = new Intl.DateTimeFormat("en-IN", {
 });
 const ord = (n: number) => ["1st", "2nd", "3rd", "4th"][n - 1] ?? `${n}th`;
 
-/** Who can join, when, the format, rules, prizes and who to contact. */
+/** Who can join, the format, rules, prizes and who to contact. */
 function EventDetails({ event }: { event: EventDetail }) {
   const opens = event.registration_opens_at ?? event.publish_at;
   const closes = event.registration_closes_at ?? event.start_datetime;
   const years = event.eligible_years ?? [];
   const branches = event.eligible_branches ?? [];
-  const fee = Number(event.registration_fee) || 0;
-  const facts: [string, string][] = [
-    [
-      "Who can join",
-      [
+  const teamEvent = event.participation === "team";
+  const facts: { label: string; value: string; icon: React.ReactNode }[] = [
+    {
+      label: "Who can join",
+      icon: <Users aria-hidden />,
+      value: [
         years.length
           ? `${[...years].sort().map(ord).join(", ")} years`
           : "All years",
         branches.length ? branches.join(", ") : "all branches",
       ].join(" · "),
-    ],
-    [
-      "Registration",
-      `${opens ? `Opens ${dateFmt.format(new Date(opens))} · ` : ""}Closes ${dateFmt.format(new Date(closes))}`,
-    ],
-    [
-      "Format",
-      event.participation === "both"
-        ? `Individual, or teams of ${event.team_min ?? 1}–${event.team_max ?? event.team_min ?? 1}`
-        : event.participation === "team"
-          ? `Teams of ${event.team_min ?? 1}–${event.team_max ?? event.team_min ?? 1}`
-          : "Individual",
-    ],
-    ["Fee", fee ? inr(fee) : "Free"],
+    },
+    {
+      label: "Format",
+      icon: teamEvent ? <Users aria-hidden /> : <User aria-hidden />,
+      value:
+        event.participation === "both"
+          ? `Individual, or teams of ${event.team_min ?? 1}–${event.team_max ?? event.team_min ?? 1}`
+          : teamEvent
+            ? `Teams of ${event.team_min ?? 1}–${event.team_max ?? event.team_min ?? 1}`
+            : "Individual",
+    },
+    {
+      label: "Registration",
+      icon: <CalendarClock aria-hidden />,
+      value: `${opens ? `Opens ${dateFmt.format(new Date(opens))} · ` : ""}Closes ${dateFmt.format(new Date(closes))}`,
+    },
   ];
   if (event.max_participants)
-    facts.push([
-      event.participation === "team" ? "Teams" : "Seats",
-      `Up to ${event.max_participants}`,
-    ]);
+    facts.push({
+      label: teamEvent ? "Teams" : "Seats",
+      icon: <Ticket aria-hidden />,
+      value: `Up to ${event.max_participants}`,
+    });
   if (event.event_mode && event.event_mode !== "in_person")
-    facts.push([
-      "Mode",
-      event.event_mode === "online" ? "Online" : "Hybrid (online + venue)",
-    ]);
+    facts.push({
+      label: "Mode",
+      icon: <Globe aria-hidden />,
+      value:
+        event.event_mode === "online" ? "Online" : "Hybrid (online + venue)",
+    });
   const contact = [event.contact_name, event.contact_email, event.contact_phone]
     .filter(Boolean)
     .join(" · ");
 
   return (
-    <section className="mt-12" aria-labelledby="details-h">
-      <h2 id="details-h" className="sr-only">
-        Event details
-      </h2>
-      <dl className="st-dash grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
-        {facts.map(([k, v]) => (
-          <div key={k}>
-            <dt className="text-xs font-semibold uppercase tracking-wider text-[var(--og-muted)]">
-              {k}
-            </dt>
-            <dd className="mt-1 text-sm">{v}</dd>
-          </div>
-        ))}
+    <>
+      <section
+        className="st-ev-card st-ev-card--sm order-5 lg:order-none"
+        aria-labelledby="details-h"
+      >
+        <h2 id="details-h">Participation details</h2>
+        <dl className="st-ev-tiles">
+          {facts.map((f) => (
+            <div key={f.label} className="st-ev-tile">
+              <dt>
+                {f.icon}
+                {f.label}
+              </dt>
+              <dd>{f.value}</dd>
+            </div>
+          ))}
+        </dl>
         {contact && (
-          <div>
-            <dt className="text-xs font-semibold uppercase tracking-wider text-[var(--og-muted)]">
-              Contact
-            </dt>
-            <dd className="mt-1 break-words text-sm">{contact}</dd>
-          </div>
+          <p className="st-ev-contact">
+            <Mail aria-hidden />
+            {contact}
+          </p>
         )}
-      </dl>
-      {(event.rules || event.prizes) && (
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          {[
-            ["Rules", event.rules],
-            ["Prizes", event.prizes],
-          ].map(
-            ([k, v]) =>
-              v && (
-                <div key={k} className="st-dash p-5">
-                  <h3 className="text-sm font-semibold">{k}</h3>
-                  <p className="mt-2 whitespace-pre-line text-sm leading-[1.7] text-[var(--og-muted)]">
-                    {v}
-                  </p>
-                </div>
-              )
-          )}
-        </div>
+      </section>
+      {[
+        ["Rules", event.rules],
+        ["Prizes", event.prizes],
+      ].map(
+        ([k, v]) =>
+          v && (
+            <section
+              key={k}
+              className="st-ev-card st-ev-card--sm order-6 lg:order-none"
+            >
+              <h2>{k}</h2>
+              <p className="st-ev-about">{v}</p>
+            </section>
+          )
       )}
-    </section>
+    </>
   );
 }

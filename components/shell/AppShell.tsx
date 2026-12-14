@@ -28,6 +28,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { Rail } from "@/components/organizer/Rail";
 import { TopBar } from "@/components/student/TopBar";
+import { EventAmbience } from "@/components/student/EventAmbience";
 import type { UserRole } from "@/components/discover/useUserRole";
 import { HOME_OF, PROFILE_OF, useShellRole } from "./useShellRole";
 
@@ -285,6 +286,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (OWN_RAIL.test(path)) return <>{children}</>;
   return (
     <>
+      {/* The sky behind an open event page; nothing on other pages. */}
+      <EventAmbience />
       {/* useSearchParams needs a Suspense boundary. */}
       <Suspense>
         <ShellRail />

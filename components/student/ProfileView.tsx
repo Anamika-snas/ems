@@ -5,7 +5,6 @@ import { useEffect, useId, useState } from "react";
 import { useSession } from "next-auth/react";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import logger from "@/lib/logger";
-import { useDemoRole } from "@/lib/demo";
 
 type Profile = {
   first_name: string;
@@ -49,11 +48,8 @@ export function ProfileView() {
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState<Note>(null);
-  // Student demo (no sign-in): sample details, nothing to load or save.
-  const demo = useDemoRole() === "student" && !session?.user?.email;
 
   useEffect(() => {
-    if (demo) return;
     let alive = true;
     (async () => {
       try {
@@ -88,18 +84,11 @@ export function ProfileView() {
     return () => {
       alive = false;
     };
-  }, [demo]);
+  }, []);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setNote(null);
-    if (demo) {
-      setNote({
-        kind: "err",
-        text: "Demo is view only. Sign up to save a profile.",
-      });
-      return;
-    }
     if (!PHONE_RE.test(p.phone_number)) {
       setNote({
         kind: "err",
@@ -129,15 +118,7 @@ export function ProfileView() {
     }
   };
 
-  const shown: Profile = demo
-    ? {
-        first_name: "Demo",
-        last_name: "Student",
-        email: "demo.student@mlrit.ac.in",
-        phone_number: "",
-        avatar_url: null,
-      }
-    : p;
+  const shown: Profile = p;
   const display =
     `${shown.first_name} ${shown.last_name}`.trim() ||
     session?.user?.name ||
@@ -156,10 +137,10 @@ export function ProfileView() {
       <input
         id={`${ids}-${k}`}
         className="og-input"
-        placeholder={loaded || demo ? label : "Loading…"}
+        placeholder={loaded ? label : "Loading…"}
         value={shown[k]}
         onChange={(e) => setP((s) => ({ ...s, [k]: e.target.value }))}
-        disabled={(!loaded && !demo) || saving}
+        disabled={!loaded || saving}
         {...props}
       />
     </div>
@@ -228,7 +209,7 @@ export function ProfileView() {
             <button
               type="submit"
               className="og-btn og-btn--sm"
-              disabled={(!loaded && !demo) || saving}
+              disabled={!loaded || saving}
             >
               {saving && (
                 <Loader2 className="size-3.5 animate-spin" aria-hidden />

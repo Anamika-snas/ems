@@ -6,7 +6,6 @@ import { useSession } from "next-auth/react";
 import { Award, Download, Eye } from "lucide-react";
 import { useMyBookings } from "@/components/discover/useMyBookings";
 import { Poster } from "./Poster";
-import { useSampleBookings } from "@/components/demo/useSampleBookings";
 
 /**
  * Certificates. EMS has no certificate table or issuing flow yet, so each
@@ -18,9 +17,7 @@ export function CertificatesView() {
   const email =
     auth === "authenticated" ? (session?.user?.email ?? null) : null;
   const mine = useMyBookings(email);
-  const sample = useSampleBookings(!!email);
-  const bookings = sample ?? mine.bookings;
-  const status = sample ? "ready" : mine.status;
+  const { bookings, status } = mine;
   const [now] = useState(() => Date.now());
 
   const attended = useMemo(

@@ -25,14 +25,6 @@ import {
   type ParsedWorkbook,
 } from "@/lib/excel/results-workbook";
 import { parseRoll, rollProblem } from "@/lib/college/roll";
-import { useSession } from "next-auth/react";
-import { useDemoRole } from "@/lib/demo";
-
-/** Click-through demo with no sign-in: lists start empty, saving is off. */
-function useResultsDemo() {
-  const { status } = useSession();
-  return useDemoRole() !== null && status === "unauthenticated";
-}
 
 /** "CSE · 3rd yr" from a typed roll, an error for a typo, or nothing. */
 function RollHint({ roll }: { roll: string }) {
@@ -119,15 +111,8 @@ export function ResultsSection({
 }) {
   // Bumped after an Excel upload so both panels reload what was saved.
   const [version, setVersion] = useState(0);
-  const demo = useResultsDemo();
   return (
     <div className="grid gap-5">
-      {demo && (
-        <p className="og-note">
-          Demo: you can try the forms and the Excel template, but nothing is
-          saved. Sign in as a club to send results.
-        </p>
-      )}
       <ExcelPanel
         eventId={eventId}
         eventName={eventName}
@@ -463,13 +448,7 @@ function WinnersPanel({
   const [dirty, setDirty] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const demo = useResultsDemo();
   const load = useCallback(async () => {
-    if (demo) {
-      setRows([newRow(1), newRow(2), newRow(3)]);
-      setStatus("ready");
-      return;
-    }
     try {
       const data = await call(`/api/events/${eventId}/winners`);
       const list = (data.winners as Winner[]).map((w) => ({
@@ -488,7 +467,7 @@ function WinnersPanel({
       logger.error("[results] winners load failed:", e);
       setStatus("error");
     }
-  }, [eventId, demo]);
+  }, [eventId]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -819,13 +798,7 @@ function AttendancePanel({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const demo = useResultsDemo();
   const load = useCallback(async () => {
-    if (demo) {
-      setList([]);
-      setStatus("ready");
-      return;
-    }
     try {
       const data = await call(`/api/events/${eventId}/attendance`);
       setList(data.attendees);
@@ -834,7 +807,7 @@ function AttendancePanel({
       logger.error("[results] attendance load failed:", e);
       setStatus("error");
     }
-  }, [eventId, demo]);
+  }, [eventId]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

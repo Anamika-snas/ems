@@ -39,6 +39,9 @@ import { useThemeMode } from "./usePosterPalette";
 const USE_UNICORN = process.env.NEXT_PUBLIC_UNICORN_BACKDROP === "true";
 const NebulaLive = dynamic(() => import("./NebulaLive"), { ssr: false });
 
+/** The light theme's sky: a painted cloud picture (public/sky). */
+const LIGHT_SKY = "/sky/light-clouds.png";
+
 /** Crossfade between two skies, ms. Keep in step with `.st-neb-scene`. */
 const SWAP_MS = 700;
 /** The haze's own fade-in, ms. Keep in step with `.st-neb-cloud`. */
@@ -126,19 +129,21 @@ export function NebulaLayer({
 
   const key = target ? target.key : null;
   const colours = target ? target.palette.join("|") : null;
+  const themed = target ? target.themed : false;
   const spec = useMemo<Spec | null>(
     () =>
       key !== null && colours !== null
         ? {
-            id: [key, colours, mode, lite, tall].join("·"),
+            id: [key, colours, themed, mode, lite, tall].join("·"),
             key,
             palette: colours.split("|"),
+            themed,
             mode,
             lite,
             tall,
           }
         : null,
-    [key, colours, mode, lite, tall]
+    [key, colours, themed, mode, lite, tall]
   );
 
   // Line up the sky that is wanted now. Derived while rendering: `lineUp`
@@ -354,6 +359,18 @@ function NebulaScene({
       delete thin.dataset.merged;
     }
     (async () => {
+      // Light theme: the painted sky picture, moved by the same drift and
+      // twinkle as the dark one. If it cannot load, the clouds are drawn.
+      // A club's own colour pick is always drawn as clouds in those colours.
+      if (spec.mode === "light" && !spec.themed) {
+        const picture = await loadPicture(LIGHT_SKY);
+        if (!alive) return;
+        if (picture && drawCover(main, picture)) {
+          if (thin) thin.dataset.merged = "true";
+          onReady(spec.id);
+          return;
+        }
+      }
       await paint(main, size.w, size.h, { ...options, layer: 0 }, still);
       if (!alive) return;
       onReady(spec.id);
@@ -379,6 +396,7 @@ function NebulaScene({
       ref={root}
       className="st-neb-scene"
       data-mode={spec.mode}
+      data-themed={spec.themed}
       data-ready={ready}
       data-swap={swap}
       data-live={live}
@@ -464,6 +482,48 @@ function sceneColors(el: Element, palette: string[], mode: Mode): Lab[] {
     const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
     return srgbToOklab(r, g, b);
   });
+}
+
+/** Load a picture from our own site; null if it cannot be read. */
+function loadPicture(src: string) {
+  return new Promise<HTMLImageElement | null>((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = src;
+  });
+}
+
+/** Fill `canvas` with `image`, cropped to cover it (like object-fit: cover). */
+function drawCover(canvas: HTMLCanvasElement, image: HTMLImageElement) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx || !image.naturalWidth || !image.naturalHeight) return false;
+  const scale = Math.max(
+    canvas.width / image.naturalWidth,
+    canvas.height / image.naturalHeight
+  );
+  const w = image.naturalWidth * scale;
+  const h = image.naturalHeight * scale;
+  ctx.imageSmoothingQuality = "high";
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // The picture carries film grain of its own. Going down to a smaller
+  // picture and back up averages it away and keeps the soft clouds.
+  const soft = document.createElement("canvas");
+  soft.width = Math.max(1, Math.round(image.naturalWidth / 3));
+  soft.height = Math.max(1, Math.round(image.naturalHeight / 3));
+  const small = soft.getContext("2d");
+  if (small) {
+    small.imageSmoothingQuality = "high";
+    small.drawImage(image, 0, 0, soft.width, soft.height);
+  }
+  ctx.drawImage(
+    small ? soft : image,
+    (canvas.width - w) / 2,
+    (canvas.height - h) / 2,
+    w,
+    h
+  );
+  return true;
 }
 
 /** Draw one cloud picture, a few rows at a time. */

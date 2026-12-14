@@ -269,6 +269,7 @@ describe("lineUp (which skies are on screen)", () => {
     id: `${key}·${tag}`,
     key,
     palette: PAL,
+    themed: false,
     mode: "dark",
     lite: false,
     tall: false,

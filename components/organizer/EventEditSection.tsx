@@ -13,6 +13,8 @@ import type { Event as InfoEvent } from "@/components/event-info/types";
 import { supabase } from "@/lib/supabase/browserClient";
 import { useCategories } from "@/components/events/useCategories";
 import { BRANCH_OPTIONS } from "@/lib/college/roll";
+import { skyThemeOf, withSkyTheme } from "@/lib/events/sky-themes";
+import { SkyThemePicker } from "@/components/organizer/SkyThemePicker";
 
 export type WorkspaceEvent = InfoEvent & {
   description?: string | null;
@@ -50,6 +52,8 @@ export type WorkspaceEvent = InfoEvent & {
   archived_at?: string | null;
   submitted_at?: string | null;
   publish_at?: string | null;
+  /** The club's colour pick is in `theme_colors.sky` (lib/events/sky-themes). */
+  theme_colors?: Record<string, string> | null;
 };
 
 type Department = { id: string; code: string; name: string };
@@ -239,6 +243,11 @@ export function EventEditSection({
     event.banners ?? {}
   );
   const [uploading, setUploading] = useState<string | null>(null);
+  // Colour theme for the event page: saved the moment it is picked.
+  const [themeColors, setThemeColors] = useState<Record<string, string> | null>(
+    event.theme_colors ?? null
+  );
+  const [savingSky, setSavingSky] = useState(false);
   const info = useEventInfoData(event, onSaved);
   const [departments, setDepartments] = useState<Department[]>([]);
   const categories = useCategories();
@@ -392,6 +401,25 @@ export function EventEditSection({
     } finally {
       setSaving(false);
     }
+  };
+
+  const pickSky = async (key: string | null) => {
+    const next = withSkyTheme(themeColors, key);
+    const before = themeColors;
+    setThemeColors(next);
+    setSavingSky(true);
+    const { error } = await db
+      .from("events")
+      .update({ theme_colors: next })
+      .eq("id", event.id);
+    setSavingSky(false);
+    if (error) {
+      logger.error("[event-edit] colour theme save failed:", error.message);
+      setThemeColors(before);
+      setNote({ kind: "err", text: "Couldn't save the page colours." });
+      return;
+    }
+    setNote({ kind: "ok", text: "Page colours updated." });
   };
 
   const uploadBanner = async (
@@ -728,6 +756,18 @@ export function EventEditSection({
                   );
                 })}
               </div>
+            </div>
+            <div className="md:col-span-2">
+              <p className="og-label">Event page colours</p>
+              <SkyThemePicker
+                value={skyThemeOf(themeColors)?.key ?? null}
+                disabled={locked || savingSky}
+                onChange={(key) => void pickSky(key)}
+              />
+              <p className="og-sub mt-2 text-xs">
+                Students see these colours behind your event when they open it.
+                &ldquo;From poster&rdquo; matches the colours of your poster.
+              </p>
             </div>
           </div>
         )}

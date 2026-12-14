@@ -1043,10 +1043,11 @@
   --neb-tint-dark: rgba(5, 4, 14, 0.6); /* shade behind top bar and sidebar */
   --neb-line-dark: rgba(255, 255, 255, 0); /* 1px divider: try 0.08 */
 
-  /* Light theme. */
-  --neb-space-light: #f5f3ff;
-  --neb-veil-light: rgba(150, 100, 200, 0.15);
-  --neb-tint-light: rgba(180, 120, 220, 0.18);
+  /* Light theme: warm ivory sky, like the Unicorn Studio scene "5-Point Mesh
+     Gradient (Light)" (its five colours are pinned on the light scene below). */
+  --neb-space-light: #fdf6ee;
+  --neb-veil-light: rgba(253, 246, 238, 0.12);
+  --neb-tint-light: rgba(250, 214, 190, 0.22);
   --neb-line-light: rgba(50, 20, 100, 0.05); /* 1px divider: try 0.07 */
 }
 
@@ -1091,6 +1092,17 @@
   }
   .st-neb-scene[data-mode="light"] {
     background-color: var(--neb-space-light);
+  }
+  /* The Unicorn Studio light scene's colours: lavender top-left, gold
+     top-right, coral centre, pale pink bottom-left, apricot bottom-right.
+     Light theme only, and only when the club did not pick its own colours;
+     the dark sky always takes the event's colours. */
+  .st-neb-scene[data-mode="light"][data-themed="false"] {
+    --neb-color-1: #c9b6ee;
+    --neb-color-2: #f8d89c;
+    --neb-color-3: #f5a38c;
+    --neb-color-4: #f2e4ec;
+    --neb-color-5: #f6bd7a;
   }
   .st-neb-scene[data-ready="true"] {
     opacity: 1;
@@ -1191,13 +1203,7 @@
     opacity: var(--neb-stars);
     transition: opacity 0.9s ease;
   }
-  /* A pale sky has no night: keep only a hint of sparkle on the colour. */
-  .st-neb-scene[data-mode="light"] .st-neb-sky {
-    opacity: calc(var(--neb-stars) * 0.85);
-  }
-  .st-neb-scene[data-mode="light"] .st-neb-star {
-    --a: calc(var(--neb-stars) * 0.85);
-  }
+  /* Light theme: stars at full strength, same twinkle as the dark sky. */
 
   /* Optional Unicorn Studio scene (see NebulaLayer): takes over once loaded. */
   .st-neb-live {
@@ -1272,8 +1278,9 @@
     opacity: calc(0.2 * var(--neb-grain));
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.1 -.1'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   }
+  /* Light theme: no film grain (the light sky is smooth). */
   .st-neb[data-mode="light"] .st-neb-grain {
-    opacity: calc(0.12 * var(--neb-grain));
+    display: none;
   }
 
   /* Over the page, under the bars: what scrolls beneath the top bar (and the

@@ -35,6 +35,7 @@ import { SafeImg } from "./SafeImg";
 import { Poster, bannerFor } from "./Poster";
 import { usePosterPaletteState } from "./usePosterPalette";
 import { useEventAmbience } from "./event-ambience";
+import { skyThemeOf } from "@/lib/events/sky-themes";
 import { CardActionButton } from "./RegistrationCard";
 import { EventRail } from "./EventRail";
 import { registrationState } from "./registration-state";
@@ -61,6 +62,8 @@ type EventDetail = {
   venue: string | null;
   city: string | null;
   banners: Record<string, string> | null;
+  /** The club's colour pick is in `theme_colors.sky` (lib/events/sky-themes). */
+  theme_colors?: Record<string, string> | null;
   club_id: string | null;
   website?: string | null;
   // Lifecycle migration fields (may be missing on older databases).
@@ -154,14 +157,18 @@ export function EventPage({ eventId }: { eventId: string }) {
     };
   }, [eventId]);
 
-  // Poster colours drive the sky and the cards (seeded fallback until read).
-  const { palette, settled } = usePosterPaletteState(
-    event ? bannerFor(event, "16:9") : null,
+  // The colours of the sky and the cards: the club's own pick if it made
+  // one, else the poster's (seeded fallback until the poster is read).
+  const skyTheme = event ? skyThemeOf(event.theme_colors) : null;
+  const poster = usePosterPaletteState(
+    event && !skyTheme ? bannerFor(event, "16:9") : null,
     event?.id ?? eventId
   );
+  const palette = skyTheme ? skyTheme.palette : poster.palette;
+  const settled = skyTheme ? true : poster.settled;
   // The sky behind the page, the top bar and the sidebar: on while this
   // event is open, off again when the page goes.
-  useEventAmbience(event ? event.id : null, palette, settled);
+  useEventAmbience(event ? event.id : null, palette, settled, !!skyTheme);
 
   if (loading) {
     return (

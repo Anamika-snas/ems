@@ -67,6 +67,39 @@ describe("registrationState", () => {
     expect(d.textTone).toBe("err");
   });
 
+  it("keeps the registration and carries the error when a cancel fails", () => {
+    const c = s({
+      reg: { registration_status: "approved" },
+      actionError: "Could not cancel",
+    });
+    expect(c).toMatchObject({
+      key: "registered",
+      canCancel: true,
+      error: "Could not cancel",
+    });
+    // …and no error when nothing failed.
+    expect(
+      s({ reg: { registration_status: "approved" } }).error
+    ).toBeUndefined();
+    expect(
+      s({ reg: { registration_status: "approved" }, actionError: "" }).error
+    ).toBeUndefined();
+  });
+
+  it("words the loading card for a cancel as a cancel", () => {
+    const reg = { registration_status: "approved" };
+    const registering = s({ busy: true });
+    expect(registering.action).toMatchObject({ label: "Registering…" });
+    expect(registering.text).toMatch(/seat is reserved/);
+    const cancelling = s({ reg, busy: true, cancelling: true });
+    expect(cancelling.key).toBe("loading");
+    expect(cancelling.action).toMatchObject({
+      label: "Cancelling…",
+      spinner: true,
+    });
+    expect(cancelling.text).toMatch(/cancelled/);
+  });
+
   it("can't cancel once the event is over, or on team events", () => {
     const reg = { registration_status: "approved" };
     expect(s({ reg, ended: true }).canCancel).toBe(false);

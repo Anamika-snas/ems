@@ -65,7 +65,7 @@ export function useEventLedger(eventId: string | undefined) {
         .eq("event_id", eventId)
         .order("price"),
     ]);
-    // Signed out (demo): registrations are private, so the list is just empty.
+    // Signed out: registrations are private, so the list is just empty.
     const signedOut = regs.error?.status === 401 && !tix.error;
     if ((regs.error && !signedOut) || tix.error) {
       logger.error(

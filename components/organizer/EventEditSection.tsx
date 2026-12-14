@@ -13,8 +13,16 @@ import type { Event as InfoEvent } from "@/components/event-info/types";
 import { supabase } from "@/lib/supabase/browserClient";
 import { useCategories } from "@/components/events/useCategories";
 import { BRANCH_OPTIONS } from "@/lib/college/roll";
-import { skyThemeOf, withSkyTheme } from "@/lib/events/sky-themes";
+import {
+  CUSTOM_KEY,
+  customColorsOf,
+  resolveSky,
+  skyThemeOf,
+  withSkyTheme,
+} from "@/lib/events/sky-themes";
+import { SkyPreview } from "@/components/organizer/SkyPreview";
 import { SkyThemePicker } from "@/components/organizer/SkyThemePicker";
+import { bannerFor } from "@/components/student/Poster";
 
 export type WorkspaceEvent = InfoEvent & {
   description?: string | null;
@@ -248,6 +256,11 @@ export function EventEditSection({
     event.theme_colors ?? null
   );
   const [savingSky, setSavingSky] = useState(false);
+  // The club's own three colours: they follow the colour field while it is
+  // dragged (so the preview does too), and are saved once the choice is made.
+  const [customColors, setCustomColors] = useState<string[]>(() =>
+    customColorsOf(event.theme_colors)
+  );
   const info = useEventInfoData(event, onSaved);
   const [departments, setDepartments] = useState<Department[]>([]);
   const categories = useCategories();
@@ -403,8 +416,8 @@ export function EventEditSection({
     }
   };
 
-  const pickSky = async (key: string | null) => {
-    const next = withSkyTheme(themeColors, key);
+  const pickSky = async (key: string | null, colors = customColors) => {
+    const next = withSkyTheme(themeColors, key, colors);
     const before = themeColors;
     setThemeColors(next);
     setSavingSky(true);
@@ -420,6 +433,9 @@ export function EventEditSection({
       return;
     }
     setNote({ kind: "ok", text: "Page colours updated." });
+    // The workspace keeps its own copy of the event: refresh it, so coming
+    // back to this section later does not show the old pick.
+    onSaved();
   };
 
   const uploadBanner = async (
@@ -762,12 +778,27 @@ export function EventEditSection({
               <SkyThemePicker
                 value={skyThemeOf(themeColors)?.key ?? null}
                 disabled={locked || savingSky}
+                customColors={customColors}
+                posterUrl={bannerFor({ banners }, "16:9")}
                 onChange={(key) => void pickSky(key)}
+                onCustomColors={setCustomColors}
+                onCustomCommit={(colors) => {
+                  setCustomColors(colors);
+                  void pickSky(CUSTOM_KEY, colors);
+                }}
               />
               <p className="og-sub mt-2 text-xs">
                 Students see these colours behind your event when they open it.
-                &ldquo;From poster&rdquo; matches the colours of your poster.
+                &ldquo;From poster&rdquo; uses the colours of your poster.
               </p>
+              <SkyPreview
+                theme={resolveSky(
+                  skyThemeOf(themeColors)?.key ?? null,
+                  customColors
+                )}
+                posterUrl={bannerFor({ banners }, "16:9")}
+                seed={event.id}
+              />
             </div>
           </div>
         )}

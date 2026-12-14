@@ -1,11 +1,14 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { skyCardStyle } from "@/lib/events/sky-themes";
 import { PosterReveal } from "@/components/discover/PosterReveal";
 
 /**
  * Recommendation card: poster on top (kept unobscured, category chip in the
  * corner), then a two-line title and one metadata line. Fixed slots keep
- * every card in a row the same height.
+ * every card in a row the same height. With the event's `theme_colors` it
+ * wears the colours the club picked for the event page.
  */
 export function EventCard({
   href,
@@ -13,6 +16,7 @@ export function EventCard({
   category,
   meta,
   image,
+  themeColors,
   className = "",
 }: {
   href: string;
@@ -20,12 +24,16 @@ export function EventCard({
   category: string;
   meta?: string;
   image: string;
+  themeColors?: unknown;
   className?: string;
 }) {
+  const sky = skyCardStyle(themeColors);
   return (
     <Link
       href={href}
       className={`group dz-card flex min-w-0 flex-col overflow-hidden ${className}`}
+      data-themed={sky ? "true" : undefined}
+      style={sky as CSSProperties | undefined}
     >
       <div className="dz-media aspect-[16/10]">
         <PosterReveal image={image} aspectRatio="16 / 10" />

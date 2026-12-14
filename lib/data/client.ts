@@ -88,8 +88,8 @@ class Query<T = any> implements PromiseLike<DbResult<T>> {
 const PUBLIC_TABLES = new Set(["events", "event_tickets", "event_forms"]);
 
 /**
- * Signed out (the click-through demo): read public tables with the public
- * key instead, so screens show live data. Writes still need a sign-in.
+ * Signed out: read public tables with the public key instead, so screens
+ * show live data. Writes still need a sign-in.
  */
 async function publicRead<T>(req: Request): Promise<DbResult<T>> {
   const { supabase } = await import("@/lib/supabase/browserClient");

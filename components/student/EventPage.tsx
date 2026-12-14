@@ -327,6 +327,7 @@ function EventBody({
   const state = registrationState({
     team,
     busy: r.busy,
+    cancelling: r.cancelling,
     actionError: r.actionError,
     reg: r.reg,
     ended: r.ended,
@@ -463,16 +464,30 @@ function EventBody({
             seats={seats}
             deadline={deadline}
             note={
-              student && r.info && state.key !== "open" ? (
-                <p className="st-ev-note" data-tone={state.pillTone}>
-                  <span>
-                    <strong>{state.title}</strong>
-                    <em className="st-ev-chip" data-tone={state.pillTone}>
-                      {state.pill}
-                    </em>
-                  </span>
-                  {state.text}
-                </p>
+              student && r.info ? (
+                <>
+                  {/* Announced when it changes (registered, declined…). */}
+                  {state.key !== "open" && (
+                    <p
+                      className="st-ev-note"
+                      role="status"
+                      data-tone={state.pillTone}
+                    >
+                      <span>
+                        <strong>{state.title}</strong>
+                        <em className="st-ev-chip" data-tone={state.pillTone}>
+                          {state.pill}
+                        </em>
+                      </span>
+                      {state.text}
+                    </p>
+                  )}
+                  {state.error && (
+                    <p className="st-ev-note" role="alert" data-tone="err">
+                      {state.error}
+                    </p>
+                  )}
+                </>
               ) : null
             }
             action={

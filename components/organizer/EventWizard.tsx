@@ -1,7 +1,14 @@
 "use client";
 
 import type React from "react";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -29,7 +36,13 @@ import { StageBadge } from "@/components/events/StageBadge";
 import { formatINR } from "@/components/organizer/format";
 import { submitProblems } from "@/lib/events/submit-check";
 import { eventStage } from "@/lib/events/lifecycle";
-import { skyThemeOf, withSkyTheme } from "@/lib/events/sky-themes";
+import {
+  customColorsOf,
+  resolveSky,
+  skyThemeOf,
+  withSkyTheme,
+} from "@/lib/events/sky-themes";
+import { SkyPreview } from "@/components/organizer/SkyPreview";
 import { SkyThemePicker } from "@/components/organizer/SkyThemePicker";
 
 type Dept = { id: string; code: string; name: string };
@@ -342,10 +355,22 @@ export function EventWizard({ eventId }: { eventId?: string }) {
   const [departments, setDepartments] = useState<Dept[]>([]);
   const [clubName, setClubName] = useState<string>("");
   const [banner, setBanner] = useState<string | null>(null);
-  // The club's colour pick for the event page (a key from sky-themes), and
-  // whether it changed since the last save: an unchanged pick is not written.
+  // The club's colour pick for the event page (a key from sky-themes, or
+  // "custom" with its own three colours), and whether it changed since the
+  // last save: an unchanged pick is not written.
   const [sky, setSky] = useState<string | null>(null);
+  const [skyColors, setSkyColors] = useState<string[]>(() =>
+    customColorsOf(null)
+  );
   const [skyTouched, setSkyTouched] = useState(false);
+  // Counts the club's colour picks, so a save can tell whether a newer pick
+  // arrived while it was in flight (that one is still unsaved).
+  const skyPicks = useRef(0);
+  const pickedSky = () => {
+    skyPicks.current += 1;
+    setSkyTouched(true);
+    setDirty(true);
+  };
 
   useEffect(() => {
     supabase
@@ -389,6 +414,7 @@ export function EventWizard({ eventId }: { eventId?: string }) {
         const b = r.banners as Record<string, string> | null;
         setBanner(b?.["16:9"] ?? b?.["1x1"] ?? null);
         setSky(skyThemeOf(r.theme_colors)?.key ?? null);
+        setSkyColors(customColorsOf(r.theme_colors));
       });
     return () => {
       cancelled = true;
@@ -443,10 +469,11 @@ export function EventWizard({ eventId }: { eventId?: string }) {
       }
       setBusy("save");
       setNote(null);
+      const picksAtStart = skyPicks.current;
       try {
         const values: Record<string, unknown> = toRow(form);
         const colours = skyTouched
-          ? withSkyTheme(row?.theme_colors, sky)
+          ? withSkyTheme(row?.theme_colors, sky, skyColors)
           : undefined;
         if (skyTouched) values.theme_colors = colours;
         if (id) {
@@ -470,8 +497,11 @@ export function EventWizard({ eventId }: { eventId?: string }) {
             `/club/event/${created.id}/edit`
           );
         }
-        setDirty(false);
-        setSkyTouched(false);
+        // A colour picked while this save was in flight is not in it: keep
+        // it marked as unsaved so the next save writes it.
+        const newerPick = skyPicks.current !== picksAtStart;
+        setDirty(newerPick);
+        setSkyTouched(newerPick);
         if (!quiet) setNote({ kind: "ok", text: "Draft saved." });
         return id ?? (window.location.pathname.split("/")[3] || null);
       } catch (e) {
@@ -491,7 +521,7 @@ export function EventWizard({ eventId }: { eventId?: string }) {
         setBusy(null);
       }
     },
-    [form, id, row, sky, skyTouched]
+    [form, id, row, sky, skyColors, skyTouched]
   );
 
   const go = (next: StepId) => {
@@ -925,16 +955,26 @@ export function EventWizard({ eventId }: { eventId?: string }) {
               <SkyThemePicker
                 value={sky}
                 disabled={locked}
+                customColors={skyColors}
+                posterUrl={banner}
                 onChange={(key) => {
                   setSky(key);
-                  setSkyTouched(true);
-                  setDirty(true);
+                  pickedSky();
+                }}
+                onCustomColors={(colors) => {
+                  setSkyColors(colors);
+                  pickedSky();
                 }}
               />
               <p className="og-sub mt-2 text-xs">
                 Students see these colours behind your event when they open it.
-                &ldquo;From poster&rdquo; matches the colours of your poster.
+                &ldquo;From poster&rdquo; uses the colours of your poster.
               </p>
+              <SkyPreview
+                theme={resolveSky(sky, skyColors)}
+                posterUrl={banner}
+                seed={id ?? "new-event"}
+              />
             </div>
             {field(
               "category",

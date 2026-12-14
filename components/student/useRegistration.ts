@@ -39,6 +39,8 @@ export function useRegistration(
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // `busy` while the action is a cancel (the card words it differently).
+  const [cancelling, setCancelling] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
 
@@ -119,6 +121,7 @@ export function useRegistration(
   const cancel = async () => {
     if (!confirm("Cancel your registration for this event?")) return;
     setBusy(true);
+    setCancelling(true);
     setActionError(null);
     try {
       const res = await fetch(`/api/events/${eventId}/registration`, {
@@ -131,6 +134,7 @@ export function useRegistration(
       setActionError(e instanceof Error ? e.message : "Could not cancel");
     } finally {
       setBusy(false);
+      setCancelling(false);
     }
   };
 
@@ -155,6 +159,7 @@ export function useRegistration(
     selected,
     setSelected,
     busy,
+    cancelling,
     actionError,
     register,
     cancel,

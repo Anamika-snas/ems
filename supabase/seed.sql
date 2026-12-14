@@ -16,7 +16,7 @@ VALUES
     'demo@example.com',
     'Demo Club',
     null,
-    'user', -- scripts/setup-demo-accounts.mjs treats demo@example.com as the student demo
+    'user',
     NOW(),
     NOW()
   ),

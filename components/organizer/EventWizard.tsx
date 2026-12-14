@@ -29,6 +29,8 @@ import { StageBadge } from "@/components/events/StageBadge";
 import { formatINR } from "@/components/organizer/format";
 import { submitProblems } from "@/lib/events/submit-check";
 import { eventStage } from "@/lib/events/lifecycle";
+import { skyThemeOf, withSkyTheme } from "@/lib/events/sky-themes";
+import { SkyThemePicker } from "@/components/organizer/SkyThemePicker";
 
 type Dept = { id: string; code: string; name: string };
 type Faq = { q: string; a: string };
@@ -340,6 +342,10 @@ export function EventWizard({ eventId }: { eventId?: string }) {
   const [departments, setDepartments] = useState<Dept[]>([]);
   const [clubName, setClubName] = useState<string>("");
   const [banner, setBanner] = useState<string | null>(null);
+  // The club's colour pick for the event page (a key from sky-themes), and
+  // whether it changed since the last save: an unchanged pick is not written.
+  const [sky, setSky] = useState<string | null>(null);
+  const [skyTouched, setSkyTouched] = useState(false);
 
   useEffect(() => {
     supabase
@@ -382,6 +388,7 @@ export function EventWizard({ eventId }: { eventId?: string }) {
         setForm(fromRow(r));
         const b = r.banners as Record<string, string> | null;
         setBanner(b?.["16:9"] ?? b?.["1x1"] ?? null);
+        setSky(skyThemeOf(r.theme_colors)?.key ?? null);
       });
     return () => {
       cancelled = true;
@@ -437,10 +444,16 @@ export function EventWizard({ eventId }: { eventId?: string }) {
       setBusy("save");
       setNote(null);
       try {
-        const values = toRow(form);
+        const values: Record<string, unknown> = toRow(form);
+        const colours = skyTouched
+          ? withSkyTheme(row?.theme_colors, sky)
+          : undefined;
+        if (skyTouched) values.theme_colors = colours;
         if (id) {
           const { error } = await db.from("events").update(values).eq("id", id);
           if (error) throw error;
+          if (skyTouched)
+            setRow((r) => (r ? { ...r, theme_colors: colours } : r));
         } else {
           const { data, error } = await db
             .from("events")
@@ -458,6 +471,7 @@ export function EventWizard({ eventId }: { eventId?: string }) {
           );
         }
         setDirty(false);
+        setSkyTouched(false);
         if (!quiet) setNote({ kind: "ok", text: "Draft saved." });
         return id ?? (window.location.pathname.split("/")[3] || null);
       } catch (e) {
@@ -477,7 +491,7 @@ export function EventWizard({ eventId }: { eventId?: string }) {
         setBusy(null);
       }
     },
-    [form, id]
+    [form, id, row, sky, skyTouched]
   );
 
   const go = (next: StepId) => {
@@ -905,6 +919,22 @@ export function EventWizard({ eventId }: { eventId?: string }) {
                   Image, up to 5 MB. Wide (16:9) works best.
                 </p>
               </div>
+            </div>
+            <div className="md:col-span-2">
+              <p className="og-label">Event page colours</p>
+              <SkyThemePicker
+                value={sky}
+                disabled={locked}
+                onChange={(key) => {
+                  setSky(key);
+                  setSkyTouched(true);
+                  setDirty(true);
+                }}
+              />
+              <p className="og-sub mt-2 text-xs">
+                Students see these colours behind your event when they open it.
+                &ldquo;From poster&rdquo; matches the colours of your poster.
+              </p>
             </div>
             {field(
               "category",

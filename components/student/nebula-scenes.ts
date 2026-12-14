@@ -7,6 +7,8 @@ export type Spec = {
   /** The event (seeds the shape of the clouds). */
   key: string;
   palette: string[];
+  /** The club picked the colours: draw clouds in them, in either theme. */
+  themed: boolean;
   mode: Mode;
   /** Phones: one cloud layer, fewer stars. */
   lite: boolean;

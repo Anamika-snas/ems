@@ -13,6 +13,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { storageUploadSchema } from "@/lib/api/schemas";
 import { authorizeEventStoragePath } from "@/lib/api/storage-auth";
 import { extractEventTheme } from "@/lib/utils/theme-color.server";
+import { SKY_KEY } from "@/lib/events/sky-themes";
 import {
   forbidden,
   ok,
@@ -88,9 +89,21 @@ export async function POST(req: NextRequest) {
       try {
         const theme = await extractEventTheme(buffer);
         if (theme) {
+          // Keep the club's own colour pick (theme_colors.sky), if it has one.
+          const { data: current } = await supabaseAdmin
+            .from("events")
+            .select("theme_colors")
+            .eq("id", eventId)
+            .maybeSingle();
+          const picked = current?.theme_colors?.[SKY_KEY];
           const { error: themeError } = await supabaseAdmin
             .from("events")
-            .update({ theme_colors: theme })
+            .update({
+              theme_colors:
+                typeof picked === "string"
+                  ? { ...theme, [SKY_KEY]: picked }
+                  : theme,
+            })
             .eq("id", eventId);
           if (themeError) {
             console.error(

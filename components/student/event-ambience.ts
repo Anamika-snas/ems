@@ -17,6 +17,8 @@ export type Ambience = {
   /** Which event is open (its id). Also seeds the shape of the clouds. */
   key: string;
   palette: Palette;
+  /** The club picked these colours (they are not read from the poster). */
+  themed: boolean;
 };
 
 let current: Ambience | null = null;
@@ -27,10 +29,15 @@ const samePalette = (a: Palette, b: Palette) =>
   a.length === b.length && a.every((colour, i) => colour === b[i]);
 
 /** Turn the sky on for an event, or re-tint it when its colours change. */
-export function openAmbience(key: string, palette: Palette) {
-  if (current && current.key === key && samePalette(current.palette, palette))
+export function openAmbience(key: string, palette: Palette, themed = false) {
+  if (
+    current &&
+    current.key === key &&
+    current.themed === themed &&
+    samePalette(current.palette, palette)
+  )
     return;
-  current = { key, palette: [...palette] };
+  current = { key, palette: [...palette], themed };
   emit();
 }
 
@@ -73,7 +80,8 @@ const POSTER_GRACE_MS = 900;
 export function useEventAmbience(
   key: string | null,
   palette: Palette,
-  settled: boolean
+  settled: boolean,
+  themed = false
 ) {
   const [waited, setWaited] = useState<string | null>(null);
   useEffect(() => {
@@ -87,8 +95,8 @@ export function useEventAmbience(
   const colours = palette.join("|");
 
   useEffect(() => {
-    if (key && ready) openAmbience(key, colours.split("|"));
-  }, [key, ready, colours]);
+    if (key && ready) openAmbience(key, colours.split("|"), themed);
+  }, [key, ready, colours, themed]);
 
   useEffect(() => {
     if (!key) return;

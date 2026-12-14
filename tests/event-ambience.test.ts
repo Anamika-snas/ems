@@ -29,7 +29,7 @@ describe("ambience store", () => {
     const stop = subscribeAmbience(heard);
 
     openAmbience("e1", GOLD);
-    expect(getAmbience()).toEqual({ key: "e1", palette: GOLD });
+    expect(getAmbience()).toEqual({ key: "e1", palette: GOLD, themed: false });
     expect(heard).toHaveBeenCalledTimes(1);
 
     // Same event, same colours (a new array): nothing to do.
@@ -73,7 +73,7 @@ describe("ambience store", () => {
     const { result } = renderHook(() => useAmbience());
     expect(result.current).toBeNull();
     act(() => openAmbience("e1", GOLD));
-    expect(result.current).toEqual({ key: "e1", palette: GOLD });
+    expect(result.current).toEqual({ key: "e1", palette: GOLD, themed: false });
     act(() => closeAmbience("e1"));
     expect(result.current).toBeNull();
   });
@@ -101,7 +101,7 @@ describe("useEventAmbience (the event page's trigger)", () => {
     expect(getAmbience()).toBeNull();
 
     page.rerender({ id: "e1", palette: TEAL, settled: true });
-    expect(getAmbience()).toEqual({ key: "e1", palette: TEAL });
+    expect(getAmbience()).toEqual({ key: "e1", palette: TEAL, themed: false });
   });
 
   it("does not wait for ever on a slow poster, then re-tints when it lands", () => {
@@ -113,10 +113,10 @@ describe("useEventAmbience (the event page's trigger)", () => {
     act(() => {
       vi.advanceTimersByTime(400);
     });
-    expect(getAmbience()).toEqual({ key: "e1", palette: GOLD });
+    expect(getAmbience()).toEqual({ key: "e1", palette: GOLD, themed: false });
 
     page.rerender({ id: "e1", palette: TEAL, settled: true });
-    expect(getAmbience()).toEqual({ key: "e1", palette: TEAL });
+    expect(getAmbience()).toEqual({ key: "e1", palette: TEAL, themed: false });
   });
 
   it("closes when the page goes", () => {
@@ -132,6 +132,6 @@ describe("useEventAmbience (the event page's trigger)", () => {
     page.rerender({ id: "e2", palette: TEAL, settled: false });
     expect(getAmbience()).toBeNull();
     page.rerender({ id: "e2", palette: TEAL, settled: true });
-    expect(getAmbience()).toEqual({ key: "e2", palette: TEAL });
+    expect(getAmbience()).toEqual({ key: "e2", palette: TEAL, themed: false });
   });
 });

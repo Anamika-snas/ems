@@ -108,6 +108,13 @@ export const ADMIN_GROUPS: AdminGroup[] = [
         subtitle:
           "Today's and running events with registrations, seats and check-ins. Updates every 15 seconds.",
       },
+      {
+        tab: "suggestions",
+        label: "Student suggestions",
+        title: "Student suggestions",
+        subtitle:
+          "Events students would like on campus. Accept, reject or take one up for review; the student sees your answer.",
+      },
     ],
   },
   {

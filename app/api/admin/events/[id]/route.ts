@@ -10,6 +10,7 @@
 import { audit } from "@/lib/audit/log";
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { announceChanges, rememberDetails } from "@/lib/events/notify-changes";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { adminUpdateEventSchema, eventIdSchema } from "@/lib/api/schemas";
 import {
@@ -67,18 +68,29 @@ export async function PATCH(req: Request, { params }: RouteContext) {
     update.additional_details = change.description;
   }
 
-  const { data, error } = await supabaseAdmin
+  const { data: before } = await supabaseAdmin
+    .from("events")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (!before) return notFound("Event not found");
+  if (change.status)
+    Object.assign(update, rememberDetails(before, change.status));
+
+  const { data: saved, error } = await supabaseAdmin
     .from("events")
     .update(update)
     .eq("id", id)
-    .select("id, status")
+    .select("*")
     .maybeSingle();
 
   if (error) {
     logger.error("[admin/events] update error:", error.message);
     return serverError("Could not update the event");
   }
-  if (!data) return notFound("Event not found");
+  if (!saved) return notFound("Event not found");
+  const data = { id: saved.id, status: saved.status };
+  await announceChanges(before, saved);
 
   await audit({
     actor: { ...guard.admin, role: "admin" },

@@ -43,6 +43,7 @@ import type { Palette } from "@/lib/utils/palette";
 import { EventSchedule } from "./EventSchedule";
 import { CheckinPass } from "./CheckinPass";
 import { EventWinners } from "./EventWinners";
+import { FeedbackPanel } from "./FeedbackPanel";
 import { TeamPanel } from "./TeamPanel";
 import {
   StudentDetailsForm,
@@ -512,7 +513,7 @@ function EventBody({
               )
             }
             footer={
-              student && state.canCancel ? (
+              student && state.canCancel && r.info?.cancellation.ok ? (
                 <button
                   type="button"
                   onClick={r.cancel}
@@ -521,6 +522,10 @@ function EventBody({
                 >
                   {r.busy ? "Cancelling…" : "Cancel registration"}
                 </button>
+              ) : student && state.canCancel && r.info ? (
+                <p className="text-center text-xs text-[var(--og-muted)]">
+                  {r.info.cancellation.reason}
+                </p>
               ) : null
             }
             onShare={share}
@@ -552,6 +557,8 @@ function EventBody({
         <EventSchedule eventId={event.id} />
 
         <EventWinners eventId={event.id} />
+
+        {student && r.signedIn && <FeedbackPanel eventId={event.id} />}
 
         {event.clubs && (
           <section className="mt-20" aria-labelledby="org-h">

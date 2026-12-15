@@ -10,6 +10,7 @@ import logger from "@/lib/logger";
 import { getActor } from "@/lib/auth/actor";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { dataRequestSchema, runDataRequest } from "@/lib/data/gateway";
+import { notifyRegistrationStatus } from "@/lib/events/notify-status";
 import { NextResponse } from "next/server";
 import { unauthorized, validationError } from "@/lib/api/response";
 
@@ -25,8 +26,16 @@ export async function POST(req: Request) {
   const parsed = dataRequestSchema.safeParse(body ?? {});
   if (!parsed.success) return validationError(parsed.error.issues);
 
-  const result = await runDataRequest(supabaseAdmin, actor, parsed.data);
+  const q = parsed.data;
+  const result = await runDataRequest(supabaseAdmin, actor, q);
   if (result.status === 200) {
+    if (q.table === "event_participants" && q.action === "update") {
+      // The students whose registration was just decided (found by row id).
+      const ids = q.filters
+        .filter((f) => f.column === "id")
+        .flatMap((f) => (f.op === "in" ? (f.value as string[]) : [f.value]));
+      await notifyRegistrationStatus(ids.map(String));
+    }
     return NextResponse.json({ data: result.data });
   }
   if (result.status === 500) {

@@ -5,7 +5,7 @@ import { BookingsView } from "@/components/student/BookingsView";
 export default function BookingsPage() {
   return (
     <RoleGate allow={["student"]}>
-      <StudentRailShell title="Bookings">
+      <StudentRailShell title="My registrations">
         <BookingsView />
       </StudentRailShell>
     </RoleGate>

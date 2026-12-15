@@ -19,6 +19,12 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getActor } from "@/lib/auth/actor";
 import { isLive } from "@/lib/events/visibility";
 import {
+  cancellationRule,
+  type CancellationRule,
+} from "@/lib/events/cancellation";
+import { notifyUsers } from "@/lib/notifications";
+import { attendedAt } from "@/lib/student/records";
+import {
   loadStudentProfile,
   participantDetails,
   saveParticipantDetails,
@@ -69,6 +75,8 @@ export interface RegistrationInfo {
   check: RegistrationCheck;
   /** The signed-in student's details (roll, branch…) for the form. */
   profile: StudentProfile | null;
+  /** May the caller cancel their registration, and until when. */
+  cancellation: CancellationRule;
 }
 
 /** Messages raised by the SQL functions → HTTP responses. */
@@ -173,6 +181,10 @@ export async function GET(_req: Request, ctx: RouteContext) {
         takenRes.count ?? 0
       ),
       profile,
+      cancellation: cancellationRule(
+        eventRes.data,
+        !!(email && mineRes.data && (await attendedAt(eventId, email)))
+      ),
     };
     return ok(info);
   } catch (err) {
@@ -265,6 +277,26 @@ export async function POST(req: Request, ctx: RouteContext) {
   await saveParticipantDetails(eventId, email, details, parsed.data.details);
 
   const { already_registered, ...registration } = row;
+  if (!already_registered) {
+    const waiting = row.pass_type === "waitlist";
+    const confirmed = !waiting && row.registration_status === "approved";
+    await notifyUsers([actor.id], {
+      kind: "registration",
+      title: waiting
+        ? `You're on the waitlist for ${ev.name}`
+        : confirmed
+          ? `You're registered for ${ev.name}`
+          : `Registration received for ${ev.name}`,
+      body: waiting
+        ? "We'll tell you if a seat opens up."
+        : confirmed
+          ? "Your entry pass is ready under My registrations."
+          : "The organizers will confirm it.",
+      href: "/bookings",
+      event_id: eventId,
+      dedupe_key: `reg:${row.id}:created`,
+    });
+  }
   return already_registered ? ok(registration) : created(registration);
 }
 
@@ -279,7 +311,7 @@ export async function DELETE(_req: Request, ctx: RouteContext) {
   // Team members leave through /api/events/[id]/teams (keeps teams whole).
   const { data: ev } = await supabaseAdmin
     .from("events")
-    .select("participation")
+    .select("*")
     .eq("id", eventId)
     .maybeSingle();
   const { data: inTeam } = await supabaseAdmin
@@ -290,6 +322,10 @@ export async function DELETE(_req: Request, ctx: RouteContext) {
     .maybeSingle();
   if (ev?.participation === "team" || inTeam) {
     return conflict("You registered with a team. Leave your team instead.");
+  }
+  if (ev) {
+    const rule = cancellationRule(ev, !!(await attendedAt(eventId, email)));
+    if (!rule.ok) return conflict(rule.reason ?? "You can't cancel now.");
   }
 
   const { data, error } = await supabaseAdmin.rpc("cancel_event_registration", {

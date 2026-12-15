@@ -103,6 +103,7 @@ const WORKFLOW_KEYS = [
   "results_status",
   "results_published_at",
   "archived_at",
+  "approved_details",
 ];
 
 function eventAsFacts(row: Row): EventFacts {

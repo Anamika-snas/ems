@@ -32,6 +32,10 @@ vi.mock("@/lib/supabase/admin", () => ({
         eq: () => chain,
         neq: () => chain,
         ilike: () => chain,
+        or: () => chain,
+        order: () => chain,
+        limit: () => chain,
+        upsert: () => Promise.resolve({ error: null }),
         maybeSingle: () =>
           Promise.resolve({
             data: table === "events" ? eventRow.current : null,

@@ -18,15 +18,12 @@
 import logger from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getActor, type Actor } from "@/lib/auth/actor";
-import { checkRegistration } from "@/lib/events/registration-rules";
+import { cancellationRule } from "@/lib/events/cancellation";
+import { enterTeam, mapTeamError } from "@/lib/events/enter-team";
+import { attendedAt } from "@/lib/student/records";
 import { allowsTeams } from "@/lib/events/lifecycle";
 import { eventIdSchema, teamActionSchema } from "@/lib/api/schemas";
 import { parseRoll, rollFromEmail } from "@/lib/college/roll";
-import {
-  loadStudentProfile,
-  participantDetails,
-  saveParticipantDetails,
-} from "@/lib/college/student-profile";
 import {
   badRequest,
   conflict,
@@ -69,36 +66,6 @@ export interface TeamsInfo {
   mine: Team | null;
   /** Managers only: every team. */
   teams: Team[] | null;
-}
-
-/** Postgres exception → message for the student. */
-const DB_ERRORS: Record<string, [number, string]> = {
-  TEAM_NAME_REQUIRED: [400, "Give your team a name."],
-  NOT_TEAM_EVENT: [409, "This is not a team event."],
-  ALREADY_IN_TEAM: [409, "You're already in a team for this event."],
-  TEAM_NAME_TAKEN: [409, "That team name is taken. Pick another."],
-  TEAMS_FULL: [409, "No more teams can join this event."],
-  TEAM_NOT_FOUND: [404, "No team with that invite code for this event."],
-  TEAM_FULL: [409, "That team is already full."],
-  NOT_TEAM_LEADER: [403, "Only the team leader can remove members."],
-  LEADER_HAS_MEMBERS: [
-    409,
-    "Remove your teammates first, or ask them to leave. Then you can leave.",
-  ],
-  EVENT_NOT_OPEN: [409, "Registration is not open for this event."],
-  EVENT_ENDED: [409, "This event has ended."],
-  TICKET_REQUIRED: [400, "Choose a pass first."],
-  TICKET_NOT_FOUND: [400, "That pass is not available for this event."],
-};
-
-function mapDbError(message: string) {
-  const key = Object.keys(DB_ERRORS).find((k) => message.includes(k));
-  if (!key) return null;
-  const [status, text] = DB_ERRORS[key];
-  if (status === 400) return badRequest(text);
-  if (status === 403) return forbidden(text);
-  if (status === 404) return notFound(text);
-  return conflict(text);
 }
 
 function manages(actor: Actor, ev: { club_id: string | null; hosted: string }) {
@@ -263,52 +230,32 @@ export async function POST(req: Request, ctx: RouteContext) {
   if (!allowsTeams(ev.participation))
     return conflict("This is not a team event.");
 
-  const profile = await loadStudentProfile(actor.email);
-
   if (input.action === "create" || input.action === "join") {
-    // Same rules as solo registration, for this student. Team count is
-    // checked inside team_create; a team that exists may still take members.
-    // Each member is a real student with a college roll number.
-    if (!profile.roll_no) {
-      return conflict(
-        "Join with your college account (roll number email, like 24r21a0501@mlrit.ac.in)."
-      );
-    }
-    const details = participantDetails(profile, input.details);
-    if (!details.phone) return badRequest("Add your contact number.");
-    const check = checkRegistration(
-      ev,
-      { ...actor, departmentId: profile.department_id },
-      0
-    );
-    if (!check.ok) return conflict(check.reason);
-    const name = details.name;
-
-    const { data: teamId, error: rpcErr } =
-      input.action === "create"
-        ? await supabaseAdmin.rpc("team_create", {
-            p_event_id: eventId,
-            p_team_name: input.name,
-            p_email: actor.email,
-            p_name: name,
-            p_ticket_id: input.ticket_id ?? null,
-          })
-        : await supabaseAdmin.rpc("team_join", {
-            p_event_id: eventId,
-            p_code: input.code,
-            p_email: actor.email,
-            p_name: name,
-            p_ticket_id: input.ticket_id ?? null,
-          });
-    if (rpcErr) {
-      const mapped = mapDbError(rpcErr.message);
-      if (mapped) return mapped;
-      logger.error(`[teams] ${input.action} error:`, rpcErr.message);
-      return serverError("Could not update the team. Please try again.");
-    }
-    await saveParticipantDetails(eventId, actor.email, details, input.details);
-    return created({ team_id: teamId });
+    const entered = await enterTeam(actor, ev, eventId, {
+      details: input.details,
+      ticket_id: input.ticket_id,
+      ...(input.action === "create"
+        ? { create: input.name }
+        : { code: input.code }),
+    });
+    if (entered.error) return entered.error;
+    return created({ team_id: entered.teamId });
   }
+
+  // Leaving cancels a registration, so the event's cancellation rule and
+  // check-in apply to whoever is leaving.
+  const leaver = input.action === "remove" ? input.email : actor.email;
+  if (input.action === "remove") {
+    const { data: leads } = await supabaseAdmin
+      .from("event_teams")
+      .select("id")
+      .eq("event_id", eventId)
+      .eq("leader_email", actor.email)
+      .maybeSingle();
+    if (!leads) return forbidden("Only the team leader can remove members.");
+  }
+  const rule = cancellationRule(ev, !!(await attendedAt(eventId, leaver)));
+  if (!rule.ok) return conflict(rule.reason ?? "You can't leave now.");
 
   const { data: done, error: leaveErr } = await supabaseAdmin.rpc(
     "team_leave",
@@ -319,7 +266,7 @@ export async function POST(req: Request, ctx: RouteContext) {
     }
   );
   if (leaveErr) {
-    const mapped = mapDbError(leaveErr.message);
+    const mapped = mapTeamError(leaveErr.message);
     if (mapped) return mapped;
     logger.error("[teams] leave error:", leaveErr.message);
     return serverError("Could not update the team. Please try again.");

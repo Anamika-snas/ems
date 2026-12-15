@@ -13,6 +13,8 @@ export type SheetData = {
   club_name: string | null;
   /** Absolute verify link printed on the sheet; omitted in previews. */
   verify_url?: string;
+  /** QR image of the verify link; omitted in previews. */
+  verify_qr?: string;
 };
 
 const fmt = (iso: string | null) =>
@@ -131,6 +133,14 @@ export function CertificateSheet({ c }: { c: SheetData }) {
               </div>
             ))}
           </div>
+          {c.verify_qr && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={c.verify_qr}
+              alt="QR code to verify this certificate"
+              className="absolute right-[5cqw] top-[5cqw] size-[8cqw] bg-white"
+            />
+          )}
           <p className="absolute bottom-[3.4cqw] left-0 right-0 text-center font-mono text-[1cqw] opacity-55">
             {c.serial}
             {c.issued_at && <> · Issued {fmt(c.issued_at)}</>}

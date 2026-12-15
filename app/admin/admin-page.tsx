@@ -26,6 +26,7 @@ import { BudgetAdmin } from "@/components/admin/BudgetAdmin";
 import { ResourcesAdmin } from "@/components/admin/ResourcesAdmin";
 import { CertificatesAdmin } from "@/components/admin/CertificatesAdmin";
 import { SemesterReviews } from "@/components/admin/SemesterReviews";
+import { SuggestionsAdmin } from "@/components/admin/SuggestionsAdmin";
 import { ChangePassword } from "@/components/change-password";
 import { ADMIN_GROUPS, findTab } from "@/lib/admin/nav";
 
@@ -41,6 +42,7 @@ const SCREENS: Record<string, () => React.ReactNode> = {
   approvals: () => <ManageSelfHostedEvents />,
   calendar: () => <EventCalendarAdmin />,
   monitoring: () => <LiveMonitoring />,
+  suggestions: () => <SuggestionsAdmin />,
   budget: () => <BudgetAdmin />,
   resources: () => <ResourcesAdmin />,
   certificates: () => <CertificatesAdmin />,

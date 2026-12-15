@@ -6,6 +6,7 @@ import { CalendarClock, CalendarPlus, Search, Users } from "lucide-react";
 import { HeroBanner } from "@/components/discover/HeroBanner";
 import { clubHref, clubLogo } from "@/components/discover/types";
 import { ErrorState } from "@/components/discover/LoadStates";
+import { MyClubs } from "@/components/clubs/MyClubs";
 import { SafeImg } from "@/components/student/SafeImg";
 import {
   friendlyError,
@@ -221,6 +222,8 @@ export default function ClubsPage() {
           ),
         }}
       />
+
+      <MyClubs />
 
       <section aria-labelledby="all-clubs">
         <div className="flex flex-wrap items-end justify-between gap-3">

@@ -1,71 +1,72 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import type React from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useSession } from "next-auth/react";
-import { CalendarDays, Clock, Crown, MapPin, Users } from "lucide-react";
+import { CalendarDays, Clock, MapPin, Users } from "lucide-react";
 import type { MyTeam } from "@/app/api/me/teams/route";
-import {
-  useMyBookings,
-  type Booking,
-} from "@/components/discover/useMyBookings";
-import { friendlyError } from "@/components/discover/useEvents";
+import type { MyRegistrationRow } from "@/app/api/me/registrations/route";
+import { send, useApi } from "@/components/admin/kit";
 import { shortRange } from "@/components/organizer/format";
+import { CheckinPass } from "./CheckinPass";
+import { TeamList } from "./TeamList";
 
 type When = "upcoming" | "past";
 const timeFmt = new Intl.DateTimeFormat("en-IN", {
   hour: "numeric",
   minute: "2-digit",
 });
+const dateTimeFmt = new Intl.DateTimeFormat("en-IN", {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
 
-function statusPill(b: Booking) {
-  if (b.pass_type === "waitlist")
+function statusPill(r: MyRegistrationRow) {
+  if (r.event.cancelled)
+    return <span className="og-pill og-pill--bad">Event cancelled</span>;
+  if (r.checked_in_at)
+    return <span className="og-pill og-pill--ok">Attended</span>;
+  if (r.status === "waitlist")
     return <span className="og-pill og-pill--wait">Waitlist</span>;
-  if (b.registration_status === "approved")
+  if (r.status === "confirmed")
     return <span className="og-pill og-pill--ok">Confirmed</span>;
-  if (b.registration_status === "rejected")
+  if (r.status === "rejected")
     return <span className="og-pill og-pill--bad">Declined</span>;
   return <span className="og-pill og-pill--warn">Pending</span>;
 }
 
+const endOf = (r: MyRegistrationRow) =>
+  new Date(r.event.end_datetime || r.event.start_datetime || 0).getTime();
+
 /** The student's registrations as ticket stubs, upcoming or past. */
 export function BookingsView() {
-  const { data: session, status: auth } = useSession();
-  const email =
-    auth === "authenticated" ? (session?.user?.email ?? null) : null;
-  const mine = useMyBookings(email);
-  const { bookings, status } = mine;
-  const { error, retry } = mine;
+  const api = useApi<{ registrations: MyRegistrationRow[] }>(
+    "/api/me/registrations"
+  );
+  const teamsApi = useApi<{ teams: MyTeam[] }>("/api/me/teams");
+  const teams = teamsApi.data?.teams ?? [];
   const [picked, setPicked] = useState<When | null>(null);
   const [now] = useState(() => Date.now());
-  const [teams, setTeams] = useState<MyTeam[]>([]);
-  useEffect(() => {
-    if (!email) return;
-    fetch("/api/me/teams", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((b) => b?.data?.teams && setTeams(b.data.teams))
-      .catch(() => {});
-  }, [email]);
 
-  const split = useMemo(() => {
-    const ends = (b: Booking) =>
-      new Date(b.event.end_datetime || b.event.start_datetime || 0).getTime();
-    const up = bookings
-      .filter((b) => ends(b) >= now)
-      .sort((a, b) => ends(a) - ends(b));
-    const past = bookings
-      .filter((b) => ends(b) < now)
-      .sort((a, b) => ends(b) - ends(a));
-    return { upcoming: up, past };
-  }, [bookings, now]);
+  const rows = useMemo(() => api.data?.registrations ?? [], [api.data]);
+  const split = useMemo(
+    () => ({
+      upcoming: rows
+        .filter((r) => endOf(r) >= now)
+        .sort((a, b) => endOf(a) - endOf(b)),
+      past: rows
+        .filter((r) => endOf(r) < now)
+        .sort((a, b) => endOf(b) - endOf(a)),
+    }),
+    [rows, now]
+  );
 
   // Until the student picks, open on Past when nothing is upcoming.
   const when: When =
     picked ??
     (split.upcoming.length === 0 && split.past.length ? "past" : "upcoming");
-  const setWhen = setPicked;
   const list = split[when];
-  const loading = auth === "loading" || (email && status === "loading");
+  const loading = !api.data && !api.error;
 
   return (
     <>
@@ -77,45 +78,13 @@ export function BookingsView() {
           >
             <Users className="size-4" aria-hidden /> My teams
           </h2>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {teams.map((t) => {
-              const short = (t.team_min ?? 1) - t.members;
-              return (
-                <li key={t.team_id}>
-                  <Link
-                    href={`/events/${t.event_id}#team`}
-                    className="st-dash block p-4 hover:border-[var(--og-line-strong)]"
-                  >
-                    <span className="flex items-center gap-2 font-semibold">
-                      {t.team_name}
-                      {t.role === "leader" && (
-                        <Crown
-                          className="size-3.5 text-[var(--og-warn-text,#b45309)]"
-                          aria-label="You lead this team"
-                        />
-                      )}
-                      <span
-                        className={`og-pill ml-auto ${short > 0 ? "og-pill--warn" : "og-pill--ok"}`}
-                      >
-                        {short > 0
-                          ? `Need ${short} more`
-                          : `${t.members} members`}
-                      </span>
-                    </span>
-                    <span className="og-sub mt-1 block truncate text-xs">
-                      {t.event_name}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <TeamList teams={teams} />
         </section>
       )}
       <div className="mb-5 flex items-center justify-between gap-3">
         <p className="og-sub">
-          {status === "ready"
-            ? `${bookings.length} registration${bookings.length === 1 ? "" : "s"}`
+          {api.data
+            ? `${rows.length} registration${rows.length === 1 ? "" : "s"}`
             : " "}
         </p>
         <div className="og-seg" role="group" aria-label="Show">
@@ -124,7 +93,7 @@ export function BookingsView() {
               key={w}
               type="button"
               aria-pressed={when === w}
-              onClick={() => setWhen(w)}
+              onClick={() => setPicked(w)}
             >
               {w === "upcoming" ? "Upcoming" : "Past"} · {split[w].length}
             </button>
@@ -132,86 +101,196 @@ export function BookingsView() {
         </div>
       </div>
 
-      {status === "error" && (
+      {api.error && (
         <p role="alert" className="og-note og-note--err mb-4">
-          {friendlyError(error)}
-          <button type="button" onClick={retry} className="ml-auto underline">
+          {api.error}
+          <button
+            type="button"
+            onClick={api.reload}
+            className="ml-auto underline"
+          >
             Retry
           </button>
         </p>
       )}
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {loading
           ? [0, 1, 2].map((i) => <div key={i} className="og-skel h-[116px]" />)
-          : list.map((b, i) => {
-              const start = b.event.start_datetime
-                ? new Date(b.event.start_datetime)
-                : null;
-              return (
-                <Link
-                  key={b.id}
-                  href={`/events/${b.event.id}`}
-                  className="st-ticket og-rise"
-                  style={{ ["--i" as string]: i }}
-                  aria-label={`${b.event.name} ticket`}
-                >
-                  <span className="st-ticket-stub" aria-hidden>
-                    <span>{b.event.name}</span>
-                  </span>
-                  <span className="st-ticket-body">
-                    <span className="flex items-start justify-between gap-2">
-                      <h3>{b.event.name}</h3>
-                      {statusPill(b)}
-                    </span>
-                    <ul>
-                      <li>
-                        <CalendarDays className="size-3 shrink-0" aria-hidden />
-                        <span>
-                          {shortRange(
-                            b.event.start_datetime,
-                            b.event.end_datetime
-                          )}
-                        </span>
-                      </li>
-                      {start && (
-                        <li>
-                          <Clock className="size-3 shrink-0" aria-hidden />
-                          <span>From {timeFmt.format(start)}</span>
-                        </li>
-                      )}
-                      {(b.event.venue || b.event.club) && (
-                        <li>
-                          <MapPin className="size-3 shrink-0" aria-hidden />
-                          <span>{b.event.venue || b.event.club?.name}</span>
-                        </li>
-                      )}
-                    </ul>
-                  </span>
-                </Link>
-              );
-            })}
+          : list.map((r) => (
+              <Registration
+                key={r.id}
+                r={r}
+                past={when === "past"}
+                onChanged={api.reload}
+              />
+            ))}
       </div>
 
-      {!loading && status === "ready" && list.length === 0 && (
+      {api.data && list.length === 0 && (
         <div className="og-glass mt-2 p-8 text-center">
           <p className="font-semibold">
             {when === "upcoming"
-              ? "No upcoming bookings"
+              ? "No upcoming registrations"
               : "No past events yet"}
           </p>
           <p className="og-sub mt-1">
             {when === "upcoming"
               ? "Register for an event and your pass lands here."
-              : "Events you've attended will collect here."}
+              : "Events you registered for will collect here."}
           </p>
           {when === "upcoming" && (
-            <Link href="/discover" className="og-btn mt-5">
+            <Link href="/events" className="og-btn mt-5">
               Find events
             </Link>
           )}
         </div>
       )}
+    </>
+  );
+}
+
+/** One ticket with its registration details, entry pass and cancel. */
+function Registration({
+  r,
+  past,
+  onChanged,
+}: {
+  r: MyRegistrationRow;
+  past: boolean;
+  onChanged: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const start = r.event.start_datetime
+    ? new Date(r.event.start_datetime)
+    : null;
+
+  const cancel = async () => {
+    if (!confirm(`Cancel your registration for ${r.event.name}?`)) return;
+    setBusy(true);
+    setError(null);
+    const res = await send(`/api/events/${r.event_id}/registration`, "DELETE");
+    setBusy(false);
+    if (!res.ok) return setError(res.error ?? "Could not cancel.");
+    onChanged();
+  };
+
+  return (
+    <article aria-label={r.event.name} className="min-w-0">
+      <Link href={`/events/${r.event.id}`} className="st-ticket">
+        <span className="st-ticket-stub" aria-hidden>
+          <span>{r.event.name}</span>
+        </span>
+        <span className="st-ticket-body">
+          <span className="flex items-start justify-between gap-2">
+            <h3>{r.event.name}</h3>
+            {statusPill(r)}
+          </span>
+          <ul>
+            <li>
+              <CalendarDays className="size-3 shrink-0" aria-hidden />
+              <span>
+                {shortRange(r.event.start_datetime, r.event.end_datetime)}
+              </span>
+            </li>
+            {start && (
+              <li>
+                <Clock className="size-3 shrink-0" aria-hidden />
+                <span>From {timeFmt.format(start)}</span>
+              </li>
+            )}
+            {(r.event.venue || r.event.club) && (
+              <li>
+                <MapPin className="size-3 shrink-0" aria-hidden />
+                <span>{r.event.venue || r.event.club}</span>
+              </li>
+            )}
+          </ul>
+        </span>
+      </Link>
+      <div className="px-1 pt-3">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+          <Row label="Registration ID">
+            <span className="font-mono" title={r.id}>
+              {r.id.slice(0, 8).toUpperCase()}
+            </span>
+          </Row>
+          {r.registered_at && (
+            <Row label="Registered">
+              {dateTimeFmt.format(new Date(r.registered_at))}
+            </Row>
+          )}
+          {r.pass && <Row label="Pass">{r.pass}</Row>}
+          {r.team && (
+            <Row label="Team">
+              <Link
+                href={`/events/${r.event_id}#team`}
+                className="underline underline-offset-2"
+              >
+                {r.team.name}
+              </Link>{" "}
+              · {r.team.members} member{r.team.members === 1 ? "" : "s"}
+            </Row>
+          )}
+          {r.checked_in_at && (
+            <Row label="Checked in">
+              {dateTimeFmt.format(new Date(r.checked_in_at))}
+            </Row>
+          )}
+          {!past && !r.team && !r.event.cancelled && (
+            <Row label="Cancelling">
+              {r.cancellation.ok
+                ? r.cancellation.until
+                  ? `Until ${dateTimeFmt.format(new Date(r.cancellation.until))}`
+                  : "Allowed"
+                : r.cancellation.reason}
+            </Row>
+          )}
+        </dl>
+
+        {!past && r.status === "confirmed" && !r.event.cancelled && (
+          <CheckinPass eventId={r.event_id} eventName={r.event.name} />
+        )}
+        {past && r.checked_in_at && !r.feedback_given && (
+          <Link
+            href={`/events/${r.event_id}#feedback`}
+            className="og-ghost mt-3 w-full justify-center"
+          >
+            Give feedback
+          </Link>
+        )}
+        {!past && !r.team && !r.event.cancelled && r.cancellation.ok && (
+          <button
+            type="button"
+            onClick={cancel}
+            disabled={busy}
+            className="mt-2 w-full py-2 text-xs text-[var(--og-muted)] underline-offset-2 hover:underline"
+          >
+            {busy ? "Cancelling…" : "Cancel registration"}
+          </button>
+        )}
+        {error && (
+          <p role="alert" className="og-note og-note--err mt-2">
+            {error}
+          </p>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function Row({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      <dt className="text-[var(--og-muted)]">{label}</dt>
+      <dd className="min-w-0 break-words">{children}</dd>
     </>
   );
 }

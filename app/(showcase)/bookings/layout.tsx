@@ -1,7 +1,7 @@
 import type React from "react";
 
 export const metadata = {
-  title: "My Bookings — EMS.MLRIT",
+  title: "My registrations — EMS.MLRIT",
   description: "Events you registered for at MLRIT.",
 };
 

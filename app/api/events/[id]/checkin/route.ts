@@ -18,6 +18,7 @@ import { readCheckinToken } from "@/lib/events/checkin-token";
 import { logAttendance } from "@/lib/events/attendance-log";
 import { rollFromEmail, studentDetails } from "@/lib/college/roll";
 import { statusOf } from "@/lib/events/live-stats";
+import { notifyEmails } from "@/lib/notifications";
 import {
   badRequest,
   conflict,
@@ -127,7 +128,7 @@ export async function POST(req: Request, { params }: RouteContext) {
 
   const { data: ev } = await supabaseAdmin
     .from("events")
-    .select("start_datetime")
+    .select("name, start_datetime")
     .eq("id", id)
     .maybeSingle();
   const roll = reg.roll_no || rollFromEmail(email);
@@ -174,6 +175,14 @@ export async function POST(req: Request, { params }: RouteContext) {
     attendance_id: ins.data.id,
     method,
     name: reg.name,
+  });
+  await notifyEmails([email], {
+    kind: "checkin",
+    title: `You're checked in${ev?.name ? ` to ${ev.name}` : ""}`,
+    body: "Your attendance is marked.",
+    href: "/bookings",
+    event_id: id,
+    dedupe_key: `checkin:${id}`,
   });
   return created({
     attendee: {

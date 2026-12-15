@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { QrCode } from "lucide-react";
+import { CheckCircle2, QrCode } from "lucide-react";
 
 /**
  * The student's entry pass: a QR code the organizers scan at the door.
@@ -18,6 +18,20 @@ export function CheckinPass({
   const [open, setOpen] = useState(false);
   const [pass, setPass] = useState<{ token: string; img: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [checkedAt, setCheckedAt] = useState<string | null>(null);
+
+  // While the pass is on screen, notice when the organizers scan it.
+  useEffect(() => {
+    if (!open || !pass || checkedAt) return;
+    const t = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      fetch(`/api/events/${eventId}/checkin-pass`, { cache: "no-store" })
+        .then((r) => r.json())
+        .then((b) => setCheckedAt(b?.data?.checked_in_at ?? null))
+        .catch(() => {});
+    }, 5000);
+    return () => clearInterval(t);
+  }, [open, pass, checkedAt, eventId]);
 
   useEffect(() => {
     if (!open || pass) return;
@@ -36,7 +50,9 @@ export function CheckinPass({
           width: 480,
           color: { dark: "#0b0b0f", light: "#ffffff" },
         });
-        if (!off) setPass({ token, img });
+        if (off) return;
+        setCheckedAt(b.data.checked_in_at ?? null);
+        setPass({ token, img });
       })
       .catch((e: Error) => !off && setError(e.message));
     return () => {
@@ -61,6 +77,20 @@ export function CheckinPass({
             <p className="py-6 text-sm">{error}</p>
           ) : !pass ? (
             <div className="mx-auto aspect-square w-full max-w-[220px] animate-pulse rounded-lg bg-black/5" />
+          ) : checkedAt ? (
+            <p role="status" className="py-6 text-sm">
+              <CheckCircle2
+                className="mx-auto mb-2 size-10 text-emerald-600"
+                aria-hidden
+              />
+              <strong className="block text-base">
+                You&apos;re checked in
+              </strong>
+              {new Date(checkedAt).toLocaleString("en-IN", {
+                dateStyle: "medium",
+                timeStyle: "short",
+              })}
+            </p>
           ) : (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}

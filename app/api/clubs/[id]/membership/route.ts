@@ -5,6 +5,8 @@
  *   GET    → { member: boolean, members: number | null, available: boolean }
  *            (available is false until club membership is set up)
  *   POST   → join (re-joining after leaving reactivates the row)
+ *            Only for clubs open to join; others take applications
+ *            (/api/clubs/[id]/apply) or no one for now.
  *   DELETE → leave
  */
 
@@ -15,6 +17,7 @@ import { memberCount } from "@/lib/clubs/stats";
 import { eventIdSchema } from "@/lib/api/schemas";
 import {
   badRequest,
+  conflict,
   forbidden,
   notFound,
   ok,
@@ -29,13 +32,14 @@ async function activeClub(id: string) {
     return { error: badRequest("Invalid club") };
   const { data, error } = await supabaseAdmin
     .from("clubs")
-    .select("id")
+    .select("*")
     .eq("id", id)
     .eq("is_active", true)
     .maybeSingle();
   if (error) return { error: serverError("Could not load club") };
   if (!data) return { error: notFound("Club not found") };
-  return { error: null };
+  // Before the student portal migration every club is open to join.
+  return { error: null, joinMode: (data.join_mode as string) ?? "open" };
 }
 
 export async function GET(_req: Request, { params }: RouteContext) {
@@ -68,6 +72,12 @@ export async function POST(_req: Request, { params }: RouteContext) {
     return forbidden("Only students can join clubs");
   const club = await activeClub(id);
   if (club.error) return club.error;
+  if (club.joinMode !== "open")
+    return conflict(
+      club.joinMode === "apply"
+        ? "This club takes applications. Apply to join."
+        : "This club isn't taking new members right now."
+    );
 
   const { data: user } = await supabaseAdmin
     .from("users")

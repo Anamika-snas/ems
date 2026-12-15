@@ -10,10 +10,12 @@
  *   PATCH { published: boolean } → publish / unpublish on the event page
  */
 
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import logger from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireEventManager } from "@/lib/auth/require-event-manager";
+import { notifyEventStudents } from "@/lib/notifications";
 import { conflict, ok, serverError, validationError } from "@/lib/api/response";
 import {
   SESSION_COLUMNS,
@@ -27,10 +29,45 @@ type RouteContext = { params: Promise<{ id: string }> };
 async function eventDates(id: string) {
   const { data } = await supabaseAdmin
     .from("events")
-    .select("id, start_datetime, end_datetime, schedule_published_at")
+    .select("id, name, start_datetime, end_datetime, schedule_published_at")
     .eq("id", id)
     .maybeSingle();
   return data;
+}
+
+/** What students see of a schedule; changes when any session does. */
+const fingerprint = (rows: Session[]) =>
+  createHash("sha256")
+    .update(
+      JSON.stringify(
+        rows
+          .map((s) => [
+            s.id,
+            s.title,
+            Date.parse(s.starts_at),
+            Date.parse(s.ends_at),
+            s.venue ?? "",
+            s.speaker ?? "",
+          ])
+          .sort()
+      )
+    )
+    .digest("hex")
+    .slice(0, 24);
+
+async function tellStudents(
+  id: string,
+  name: string | null,
+  rows: Session[],
+  title: string
+) {
+  await notifyEventStudents(id, {
+    kind: "event_change",
+    title: `${name ?? "Your event"}: ${title}`,
+    body: "See the latest session times and venues on the event page.",
+    href: `/events/${id}`,
+    dedupe_key: `schedule:${id}:${fingerprint(rows)}`,
+  });
 }
 
 async function list(id: string) {
@@ -93,6 +130,7 @@ export async function PUT(req: Request, { params }: RouteContext) {
     if (taken?.length) return conflict("Some sessions belong to another event");
   }
 
+  const before = ((await list(id)).data ?? []) as Session[];
   const now = new Date().toISOString();
   if (sessions.length) {
     const { error } = await supabaseAdmin.from("event_sessions").upsert(
@@ -115,8 +153,11 @@ export async function PUT(req: Request, { params }: RouteContext) {
   }
 
   const after = await list(id);
+  const saved = (after.data ?? []) as Session[];
+  if (ev.schedule_published_at && fingerprint(before) !== fingerprint(saved))
+    await tellStudents(id, ev.name, saved, "schedule updated");
   return ok({
-    sessions: after.data ?? [],
+    sessions: saved,
     issues: issues.filter((i) => i.level === "warning"),
     published_at: ev.schedule_published_at,
   });
@@ -139,6 +180,16 @@ export async function PATCH(req: Request, { params }: RouteContext) {
   if (error) {
     logger.error("[sessions] publish", error.message);
     return serverError("Could not update the schedule");
+  }
+  if (at) {
+    const [ev, rows] = await Promise.all([eventDates(id), list(id)]);
+    if (rows.data?.length)
+      await tellStudents(
+        id,
+        ev?.name ?? null,
+        rows.data as Session[],
+        "schedule is out"
+      );
   }
   return ok({ published_at: at });
 }

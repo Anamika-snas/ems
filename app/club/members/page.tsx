@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, Search, Trash2 } from "lucide-react";
 import { clubApi, shortDate } from "@/components/club/clubApi";
+import { Recruitment } from "@/components/club/Recruitment";
 
 type Member = {
   id: string;
@@ -181,6 +182,7 @@ export default function ClubMembersPage() {
         </div>
       ) : (
         <>
+          <Recruitment onAccepted={load} />
           <div className="flex flex-wrap items-center gap-2">
             <label className="og-search w-full max-w-xs [&_input]:h-10">
               <span className="sr-only">Search members</span>

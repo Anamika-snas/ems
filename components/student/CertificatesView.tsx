@@ -7,9 +7,13 @@ import { Award, ExternalLink } from "lucide-react";
 import { useMyBookings } from "@/components/discover/useMyBookings";
 import { CertificateSheet } from "@/components/certificates/CertificateSheet";
 import { toSheet, type JoinedCertificate } from "@/lib/certificates-view";
+import { categoryLabel } from "@/lib/events/lifecycle";
 import { Poster } from "./Poster";
 
 type Mine = JoinedCertificate & { event_id: string };
+const categoryOf = (c: Mine) =>
+  (Array.isArray(c.events) ? c.events[0] : c.events)?.category ?? "";
+const yearOf = (c: Mine) => c.issued_at?.slice(0, 4) ?? "";
 
 /**
  * Certificates the clubs published for this student (by email or roll
@@ -22,14 +26,31 @@ export function CertificatesView() {
   const { bookings, status } = useMyBookings(email);
   const [now] = useState(() => Date.now());
   const [certs, setCerts] = useState<Mine[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [year, setYear] = useState("");
+  const [category, setCategory] = useState("");
 
   useEffect(() => {
     if (!email) return;
     fetch("/api/me/certificates", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("load"))))
       .then((j) => setCerts(j.data?.certificates ?? []))
-      .catch(() => setCerts([]));
+      .catch(() => {
+        setCerts([]);
+        setFailed(true);
+      });
   }, [email]);
+
+  const years = [...new Set((certs ?? []).map(yearOf).filter(Boolean))].sort(
+    (a, b) => b.localeCompare(a)
+  );
+  const categories = [
+    ...new Set((certs ?? []).map(categoryOf).filter(Boolean)),
+  ].sort();
+  const shown = (certs ?? []).filter(
+    (c) =>
+      (!year || yearOf(c) === year) && (!category || categoryOf(c) === category)
+  );
 
   const issuedFor = useMemo(
     () => new Set((certs ?? []).map((c) => c.event_id)),
@@ -62,16 +83,59 @@ export function CertificatesView() {
 
   return (
     <div className="flex flex-col gap-10">
+      {failed && (
+        <p role="alert" className="og-note og-note--err">
+          Your certificates didn&apos;t load. Reload the page to try again.
+        </p>
+      )}
       {certs && certs.length > 0 && (
         <section aria-labelledby="issued">
-          <h2 id="issued" className="mb-4 text-base font-semibold">
-            Issued{" "}
-            <span className="font-normal text-[var(--og-muted)]">
-              {certs.length}
-            </span>
-          </h2>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <h2 id="issued" className="mr-auto text-base font-semibold">
+              Issued{" "}
+              <span className="font-normal text-[var(--og-muted)]">
+                {shown.length === certs.length
+                  ? certs.length
+                  : `${shown.length} of ${certs.length}`}
+              </span>
+            </h2>
+            <label>
+              <span className="sr-only">Year</span>
+              <select
+                value={year}
+                onChange={(e) => setYear(e.target.value)}
+                className="og-input h-9 w-auto"
+              >
+                <option value="">All years</option>
+                {years.map((y) => (
+                  <option key={y}>{y}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span className="sr-only">Event category</span>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="og-input h-9 w-auto"
+              >
+                <option value="">All categories</option>
+                {categories.map((c) => (
+                  <option key={c} value={c}>
+                    {categoryLabel(c) ?? c}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Link href="/verify" className="og-ghost h-9">
+              Verify a certificate
+            </Link>
+          </div>
+          {shown.length === 0 && (
+            <p className="og-sub">No certificates match these filters.</p>
+          )}
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {certs.map((c) => {
+            {shown.map((c) => {
               const sheet = toSheet(c);
               return (
                 <article key={c.id} className="st-cert">
@@ -87,6 +151,7 @@ export function CertificatesView() {
                       <span className="block truncate">{sheet.event_name}</span>
                       <span className="block text-xs text-[var(--og-muted)]">
                         {c.kind === "winner" ? "Winner" : "Participation"}
+                        {yearOf(c) && ` · ${yearOf(c)}`}
                         {sheet.club_name && ` · ${sheet.club_name}`}
                       </span>
                     </span>

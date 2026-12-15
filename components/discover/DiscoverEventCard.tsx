@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { CalendarDays, Globe, MapPin, Users } from "lucide-react";
+import { CalendarDays, Globe, MapPin, Ticket, Users } from "lucide-react";
 import { skyCardStyle } from "@/lib/events/sky-themes";
 import { PosterReveal } from "@/components/discover/PosterReveal";
 import {
@@ -15,6 +15,23 @@ import {
   type DiscoverEvent,
 } from "@/components/discover/types";
 
+function registrationLine(r: {
+  can_register: boolean;
+  registered: boolean;
+  closes_at: string | null;
+  seats_left: number | null;
+  stage: string;
+}) {
+  if (r.registered) return "You're registered";
+  if (r.stage === "registration_open" && r.seats_left === 0) return "Full";
+  if (r.stage !== "registration_open")
+    return r.stage === "published"
+      ? "Registration not open yet"
+      : "Registration closed";
+  if (!r.can_register) return "Not open to your year or branch";
+  return `Register by ${formatEventDate(r.closes_at)}`;
+}
+
 /**
  * Full event card for grids: poster, category and status chips, title,
  * blurb, when / where / who, and the action into the event page (where the
@@ -25,13 +42,23 @@ export function DiscoverEventCard({
   index,
   now,
   className = "",
+  registration,
 }: {
   event: DiscoverEvent;
   index: number;
   now: number;
   className?: string;
+  /** Registration facts (explore page); adds a line and fits the button. */
+  registration?: {
+    can_register: boolean;
+    registered: boolean;
+    closes_at: string | null;
+    seats_left: number | null;
+    stage: string;
+  };
 }) {
   const upcoming = isUpcomingEvent(event, now);
+  const running = registration?.stage === "ongoing";
   const online = isOnlineEvent(event);
   const time = formatEventTime(event.start_datetime);
   const where = online ? "Online" : eventLocation(event) || "Venue TBA";
@@ -53,16 +80,16 @@ export function DiscoverEventCard({
         </span>
         <span
           className={`dz-chip dz-dark-chip absolute right-2.5 top-2.5 z-10 ${
-            upcoming ? "!text-[var(--success)]" : "!text-zinc-300"
+            upcoming || running ? "!text-[var(--success)]" : "!text-zinc-300"
           }`}
         >
           <span
             aria-hidden
             className={`size-1.5 rounded-full ${
-              upcoming ? "bg-[var(--success)]" : "bg-zinc-500"
+              upcoming || running ? "bg-[var(--success)]" : "bg-zinc-500"
             }`}
           />
-          {upcoming ? "Upcoming" : "Ended"}
+          {running ? "On now" : upcoming ? "Upcoming" : "Ended"}
         </span>
       </div>
 
@@ -104,16 +131,27 @@ export function DiscoverEventCard({
               <dd className="truncate">{event.club.name}</dd>
             </div>
           )}
+          {registration && upcoming && (
+            <div className="flex min-w-0 items-center gap-2">
+              <dt className="sr-only">Registration</dt>
+              <Ticket className="size-3.5 shrink-0 text-faint" aria-hidden />
+              <dd className="truncate">{registrationLine(registration)}</dd>
+            </div>
+          )}
         </dl>
 
         <span
           className={`mt-4 flex h-9 items-center justify-center rounded-lg text-ui font-medium transition-colors ${
-            upcoming
+            upcoming && (!registration || registration.can_register)
               ? "bg-[var(--dz-accent)] text-[#12062b] group-hover:bg-[#c79bff]"
               : "bg-white/[0.06] text-zinc-300 group-hover:bg-white/[0.1]"
           }`}
         >
-          {upcoming ? "View & register" : "View details"}
+          {upcoming &&
+          (!registration ||
+            (registration.can_register && !registration.registered))
+            ? "View & register"
+            : "View details"}
         </span>
       </div>
     </Link>

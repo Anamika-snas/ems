@@ -1,9 +1,8 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
-import Link from "next/link";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CalendarPlus, X } from "lucide-react";
+import { CalendarPlus, Search, X } from "lucide-react";
 import { HeroBanner } from "@/components/discover/HeroBanner";
 import { DiscoverEventCard } from "@/components/discover/DiscoverEventCard";
 import { FilterCards } from "@/components/discover/FilterCards";
@@ -11,7 +10,13 @@ import {
   ErrorState,
   EventGridSkeleton,
 } from "@/components/discover/LoadStates";
-import { friendlyError, useEvents } from "@/components/discover/useEvents";
+import { useApi } from "@/components/admin/kit";
+import type { ExploreEvent } from "@/lib/student/explore";
+import {
+  filterEvents,
+  NO_FILTERS,
+  type ExploreFilters,
+} from "@/lib/student/filter-events";
 import {
   eventBlurb,
   eventCategory,
@@ -21,35 +26,117 @@ import {
   type DiscoverEvent,
 } from "@/components/discover/types";
 
-const FILTERS = ["All", "Upcoming", "Past"] as const;
-type Filter = (typeof FILTERS)[number];
+const PAGE_SIZE = 24;
+const WHEN = [
+  ["upcoming", "Upcoming"],
+  ["today", "Today"],
+  ["week", "Next 7 days"],
+  ["month", "Next 30 days"],
+  ["past", "Past"],
+  ["any", "Any date"],
+] as const;
+
+/** [value, label] pairs of one field, in name order. */
+function options(
+  events: ExploreEvent[],
+  value: (e: ExploreEvent) => string | null,
+  label: (e: ExploreEvent) => string | null | undefined
+) {
+  const m = new Map<string, string>();
+  for (const e of events) {
+    const v = value(e);
+    const l = label(e);
+    if (v && l) m.set(v, l);
+  }
+  return [...m].sort((a, b) => a[1].localeCompare(b[1]));
+}
 
 function EventsView() {
-  const q = (useSearchParams().get("q") ?? "").trim().toLowerCase();
-  const { events, status, error, retry } = useEvents({ ascending: true });
+  const params = useSearchParams();
+  const q = (params.get("q") ?? "").trim();
+  const when = params.get("when");
+  const api = useApi<{ events: ExploreEvent[] }>("/api/events/explore");
+  const events = useMemo(() => api.data?.events ?? [], [api.data]);
+  const status = api.data ? "ready" : api.error ? "error" : "loading";
   const loaded = status === "ready";
-  const [filter, setFilter] = useState<Filter>("All");
-  const [category, setCategory] = useState<string | null>(null);
+  const [f, setF] = useState<ExploreFilters>({
+    ...NO_FILTERS,
+    q,
+    // A search looks through every event, past ones included.
+    when: WHEN.some(([v]) => v === when) ? when! : q ? "any" : "upcoming",
+  });
+  const [type, setType] = useState<string | null>(null);
+  const [shown, setShown] = useState(PAGE_SIZE);
   const [heroIndex, setHeroIndex] = useState(0);
   const [now] = useState(() => Date.now());
+  // A new search from the top bar while this page is open.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setF((cur) =>
+      cur.q === q ? cur : { ...cur, q, when: q ? "any" : cur.when }
+    );
+  }, [q]);
+  const set = (change: Partial<ExploreFilters>) => {
+    setF((cur) => ({ ...cur, ...change }));
+    setShown(PAGE_SIZE);
+  };
 
   const isUpcoming = (e: DiscoverEvent) =>
     !!e.start_datetime && new Date(e.start_datetime).getTime() >= now;
 
   const visible = useMemo(
     () =>
-      events.filter((e) => {
-        if (filter === "Upcoming" && !isUpcoming(e)) return false;
-        if (filter === "Past" && isUpcoming(e)) return false;
-        if (category && eventCategory(e) !== category) return false;
-        if (!q) return true;
-        return [e.name, e.description, e.club?.name, e.theme, e.venue]
-          .filter(Boolean)
-          .some((v) => v!.toLowerCase().includes(q));
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [events, filter, q, category]
+      filterEvents(events, f, now).filter(
+        (e) => !type || eventCategory(e) === type
+      ),
+    [events, f, now, type]
   );
+  const selects = useMemo(
+    () => [
+      {
+        key: "category" as const,
+        label: "Category",
+        any: "All categories",
+        opts: options(events, (e) => e.category, eventCategory),
+      },
+      {
+        key: "club" as const,
+        label: "Club",
+        any: "All clubs",
+        opts: options(
+          events,
+          (e) => e.club_id,
+          (e) => e.club?.name
+        ),
+      },
+      {
+        key: "department" as const,
+        label: "Department",
+        any: "All departments",
+        opts: options(
+          events,
+          (e) => e.department_id,
+          (e) => e.department
+        ),
+      },
+      {
+        key: "mode" as const,
+        label: "Mode",
+        any: "Any mode",
+        opts: [
+          ["in_person", "In person"],
+          ["online", "Online"],
+          ["hybrid", "Hybrid"],
+        ] as [string, string][],
+      },
+    ],
+    [events]
+  );
+  const filtered =
+    !!type ||
+    (Object.keys(NO_FILTERS) as (keyof ExploreFilters)[]).some(
+      (k) => k !== "sort" && f[k] !== NO_FILTERS[k]
+    );
 
   // Hero cycles through what's coming up next (or the latest if nothing is).
   const spotlight = useMemo(() => {
@@ -109,51 +196,114 @@ function EventsView() {
         <FilterCards
           events={events}
           now={now}
-          active={category}
-          onSelect={setCategory}
+          active={type}
+          onSelect={(t) => {
+            setType(t);
+            setShown(PAGE_SIZE);
+          }}
         />
       )}
 
       <section>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <h2 className="text-lg font-semibold">
-              {q
-                ? `Results for “${q}”`
-                : category
-                  ? `${category} events`
-                  : "All events"}
-            </h2>
-            {q && (
-              <Link
-                href="/events"
-                className="flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-xs text-white/80 hover:bg-white/20"
+          <h2 className="text-lg font-semibold">
+            {f.q.trim()
+              ? `Results for “${f.q.trim()}”`
+              : type
+                ? `${type} events`
+                : "Explore events"}
+          </h2>
+          <span className="dz-chip" role="status">
+            {visible.length} event{visible.length === 1 ? "" : "s"}
+          </span>
+        </div>
+
+        <div
+          role="search"
+          aria-label="Filter events"
+          className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center"
+        >
+          <label className="relative col-span-2 sm:w-64">
+            <span className="sr-only">Search events</span>
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint"
+              aria-hidden
+            />
+            <input
+              type="search"
+              value={f.q}
+              onChange={(e) => set({ q: e.target.value })}
+              placeholder="Name, club or venue"
+              className="og-input h-10 !pl-9"
+            />
+          </label>
+          <label>
+            <span className="sr-only">Date</span>
+            <select
+              value={f.when}
+              onChange={(e) => set({ when: e.target.value })}
+              className="og-input h-10 sm:w-auto"
+            >
+              {WHEN.map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
+          {selects.map((s) => (
+            <label key={s.key}>
+              <span className="sr-only">{s.label}</span>
+              <select
+                value={f[s.key]}
+                onChange={(e) => set({ [s.key]: e.target.value })}
+                className="og-input h-10 sm:w-auto sm:max-w-44"
               >
-                <X className="size-3" aria-hidden />
-                Clear
-              </Link>
-            )}
-          </div>
-          <div className="flex items-center gap-1.5">
-            {FILTERS.map((f) => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => setFilter(f)}
-                aria-pressed={filter === f}
-                className={`rounded-full px-3.5 py-2 text-xs transition ${
-                  filter === f
-                    ? "bg-white/15 font-semibold text-white"
-                    : "text-zinc-300 hover:text-white"
-                }`}
-              >
-                {f}
-              </button>
-            ))}
-            <span className="ml-1 dz-chip">
-              {visible.length} event{visible.length === 1 ? "" : "s"}
-            </span>
-          </div>
+                <option value="">{s.any}</option>
+                {s.opts.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+          <label>
+            <span className="sr-only">Sort by</span>
+            <select
+              value={f.sort}
+              onChange={(e) =>
+                set({ sort: e.target.value as ExploreFilters["sort"] })
+              }
+              className="og-input h-10 sm:w-auto"
+            >
+              <option value="upcoming">Soonest first</option>
+              <option value="newest">Newest first</option>
+              <option value="popular">Most popular</option>
+            </select>
+          </label>
+          <label className="flex h-10 items-center gap-2 px-1 text-sm">
+            <input
+              type="checkbox"
+              checked={f.openOnly}
+              onChange={(e) => set({ openOnly: e.target.checked })}
+              className="size-4"
+            />
+            Open for registration
+          </label>
+          {filtered && (
+            <button
+              type="button"
+              onClick={() => {
+                setType(null);
+                set({ ...NO_FILTERS, sort: f.sort });
+              }}
+              className="flex h-10 items-center gap-1 px-2 text-sm text-zinc-300 hover:text-white"
+            >
+              <X className="size-3.5" aria-hidden />
+              Clear filters
+            </button>
+          )}
         </div>
 
         {status === "loading" ? (
@@ -164,19 +314,38 @@ function EventsView() {
           <ErrorState
             className="mt-3"
             title="Events didn't load"
-            message={friendlyError(error)}
-            onRetry={retry}
+            message={api.error ?? "Try again."}
+            onRetry={api.reload}
           />
         ) : visible.length === 0 ? (
           <p className="dz-panel mt-3 p-6 text-ui text-zinc-400">
             No events match. Try another filter or search.
           </p>
         ) : (
-          <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {visible.map((e, i) => (
-              <DiscoverEventCard key={e.id} event={e} index={i} now={now} />
-            ))}
-          </div>
+          <>
+            <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {visible.slice(0, shown).map((e, i) => (
+                <DiscoverEventCard
+                  key={e.id}
+                  event={e}
+                  index={i}
+                  now={now}
+                  registration={e}
+                />
+              ))}
+            </div>
+            {visible.length > shown && (
+              <div className="mt-5 text-center">
+                <button
+                  type="button"
+                  className="dz-btn dz-btn--ghost"
+                  onClick={() => setShown(shown + PAGE_SIZE)}
+                >
+                  Show more ({visible.length - shown} left)
+                </button>
+              </div>
+            )}
+          </>
         )}
       </section>
     </div>

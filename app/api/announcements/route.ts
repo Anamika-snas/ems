@@ -3,7 +3,8 @@
  *
  * GET   → announcements for the signed-in user:
  *           students  college-wide (all / students) + notices from clubs
- *                     for events they registered for
+ *                     for events they registered for, and from clubs they
+ *                     joined or follow
  *           clubs     college-wide (all / clubs) + their own notices
  *           faculty   college-wide (all / faculty)
  *           admin     everything college-wide
@@ -83,20 +84,27 @@ export async function GET() {
   } else if (actor.role === "student") {
     // Clubs whose events this student registered for, those events, and
     // clubs the student joined (club_members; ignored until it exists).
-    const [{ data: regs }, { data: joined }] = await Promise.all([
-      supabaseAdmin
-        .from("event_participants")
-        .select("event_id")
-        .ilike("email", actor.email)
-        .limit(500),
-      supabaseAdmin
-        .from("club_members")
-        .select("club_id")
-        .eq("user_id", actor.id)
-        .eq("status", "active"),
-    ]);
+    const [{ data: regs }, { data: joined }, { data: followed }] =
+      await Promise.all([
+        supabaseAdmin
+          .from("event_participants")
+          .select("event_id")
+          .ilike("email", actor.email)
+          .limit(500),
+        supabaseAdmin
+          .from("club_members")
+          .select("club_id")
+          .eq("user_id", actor.id)
+          .eq("status", "active"),
+        supabaseAdmin
+          .from("club_follows")
+          .select("club_id")
+          .eq("user_id", actor.id),
+      ]);
     const eventIds = [...new Set((regs ?? []).map((r) => r.event_id))];
-    const memberOf = (joined ?? []).map((m) => m.club_id as string);
+    const memberOf = [...(joined ?? []), ...(followed ?? [])].map(
+      (m) => m.club_id as string
+    );
     if (eventIds.length || memberOf.length) {
       const { data: evs } = eventIds.length
         ? await supabaseAdmin

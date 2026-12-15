@@ -19,7 +19,10 @@ import { audit } from "@/lib/audit/log";
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { isLive } from "@/lib/events/visibility";
+import { notifyClubAudience } from "@/lib/notifications";
 import { hasEnded } from "@/lib/events/lifecycle";
+import { announceChanges, rememberDetails } from "@/lib/events/notify-changes";
 import { eventIdSchema, eventReviewSchema } from "@/lib/api/schemas";
 import {
   badRequest,
@@ -150,6 +153,9 @@ export async function POST(req: Request, { params }: RouteContext) {
       break;
   }
 
+  if (typeof update.status === "string")
+    Object.assign(update, rememberDetails(event, update.status));
+
   const { data: saved, error: upErr } = await supabaseAdmin
     .from("events")
     .update({ ...update, updated_at: now })
@@ -161,6 +167,21 @@ export async function POST(req: Request, { params }: RouteContext) {
     return serverError("Could not update the event");
   }
   logger.info(`[review] ${guard.admin.email} ${action} event ${id}`);
+
+  if (action === "approve") {
+    await announceChanges(event, saved);
+    // First approval of an event that is public now: tell the club's
+    // followers and members.
+    if (event.status !== "approved" && saved.club_id && isLive(saved))
+      await notifyClubAudience(saved.club_id, {
+        kind: "new_event",
+        title: `New event: ${saved.name}`,
+        body: "From a club you follow or joined.",
+        href: `/events/${id}`,
+        event_id: id,
+        dedupe_key: `new:${id}`,
+      });
+  }
 
   if (action === "cancel") {
     // Reuse the event-notice feed: everyone registered sees this notice.

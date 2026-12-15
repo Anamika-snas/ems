@@ -14,7 +14,11 @@ export type JoinedCertificate = {
   template: CertTemplate;
   serial: string;
   issued_at: string | null;
-  events: One<{ name: string; start_datetime: string | null }>;
+  events: One<{
+    name: string;
+    start_datetime: string | null;
+    category?: string | null;
+  }>;
   clubs: One<{ name: string }>;
 };
 

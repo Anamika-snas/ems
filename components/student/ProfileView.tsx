@@ -5,6 +5,7 @@ import { useEffect, useId, useState } from "react";
 import { useSession } from "next-auth/react";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import logger from "@/lib/logger";
+import { InterestsForm, PhotoButtons } from "./ProfileExtras";
 
 type Profile = {
   first_name: string;
@@ -205,11 +206,10 @@ export function ProfileView() {
             display.charAt(0).toUpperCase()
           )}
         </div>
-        <p className="og-sub mt-4 max-w-[200px]">
-          {avatar
-            ? "Photo from your sign-in account."
-            : "Sign in with Google to show your photo here."}
-        </p>
+        <PhotoButtons
+          hasPhoto={!!p.avatar_url}
+          onChange={(avatar_url) => setP((s) => ({ ...s, avatar_url }))}
+        />
       </section>
 
       <div className="space-y-6">
@@ -318,6 +318,8 @@ export function ProfileView() {
             </button>
           </div>
         </form>
+
+        <InterestsForm />
 
         <PasswordForm />
       </div>

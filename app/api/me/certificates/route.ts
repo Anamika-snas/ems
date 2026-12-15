@@ -25,7 +25,9 @@ export async function GET() {
   const query = (hideRevoked: boolean) => {
     let q2 = supabaseAdmin
       .from("event_certificates")
-      .select(`${CERT_COLUMNS}, events(name, start_datetime), clubs(name)`)
+      .select(
+        `${CERT_COLUMNS}, events(name, start_datetime, category), clubs(name)`
+      )
       .eq("status", "published")
       .or(match.join(","));
     // Revoked certificates disappear from the student's list.

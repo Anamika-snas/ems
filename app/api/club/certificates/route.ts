@@ -19,7 +19,8 @@ import { z } from "zod";
 import logger from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireEventManager } from "@/lib/auth/require-event-manager";
-import { rollFromEmail } from "@/lib/college/roll";
+import { COLLEGE_EMAIL_DOMAIN, rollFromEmail } from "@/lib/college/roll";
+import { notifyEmails } from "@/lib/notifications";
 import { hasEnded } from "@/lib/events/lifecycle";
 import { eventIdSchema } from "@/lib/api/schemas";
 import { CERT_COLUMNS, personKey, type Certificate } from "@/lib/certificates";
@@ -238,10 +239,32 @@ export async function PATCH(req: Request) {
     .eq("event_id", eventId);
   if (ids?.length) q = q.in("id", ids);
   if (action === "publish") q = q.eq("status", "draft");
-  const { error } = await q;
+  const { data: changed, error } = await q.select(
+    "id, participant_email, roll_no"
+  );
   if (error) {
     logger.error("[certificates] update", error.message);
     return serverError("Could not update certificates");
+  }
+  if (action === "publish" && changed?.length) {
+    const ev = await loadEvent(eventId);
+    await notifyEmails(
+      changed.map(
+        (c) =>
+          c.participant_email ??
+          (c.roll_no ? `${c.roll_no}@${COLLEGE_EMAIL_DOMAIN}` : null)
+      ),
+      {
+        kind: "certificate",
+        title: `Certificate ready: ${ev?.name ?? "your event"}`,
+        body: "Open your certificates to view or download it.",
+        href: "/certificates",
+        event_id: eventId,
+        // Publishing one person's certificate later still tells them; a
+        // student with two certificates for one event is told once.
+        dedupe_key: `certificate:${eventId}`,
+      }
+    );
   }
   const after = await list(eventId);
   return ok({ certificates: after.data ?? [] });

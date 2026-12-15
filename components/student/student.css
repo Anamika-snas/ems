@@ -755,6 +755,17 @@
     border-radius: 6px;
     transition: background-color 0.2s;
   }
+  /* The ticket is light paper in both themes: darker pill text on it. */
+  .st-ticket .og-pill--ok {
+    color: #14663a;
+  }
+  .st-ticket .og-pill--warn,
+  .st-ticket .og-pill--wait {
+    color: #7a4a06;
+  }
+  .st-ticket .og-pill--bad {
+    color: #a11b1b;
+  }
   .st-ticket:hover {
     background: #f7f7f9;
   }

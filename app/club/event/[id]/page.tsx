@@ -16,6 +16,7 @@ import {
   LayoutDashboard,
   ReceiptText,
   Trophy,
+  SlidersHorizontal,
   Users,
   UsersRound,
 } from "lucide-react";
@@ -33,6 +34,7 @@ import {
   type WorkspaceEvent,
 } from "@/components/organizer/EventEditSection";
 import { TeamsSection } from "@/components/organizer/TeamsSection";
+import { StudentsSection } from "@/components/organizer/StudentsSection";
 import { LiveSection } from "@/components/organizer/LiveSection";
 import { ScheduleSection } from "@/components/organizer/ScheduleSection";
 import { LifecycleBanner } from "@/components/organizer/LifecycleBanner";
@@ -48,6 +50,7 @@ const SECTIONS = [
   { id: "teams", label: "Teams", icon: UsersRound },
   { id: "schedule", label: "Schedule", icon: CalendarRange },
   { id: "results", label: "Results", icon: Trophy },
+  { id: "students", label: "Rules & feedback", icon: SlidersHorizontal },
   { id: "event-info", label: "Event info", icon: ReceiptText },
   { id: "after-event", label: "After event", icon: CalendarCheck },
 ] as const;
@@ -212,6 +215,7 @@ export default function EventWorkspace() {
         {active === "participants" && (
           <ParticipantsSection ledger={ledger} eventName={event.name} />
         )}
+        {active === "students" && <StudentsSection eventId={eventId} />}
         {active === "results" && (
           <ResultsSection
             eventId={eventId}

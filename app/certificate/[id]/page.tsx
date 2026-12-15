@@ -2,6 +2,7 @@
 
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
+import QRCode from "qrcode";
 import { CheckCircle2, Printer } from "lucide-react";
 import { CertificateSheet } from "@/components/certificates/CertificateSheet";
 import { toSheet, type JoinedCertificate } from "@/lib/certificates-view";
@@ -22,10 +23,17 @@ export default function CertificatePage({
   >(null);
   const [missing, setMissing] = useState(false);
   const [origin, setOrigin] = useState("");
+  const [qr, setQr] = useState<string>();
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setOrigin(window.location.host);
+    QRCode.toDataURL(`${window.location.origin}/certificate/${id}`, {
+      margin: 1,
+      width: 320,
+    })
+      .then(setQr)
+      .catch(() => {});
     fetch(`/api/certificates/${id}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("missing"))))
       .then((j) => setCert(j.data.certificate))
@@ -39,6 +47,11 @@ export default function CertificatePage({
         @media print {
           html, body, .cert-page { background: #fff !important; padding: 0 !important; }
           .cert-chrome { display: none !important; }
+          /* Only the sheet: no site footer or chat button on the PDF. */
+          body * { visibility: hidden; }
+          .cert-wrap, .cert-wrap * { visibility: visible; }
+          .cert-wrap { position: absolute; inset: 0 auto auto 0; width: 100%; }
+          .cert-page ~ *, footer { display: none !important; }
           .cert-wrap { max-width: none !important; }
           * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
@@ -93,6 +106,7 @@ export default function CertificatePage({
                 c={{
                   ...toSheet(cert),
                   verify_url: `${origin}/certificate/${id}`,
+                  verify_qr: qr,
                 }}
               />
             </div>

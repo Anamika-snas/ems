@@ -52,6 +52,10 @@ vi.mock("@/lib/supabase/admin", () => ({
       const q = {
         select: () => q,
         order: () => q,
+        limit: () => q,
+        // Attendance lookup (email or roll): nobody is checked in here.
+        or: () => q,
+        upsert: async () => ({ error: null }),
         eq(c: string, v: unknown) {
           filters.push((r) => r[c] === v);
           return q;

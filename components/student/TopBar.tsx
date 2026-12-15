@@ -2,15 +2,17 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import {
   Award,
   Bell,
   CalendarCheck,
   LogIn,
+  Lightbulb,
   LogOut,
   Search,
+  Trophy,
   UserRound,
 } from "lucide-react";
 import { useEvents } from "@/components/discover/useEvents";
@@ -173,8 +175,10 @@ function AccountMenu() {
     { href: PROFILE_OF[role], label: "Profile", icon: UserRound },
     ...(role === "student"
       ? [
-          { href: "/bookings", label: "Bookings", icon: CalendarCheck },
+          { href: "/bookings", label: "My registrations", icon: CalendarCheck },
           { href: "/certificates", label: "Certificates", icon: Award },
+          { href: "/activity", label: "Activity profile", icon: Trophy },
+          { href: "/suggest", label: "Suggest an event", icon: Lightbulb },
         ]
       : []),
   ];
@@ -223,6 +227,59 @@ function AccountMenu() {
   );
 }
 
+/**
+ * Unread count on the bell: stored notifications plus college and club
+ * notices. Refreshed on page changes, when the page says something was
+ * read ("ems:notifications"), and every minute while visible.
+ */
+function NotificationBell({ signedIn }: { signedIn: boolean }) {
+  const path = usePathname();
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    if (!signedIn) return;
+    let off = false;
+    const load = async () => {
+      if (document.visibilityState !== "visible") return;
+      const get = (url: string) =>
+        fetch(url, { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null);
+      const [mine, notices] = await Promise.all([
+        get("/api/me/notifications?count=1"),
+        get("/api/announcements"),
+      ]);
+      if (off) return;
+      const list: { read?: boolean }[] = notices?.data?.announcements ?? [];
+      setUnread((mine?.data?.unread ?? 0) + list.filter((a) => !a.read).length);
+    };
+    void load();
+    const t = setInterval(load, 60_000);
+    window.addEventListener("ems:notifications", load);
+    return () => {
+      off = true;
+      clearInterval(t);
+      window.removeEventListener("ems:notifications", load);
+    };
+  }, [signedIn, path]);
+  return (
+    <Link
+      href="/notifications"
+      className="st-icon"
+      aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+    >
+      <Bell className="size-[18px]" aria-hidden />
+      {unread > 0 && (
+        <span
+          aria-hidden
+          className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[var(--og-violet)] px-1 text-[10px] font-semibold leading-none text-white"
+        >
+          {unread > 99 ? "99+" : unread}
+        </span>
+      )}
+    </Link>
+  );
+}
+
 /** App top bar (all roles): brand, event search, notifications, account. Navigation lives in the rail. */
 export function TopBar() {
   const { data: session } = useSession();
@@ -239,15 +296,7 @@ export function TopBar() {
       </Link>
       <SearchBox />
       <ThemeButton />
-      {showBell && (
-        <Link
-          href="/notifications"
-          className="st-icon"
-          aria-label="Notifications"
-        >
-          <Bell className="size-[18px]" aria-hidden />
-        </Link>
-      )}
+      {showBell && <NotificationBell signedIn={!!session?.user} />}
       <AccountMenu />
     </header>
   );

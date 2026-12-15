@@ -9,6 +9,7 @@ import {
   detailsFrom,
   detailsProblem,
 } from "./StudentDetailsForm";
+import { InviteForm, ReceivedInvites } from "./TeamInvites";
 
 async function send(eventId: string, body: Record<string, unknown>) {
   const res = await fetch(`/api/events/${eventId}/teams`, {
@@ -93,6 +94,13 @@ export function TeamPanel({
     }
   };
 
+  /** The student's details as the server expects them. */
+  const confirmed = () => ({
+    name: details.name.trim(),
+    phone: details.phone.trim(),
+    ...(details.section.trim() ? { section: details.section.trim() } : {}),
+  });
+
   if (!info) return <div className="og-skel mt-6 h-40" />;
   const sizeText =
     info.team_min && info.team_max
@@ -113,6 +121,7 @@ export function TeamPanel({
 
       {info.mine ? (
         <MyTeam
+          eventId={eventId}
           team={info.mine}
           teamMin={info.team_min}
           teamMax={info.team_max}
@@ -149,8 +158,27 @@ export function TeamPanel({
         <>
           <p className="mt-2 text-sm text-[var(--og-muted)]">
             One teammate starts the team and shares the invite code. Everyone
-            else joins with the code from their own account.
+            else joins with the code, or accepts an invitation, from their own
+            account.
           </p>
+          <ReceivedInvites
+            eventId={eventId}
+            getAcceptBody={() => {
+              const problem = detailsProblem(details);
+              return problem
+                ? { problem: `${problem} (under “Your details” below)` }
+                : {
+                    body: {
+                      details: confirmed(),
+                      ticket_id: ticketId ?? undefined,
+                    },
+                  };
+            }}
+            onAccepted={() => {
+              void load();
+              onChanged();
+            }}
+          />
           <div className="og-switch mt-4" role="group" aria-label="Team option">
             <button
               type="button"
@@ -176,13 +204,7 @@ export function TeamPanel({
                 setError(problem);
                 return;
               }
-              const d = {
-                name: details.name.trim(),
-                phone: details.phone.trim(),
-                ...(details.section.trim()
-                  ? { section: details.section.trim() }
-                  : {}),
-              };
+              const d = confirmed();
               void act(
                 mode === "create"
                   ? {
@@ -257,6 +279,7 @@ export function TeamPanel({
 }
 
 function MyTeam({
+  eventId,
   team,
   teamMin,
   teamMax,
@@ -267,6 +290,7 @@ function MyTeam({
   onLeave,
   onRemove,
 }: {
+  eventId: string;
   team: Team;
   teamMin: number | null;
   teamMax: number | null;
@@ -314,6 +338,8 @@ function MyTeam({
           </button>
         </div>
       )}
+
+      {iLead && !full && <InviteForm eventId={eventId} />}
 
       <ul className="divide-y divide-[var(--og-line)] text-sm">
         {team.members.map((m) => (

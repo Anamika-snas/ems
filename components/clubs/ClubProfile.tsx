@@ -2,6 +2,9 @@
 
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
+import { useApi } from "@/components/admin/kit";
+import { toUserRole } from "@/components/discover/useUserRole";
+import { ApplyPanel, FollowButton, type JoinInfo } from "./JoinPanel";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -158,7 +161,8 @@ export function ClubProfile({
       .then((d) => setNotices(d.announcements))
       .catch(() => setNotices([]));
     json<{ user: { id: string; role: string } }>("/api/me")
-      .then((d) => setMe(d.user))
+      // users.role stores students as "user".
+      .then((d) => setMe({ id: d.user.id, role: toUserRole(d.user.role) }))
       .catch(() => setMe(null));
   }, [club.id]);
 
@@ -305,6 +309,7 @@ export function ClubProfile({
 
           <div className="flex shrink-0 flex-col gap-3 lg:items-end">
             <div className="flex flex-wrap gap-2">
+              {me?.role === "student" && <FollowButton clubId={club.id} />}
               <JoinButton
                 clubId={club.id}
                 me={me}
@@ -911,7 +916,10 @@ function NoticeList({ notices }: { notices: Notice[] | null }) {
   );
 }
 
-/** Join / Joined (leave). Hidden for staff accounts and before setup. */
+/**
+ * Join / Joined (leave), or applying for clubs that recruit by
+ * application. Hidden for staff accounts and before setup.
+ */
 function JoinButton({
   clubId,
   me,
@@ -927,6 +935,7 @@ function JoinButton({
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const join = useApi<JoinInfo>(`/api/clubs/${clubId}/apply`);
 
   useEffect(() => {
     json<{ member: boolean; available: boolean }>(
@@ -936,7 +945,7 @@ function JoinButton({
       .catch(() => setState(null));
   }, [clubId, me?.id]);
 
-  if (!state?.available) return null;
+  if (!state?.available || (!join.data && !join.error)) return null;
   if (me && me.role !== "student") return null;
   if (!me)
     return (
@@ -944,8 +953,12 @@ function JoinButton({
         href={`/login?callbackUrl=${encodeURIComponent(back)}`}
         className="dz-btn dz-btn--primary"
       >
-        Join club
+        {join.data?.mode === "apply" ? "Apply to join" : "Join club"}
       </Link>
+    );
+  if (!state.member && join.data && join.data.mode !== "open")
+    return (
+      <ApplyPanel clubId={clubId} info={join.data} onChanged={join.reload} />
     );
 
   const toggle = async () => {

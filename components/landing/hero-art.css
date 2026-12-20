@@ -97,28 +97,6 @@
   background: linear-gradient(to top, var(--dz-bg, #060719), transparent);
   pointer-events: none;
 }
-.lp-star-tilt {
-  transform-box: view-box;
-  transform-origin: 50% 50%;
-  transform: rotate(-16deg);
-  animation: lp-star-float 7s 1.6s ease-in-out infinite;
-}
-.lp-star-ring {
-  transform-box: view-box;
-  transform-origin: 50% 50%;
-  animation: lp-ring-wobble 8s linear infinite;
-}
-.lp-star-needles {
-  transform-box: view-box;
-  transform-origin: 50% 50%;
-  animation: lp-needles 3.2s ease-in-out infinite;
-}
-.lp-star-body {
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
-  animation: lp-star-pulse 4s ease-in-out infinite;
-}
-
 /* Short screens: lower, flatter range so it never runs into the copy. */
 @media (max-height: 820px) and (min-width: 641px) {
   .lp-hero-terrain {
@@ -175,64 +153,11 @@
     transform: translateY(18%);
   }
 }
-@keyframes lp-star-in {
-  from {
-    opacity: 0;
-    transform: scale(0.2) rotate(-200deg);
-  }
-}
-@keyframes lp-star-float {
-  0%,
-  100% {
-    transform: rotate(-16deg) translateY(0);
-  }
-  50% {
-    transform: rotate(-10deg) translateY(-9px);
-  }
-}
-@keyframes lp-ring-wobble {
-  0% {
-    transform: rotate(0deg) scaleY(1);
-  }
-  25% {
-    transform: rotate(90deg) scaleY(0.86);
-  }
-  50% {
-    transform: rotate(180deg) scaleY(1);
-  }
-  75% {
-    transform: rotate(270deg) scaleY(0.86);
-  }
-  100% {
-    transform: rotate(360deg) scaleY(1);
-  }
-}
-@keyframes lp-needles {
-  0%,
-  100% {
-    opacity: 0.75;
-    transform: scale(0.97);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.03);
-  }
-}
-@keyframes lp-star-pulse {
-  50% {
-    transform: scale(1.035);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .lp-hero-sky,
   .lp-hero-arc,
   .lp-hero-twinkles span,
-  .lp-hero-terrain,
-  .lp-star-tilt,
-  .lp-star-ring,
-  .lp-star-needles,
-  .lp-star-body {
+  .lp-hero-terrain {
     animation: none;
   }
 }

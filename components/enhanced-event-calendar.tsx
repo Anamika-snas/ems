@@ -32,19 +32,12 @@ import {
 } from "@/components/ui/table";
 import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Eye,
   Plus,
   Search,
   Trash2,
-  CheckCircle2,
-  XCircle,
   Calendar as CalendarIcon,
   List,
   Clock,
@@ -54,13 +47,7 @@ import {
 import { supabase } from "@/lib/supabase/browserClient";
 import { db } from "@/lib/data/client";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import {
-  format,
-  parseISO,
-  isWithinInterval,
-  startOfMonth,
-  endOfMonth,
-} from "date-fns";
+import { format, parseISO } from "date-fns";
 
 interface EventData {
   id: string;
@@ -80,6 +67,28 @@ interface EventData {
 }
 
 type Club = { id: string; name: string; avatar_url?: string };
+
+/** Row shape returned by the IIC events query above. */
+type EventRow = {
+  id: string;
+  name: string;
+  quarter?: string | null;
+  description?: string | null;
+  additional_details?: string | null;
+  semester?: string | null;
+  date_range?: string | null;
+  club_id?: string;
+  start_datetime?: string;
+  end_datetime?: string;
+  venue?: string | null;
+  status?: string;
+  event_type?: string;
+  clubs?: { name?: string | null } | null;
+};
+
+// Supabase errors are plain objects with a `message`, not Error instances.
+const errorMessage = (e: unknown): string =>
+  (e as { message?: string } | null)?.message || String(e);
 
 export function EnhancedEventCalendar({
   actionsSlot,
@@ -132,16 +141,6 @@ export function EnhancedEventCalendar({
   const filteredEvents = events.filter((event) =>
     event.title.toLowerCase().includes(searchTerm.toLowerCase())
   );
-
-  // Get events for the selected month (for calendar view)
-  const monthEvents = events.filter((event) => {
-    if (!event.start_datetime) return false;
-    const eventDate = parseISO(event.start_datetime);
-    return isWithinInterval(eventDate, {
-      start: startOfMonth(selectedMonth),
-      end: endOfMonth(selectedMonth),
-    });
-  });
 
   // Get events for selected date
   const selectedDateEvents = selectedDate
@@ -261,26 +260,28 @@ export function EnhancedEventCalendar({
       const { data, error } = await query;
       if (error) throw error;
 
-      const mapped: EventData[] = (data || []).map((e: any) => ({
-        id: e.id,
-        title: e.name,
-        quarter: e.quarter || "",
-        description: e.description || e.additional_details || "",
-        semester: e.semester || "",
-        dateRange: e.date_range || "",
-        club_id: e.club_id,
-        club_name: e.clubs?.name || "Unassigned",
-        start_datetime: e.start_datetime,
-        end_datetime: e.end_datetime,
-        venue: e.venue || "",
-        status: e.status,
-        event_type: e.event_type,
-        has_report: false, // Will be updated separately
-      }));
+      const mapped: EventData[] = ((data || []) as unknown as EventRow[]).map(
+        (e) => ({
+          id: e.id,
+          title: e.name,
+          quarter: e.quarter || "",
+          description: e.description || e.additional_details || "",
+          semester: e.semester || "",
+          dateRange: e.date_range || "",
+          club_id: e.club_id,
+          club_name: e.clubs?.name || "Unassigned",
+          start_datetime: e.start_datetime,
+          end_datetime: e.end_datetime,
+          venue: e.venue || "",
+          status: e.status,
+          event_type: e.event_type,
+          has_report: false, // Will be updated separately
+        })
+      );
       setEvents(mapped);
       setEventsStatus("ready");
-    } catch (e: any) {
-      const message = e?.message || String(e);
+    } catch (e: unknown) {
+      const message = errorMessage(e);
       logger.error("[calendar] events fetch error:", message);
       setEvents([]);
       setEventsError(message);
@@ -306,8 +307,8 @@ export function EnhancedEventCalendar({
         .order("name", { ascending: true });
       if (error) throw error;
       setClubs((data as Club[]) || []);
-    } catch (e: any) {
-      logger.error("[calendar] clubs fetch error:", e?.message || e);
+    } catch (e: unknown) {
+      logger.error("[calendar] clubs fetch error:", errorMessage(e));
       setClubs([]);
       setClubsFailed(true);
     } finally {
@@ -350,7 +351,7 @@ export function EnhancedEventCalendar({
         ? new Date(endDate)
         : new Date(startDateTime.getTime() + 60 * 60 * 1000);
 
-      const payload: Record<string, any> = {
+      const payload: Record<string, unknown> = {
         name: title,
         hosted: "iic",
         club_id: clubId,
@@ -383,8 +384,8 @@ export function EnhancedEventCalendar({
         endDate: "",
       });
       fetchEvents();
-    } catch (e: any) {
-      setSubmitError(e?.message || "Failed to create event");
+    } catch (e: unknown) {
+      setSubmitError(errorMessage(e) || "Failed to create event");
     } finally {
       setSubmitting(false);
     }

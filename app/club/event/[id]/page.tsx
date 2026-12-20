@@ -3,6 +3,7 @@ import type React from "react";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
@@ -22,25 +23,61 @@ import {
 } from "lucide-react";
 import logger from "@/lib/logger";
 import { db } from "@/lib/data/client";
-import { AfterEventPage } from "@/components/after-event-page";
 import { Rail, type RailItem } from "@/components/organizer/Rail";
 import { AppColumn } from "@/components/shell/AppShell";
 import { OverviewSection } from "@/components/organizer/OverviewSection";
-import { AnalyticsSection } from "@/components/organizer/AnalyticsSection";
-import { ParticipantsSection } from "@/components/organizer/ParticipantsSection";
-import { ResultsSection } from "@/components/organizer/ResultsSection";
-import {
-  EventEditSection,
-  type WorkspaceEvent,
-} from "@/components/organizer/EventEditSection";
-import { TeamsSection } from "@/components/organizer/TeamsSection";
-import { StudentsSection } from "@/components/organizer/StudentsSection";
-import { LiveSection } from "@/components/organizer/LiveSection";
-import { ScheduleSection } from "@/components/organizer/ScheduleSection";
+import type { WorkspaceEvent } from "@/components/organizer/EventEditSection";
 import { LifecycleBanner } from "@/components/organizer/LifecycleBanner";
 import { StageBadge } from "@/components/events/StageBadge";
 import { useEventLedger } from "@/components/organizer/useEventLedger";
 import { eventPhase, PHASE_LABEL } from "@/components/organizer/format";
+
+// Only the open tab is rendered, so every tab except the default one loads
+// on demand. Keeps charts, the QR scanner and the big forms out of the first
+// load of this page.
+function SectionFallback() {
+  return <div className="og-glass min-h-64" aria-busy="true" />;
+}
+const lazySection = <P extends object>(
+  load: () => Promise<React.ComponentType<P>>
+) => dynamic(load, { loading: SectionFallback });
+const AnalyticsSection = lazySection(() =>
+  import("@/components/organizer/AnalyticsSection").then(
+    (m) => m.AnalyticsSection
+  )
+);
+const ParticipantsSection = lazySection(() =>
+  import("@/components/organizer/ParticipantsSection").then(
+    (m) => m.ParticipantsSection
+  )
+);
+const ResultsSection = lazySection(() =>
+  import("@/components/organizer/ResultsSection").then((m) => m.ResultsSection)
+);
+const EventEditSection = lazySection(() =>
+  import("@/components/organizer/EventEditSection").then(
+    (m) => m.EventEditSection
+  )
+);
+const TeamsSection = lazySection(() =>
+  import("@/components/organizer/TeamsSection").then((m) => m.TeamsSection)
+);
+const StudentsSection = lazySection(() =>
+  import("@/components/organizer/StudentsSection").then(
+    (m) => m.StudentsSection
+  )
+);
+const LiveSection = lazySection(() =>
+  import("@/components/organizer/LiveSection").then((m) => m.LiveSection)
+);
+const ScheduleSection = lazySection(() =>
+  import("@/components/organizer/ScheduleSection").then(
+    (m) => m.ScheduleSection
+  )
+);
+const AfterEventPage = lazySection(() =>
+  import("@/components/after-event-page").then((m) => m.AfterEventPage)
+);
 
 const SECTIONS = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },

@@ -1,34 +1,107 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { IICEventCalendar } from "@/components/iic-event-calendar";
-import { ManageSelfHostedEvents } from "@/components/manage-self-hosted-events";
-import { ManageEvents } from "@/components/admin/ManageEvents";
-import { ManageUsers } from "@/components/admin/ManageUsers";
-import { CollegeReports } from "@/components/admin/CollegeReports";
-import { ManageDepartments } from "@/components/admin/ManageDepartments";
-import { AdminDashboard } from "@/components/admin/AdminDashboard";
-import { AdminStudents } from "@/components/admin/AdminStudents";
-import { AdminRegistrations } from "@/components/admin/AdminRegistrations";
-import { ManageCategories } from "@/components/admin/ManageCategories";
-import { AdminAnnouncements } from "@/components/admin/AdminAnnouncements";
-import { AuditLog } from "@/components/admin/AuditLog";
 import { AdminHome } from "@/components/admin/AdminHome";
-import { ClubsManager } from "@/components/admin/ClubsManager";
-import { ClubRequests } from "@/components/admin/ClubRequests";
-import { FacultyCoordinators } from "@/components/admin/FacultyCoordinators";
-import { Membership } from "@/components/admin/Membership";
-import { ClubPerformance } from "@/components/admin/ClubPerformance";
-import { EventCalendarAdmin } from "@/components/admin/EventCalendarAdmin";
-import { LiveMonitoring } from "@/components/admin/LiveMonitoring";
-import { BudgetAdmin } from "@/components/admin/BudgetAdmin";
-import { ResourcesAdmin } from "@/components/admin/ResourcesAdmin";
-import { CertificatesAdmin } from "@/components/admin/CertificatesAdmin";
-import { SemesterReviews } from "@/components/admin/SemesterReviews";
-import { SuggestionsAdmin } from "@/components/admin/SuggestionsAdmin";
-import { ChangePassword } from "@/components/change-password";
 import { ADMIN_GROUPS, findTab } from "@/lib/admin/nav";
+
+// One section shows at a time, so each loads on demand; AdminHome is the
+// default landing section and stays in the first load.
+function SectionFallback() {
+  return <div className="min-h-64" aria-busy="true" />;
+}
+const lazyScreen = (load: () => Promise<React.ComponentType>) =>
+  dynamic(load, { loading: SectionFallback });
+const IICEventCalendar = lazyScreen(() =>
+  import("@/components/iic-event-calendar").then((m) => m.IICEventCalendar)
+);
+const ManageSelfHostedEvents = lazyScreen(() =>
+  import("@/components/manage-self-hosted-events").then(
+    (m) => m.ManageSelfHostedEvents
+  )
+);
+const ManageEvents = lazyScreen(() =>
+  import("@/components/admin/ManageEvents").then((m) => m.ManageEvents)
+);
+const ManageUsers = lazyScreen(() =>
+  import("@/components/admin/ManageUsers").then((m) => m.ManageUsers)
+);
+const CollegeReports = lazyScreen(() =>
+  import("@/components/admin/CollegeReports").then((m) => m.CollegeReports)
+);
+const ManageDepartments = lazyScreen(() =>
+  import("@/components/admin/ManageDepartments").then(
+    (m) => m.ManageDepartments
+  )
+);
+const AdminDashboard = lazyScreen(() =>
+  import("@/components/admin/AdminDashboard").then((m) => m.AdminDashboard)
+);
+const AdminStudents = lazyScreen(() =>
+  import("@/components/admin/AdminStudents").then((m) => m.AdminStudents)
+);
+const AdminRegistrations = lazyScreen(() =>
+  import("@/components/admin/AdminRegistrations").then(
+    (m) => m.AdminRegistrations
+  )
+);
+const ManageCategories = lazyScreen(() =>
+  import("@/components/admin/ManageCategories").then((m) => m.ManageCategories)
+);
+const AdminAnnouncements = lazyScreen(() =>
+  import("@/components/admin/AdminAnnouncements").then(
+    (m) => m.AdminAnnouncements
+  )
+);
+const AuditLog = lazyScreen(() =>
+  import("@/components/admin/AuditLog").then((m) => m.AuditLog)
+);
+const ClubsManager = lazyScreen(() =>
+  import("@/components/admin/ClubsManager").then((m) => m.ClubsManager)
+);
+const ClubRequests = lazyScreen(() =>
+  import("@/components/admin/ClubRequests").then((m) => m.ClubRequests)
+);
+const FacultyCoordinators = lazyScreen(() =>
+  import("@/components/admin/FacultyCoordinators").then(
+    (m) => m.FacultyCoordinators
+  )
+);
+const Membership = lazyScreen(() =>
+  import("@/components/admin/Membership").then((m) => m.Membership)
+);
+const ClubPerformance = lazyScreen(() =>
+  import("@/components/admin/ClubPerformance").then((m) => m.ClubPerformance)
+);
+const EventCalendarAdmin = lazyScreen(() =>
+  import("@/components/admin/EventCalendarAdmin").then(
+    (m) => m.EventCalendarAdmin
+  )
+);
+const LiveMonitoring = lazyScreen(() =>
+  import("@/components/admin/LiveMonitoring").then((m) => m.LiveMonitoring)
+);
+const BudgetAdmin = lazyScreen(() =>
+  import("@/components/admin/BudgetAdmin").then((m) => m.BudgetAdmin)
+);
+const ResourcesAdmin = lazyScreen(() =>
+  import("@/components/admin/ResourcesAdmin").then((m) => m.ResourcesAdmin)
+);
+const CertificatesAdmin = lazyScreen(() =>
+  import("@/components/admin/CertificatesAdmin").then(
+    (m) => m.CertificatesAdmin
+  )
+);
+const SemesterReviews = lazyScreen(() =>
+  import("@/components/admin/SemesterReviews").then((m) => m.SemesterReviews)
+);
+const SuggestionsAdmin = lazyScreen(() =>
+  import("@/components/admin/SuggestionsAdmin").then((m) => m.SuggestionsAdmin)
+);
+const ChangePassword = lazyScreen(() =>
+  import("@/components/change-password").then((m) => m.ChangePassword)
+);
 
 const SCREENS: Record<string, () => React.ReactNode> = {
   dashboard: () => <AdminHome />,

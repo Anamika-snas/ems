@@ -1,0 +1,545 @@
+/* Landing hero: a Unicorn Studio camera move behind everything, the live EMS
+   screens pinned to the phone glass, the copy in front. Everything that moves
+   is a transform or opacity, and nothing follows the pointer. */
+
+.ps {
+  /* The render's width: the viewport's, but never under 1.6 x its height (the
+     render must cover the height) and never over 1.63 x its height. The phone
+     is 49% of that width tall, so on a wide window it stops at 80% of the
+     viewport height and keeps the floor below it, instead of running off. */
+  --sw: clamp(160svh, 100vw, 163svh);
+  /* Half the phone's width in its final pose: 23.9% of the render. */
+  --ps-ph: calc(var(--sw) * 0.1194);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #0b0b0f;
+}
+
+/* ---- The render: video, still, pinned screen ---- */
+
+.ps-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--sw);
+  aspect-ratio: 1440 / 900;
+  transform: translate(-50%, -50%);
+}
+
+/* Wider than the render: its sides melt into the page instead of ending. */
+@media (min-aspect-ratio: 163/100) {
+  .ps-stage {
+    --fade: calc(var(--sw) * 0.11);
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 var(--fade),
+      #000 calc(100% - var(--fade)),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 var(--fade),
+      #000 calc(100% - var(--fade)),
+      transparent 100%
+    );
+  }
+}
+.ps-video,
+.ps-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ps-still {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.ps-still[data-on] {
+  opacity: 1;
+}
+
+/* The 1440x900 frame the screen track was measured in, scaled to the stage. */
+.ps-ref {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1440px;
+  height: 900px;
+  transform-origin: 0 0;
+  transform: scale(var(--k, 1));
+  pointer-events: none;
+}
+
+/* The phone glass. matrix3d is written per video frame by PhoneStage. It is
+   opaque black from the first frame, so the render's own screen never shows. */
+.ps-screen {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 390px;
+  height: 844px;
+  transform-origin: 0 0;
+  border-radius: 52px;
+  overflow: hidden;
+  background: #030305;
+  opacity: 0;
+  contain: paint;
+  will-change: transform;
+}
+.ps-ui {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.is-awake .ps-ui {
+  opacity: 1;
+}
+.ps-slides {
+  position: absolute;
+  inset: 0;
+}
+
+/* One screen gives way to the next as a short dissolve: the old one clears
+   fast, the new one follows a beat behind, and neither moves, so two screens
+   of text are never on the glass out of register. */
+.ps-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+.ps-slide[data-s="prev"] {
+  z-index: 1;
+  opacity: 1;
+  visibility: visible;
+  animation: ps-slide-out 0.26s ease-out both;
+}
+.ps-slide[data-s="on"] {
+  z-index: 2;
+  opacity: 1;
+  visibility: visible;
+  animation: ps-slide-in 0.5s cubic-bezier(0.25, 0.6, 0.3, 1) 0.1s both;
+}
+.ps-slide[data-s] .ps-pan > * {
+  animation: ps-pan 2.7s cubic-bezier(0.45, 0, 0.2, 1) 0.75s both;
+}
+@keyframes ps-slide-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ps-slide-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ps-pan {
+  to {
+    transform: translate3d(0, var(--pan), 0);
+  }
+}
+
+.ps-island {
+  position: absolute;
+  z-index: 5;
+  top: 11px;
+  left: 50%;
+  width: 122px;
+  height: 35px;
+  margin-left: -61px;
+  border-radius: 20px;
+  background: #000;
+}
+/* One fixed highlight on the glass, so it reads as glass when it is still. */
+.ps-gloss {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    118deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.025) 26%,
+    transparent 48%
+  );
+}
+.ps-edge {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  pointer-events: none;
+}
+
+/* Keeps the copy readable where it crosses the render. It stops short of the
+   phone, so the screen is never dimmed. */
+.ps-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(11, 11, 15, 0.72) 0%,
+      rgba(11, 11, 15, 0.4) 20%,
+      rgba(11, 11, 15, 0) 36%
+    ),
+    linear-gradient(
+      270deg,
+      rgba(11, 11, 15, 0.6) 0%,
+      rgba(11, 11, 15, 0.28) 16%,
+      rgba(11, 11, 15, 0) 31%
+    ),
+    linear-gradient(180deg, rgba(11, 11, 15, 0.55) 0%, rgba(11, 11, 15, 0) 16%),
+    /* The render's lower edge meets the fold: let it sink into the page. */
+    linear-gradient(0deg, rgba(11, 11, 15, 0.94) 0%, rgba(11, 11, 15, 0) 6.5%);
+}
+
+/* ---- Copy, in front ---- */
+
+.ps-copy {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+/* One row, sized by the text block and centred on the phone's mid-line (the
+   phone sits a little below the render's centre). The index in the right
+   column is stretched to that row, so its first and last hairlines land on the
+   top and bottom of the text block: one datum shared by both columns. */
+.ps-grid {
+  --pad-b: 2.5rem;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(17.5rem, auto);
+  align-content: center;
+  align-items: center;
+  column-gap: 3rem;
+  padding: calc(var(--pad-b) + var(--sw) * 0.0488) var(--lp-edge, 4rem)
+    var(--pad-b);
+}
+/* The left column ends a clear gap before the phone's left edge. */
+.ps-text {
+  pointer-events: auto;
+  container-type: inline-size;
+  min-width: 0;
+  max-width: calc(50vw - var(--ps-ph) - 3rem - var(--lp-edge, 4rem));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+/* ---- Index (wide screens): one row per screen, one violet marker ---- */
+
+.ps-index,
+.ps-cap {
+  animation: ps-fade-up 0.9s 1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes ps-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+}
+/* Its rail is out of flow, so the row's height comes from the text alone. */
+.ps-index {
+  --lines: 2;
+  position: relative;
+  pointer-events: auto;
+  justify-self: end;
+  align-self: stretch;
+  width: min(22rem, 25vw);
+}
+.ps-index-rail {
+  position: absolute;
+  inset: 0;
+}
+.ps-index-list {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-auto-rows: 1fr;
+  border-bottom: 1px solid var(--dz-border, rgba(255, 255, 255, 0.08));
+}
+.ps-index-list li {
+  min-height: 0;
+  border-top: 1px solid var(--dz-border, rgba(255, 255, 255, 0.08));
+}
+.ps-index-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding-left: 1rem;
+  font-size: 0.875rem;
+  line-height: 1;
+  letter-spacing: -0.005em;
+  text-align: left;
+  color: var(--dz-muted, #a1a1ad);
+  transition: color 0.25s ease;
+}
+.ps-index-item:hover,
+.ps-index-item[aria-current="true"] {
+  color: var(--dz-text, #ececf1);
+}
+.ps-index-item:focus-visible {
+  outline: 2px solid var(--dz-accent, #8b7cf6);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+.ps-index-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: calc(100% / var(--n, 10));
+  border-radius: 2px;
+  background: var(--dz-accent, #8b7cf6);
+  /* A percentage here is of the marker's own height: one row per step. */
+  transform: translate3d(0, calc(var(--i, 0) * 100%), 0);
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/* The line and Pause hang from the list's last hairline on a fixed slot, so
+   nothing moves when the line changes. */
+.ps-index-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  padding-top: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+.ps-index-line {
+  margin: 0;
+  min-height: calc(1.55em * var(--lines));
+  max-width: 19rem;
+  padding-left: 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  text-wrap: balance;
+  color: var(--dz-muted, #a1a1ad);
+  animation: ps-line-in 0.5s ease both;
+}
+@keyframes ps-line-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+}
+.ps-pause {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.25rem;
+  margin-left: 0.5rem;
+  padding: 0 0.5rem;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--dz-muted, #a1a1ad);
+  transition: color 0.2s ease;
+}
+.ps-pause:hover {
+  color: var(--dz-text, #ececf1);
+}
+.ps-pause:focus-visible {
+  outline: 2px solid var(--dz-accent, #8b7cf6);
+  outline-offset: 2px;
+}
+
+/* ---- Caption (wherever the index does not fit) ---- */
+
+.ps-cap {
+  display: none;
+  pointer-events: auto;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.ps-cap-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.ps-cap-label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--dz-text, #ececf1);
+}
+.ps-cap-line {
+  min-height: calc(1.5em * 2);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-wrap: balance;
+  color: var(--dz-muted, #a1a1ad);
+  animation: ps-line-in 0.5s ease both;
+}
+.ps-segs {
+  display: flex;
+  align-items: center;
+}
+.ps-seg {
+  position: relative;
+  flex: 0 0 1.75rem;
+  height: 2.75rem;
+}
+.ps-seg::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.16);
+  transition: background-color 0.25s ease;
+}
+.ps-seg:hover::after {
+  background: rgba(255, 255, 255, 0.34);
+}
+.ps-seg[aria-selected="true"]::after {
+  background: var(--dz-accent, #8b7cf6);
+}
+.ps-seg:focus-visible {
+  outline: 2px solid var(--dz-accent, #8b7cf6);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+.ps-pause--cap {
+  align-self: center;
+  height: 2.75rem;
+  margin: 0 0 0 0.25rem;
+}
+
+/* A narrower index wraps its line onto a third row. */
+@media (max-width: 1279px) {
+  .ps-index {
+    --lines: 3;
+  }
+}
+
+/* ---- Small landscape: the same layout, the caption in place of the index ---- */
+@media (max-width: 959px) and (min-aspect-ratio: 1/1) {
+  .ps-index {
+    display: none;
+  }
+  .ps-cap {
+    display: flex;
+    justify-self: end;
+    align-self: center;
+    width: min(21rem, 34vw);
+  }
+  /* The ticks share the caption's width, so the row and its Pause never spill
+     past the viewport edge. */
+  .ps-segs {
+    width: 100%;
+  }
+  .ps-seg {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+/* ---- Portrait (tablet and phone): headline above a smaller stage ---- */
+@media (max-aspect-ratio: 1/1) {
+  .ps-grid {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+    padding-top: 4.25rem;
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  }
+  .ps-text {
+    max-width: none;
+    align-items: center;
+    text-align: center;
+  }
+  .ps-index {
+    display: none;
+  }
+  .ps-cap {
+    display: flex;
+    align-items: center;
+    text-align: center;
+  }
+  .ps-cap-text {
+    align-items: center;
+    max-width: 24rem;
+  }
+  /* The stage is sized from the height left between the headline (about 20rem
+     with the header) and the caption block (about 8.5rem plus its padding).
+     The phone is 78% of the stage's height and its foot sits 7% above the
+     stage's bottom edge, so the foot lands just clear of the caption. */
+  .ps-stage {
+    --sw: max(100vw, calc((100svh - 31.5rem) * 2.05));
+    top: auto;
+    bottom: calc(10.25rem - 0.0444 * var(--sw));
+    width: var(--sw);
+    transform: translate(-50%, 0);
+  }
+  .ps-video,
+  .ps-still {
+    -webkit-mask-image: linear-gradient(
+      180deg,
+      transparent 0,
+      #000 13%,
+      #000 90%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      180deg,
+      transparent 0,
+      #000 13%,
+      #000 90%,
+      transparent 100%
+    );
+  }
+  .ps-scrim {
+    background:
+      linear-gradient(180deg, rgba(11, 11, 15, 0.55), rgba(11, 11, 15, 0) 22%),
+      linear-gradient(0deg, rgba(11, 11, 15, 0.8), rgba(11, 11, 15, 0) 24%);
+  }
+}
+
+/* The chat launcher floats bottom right on phones: keep the caption clear. */
+@media (max-aspect-ratio: 1/1) and (max-width: 767px) {
+  .ps-cap-text {
+    padding-inline: 4rem;
+  }
+  .ps-cap-line {
+    min-height: calc(1.5em * 3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-slide[data-s="on"],
+  .ps-slide[data-s="prev"],
+  .ps-slide[data-s] .ps-pan > *,
+  .ps-index,
+  .ps-cap,
+  .ps-index-line,
+  .ps-cap-line {
+    animation: none;
+  }
+  .ps-index-mark,
+  .ps-still,
+  .ps-ui {
+    transition: none;
+  }
+}

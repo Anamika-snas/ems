@@ -1,11 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { EventList } from "@/components/admin/AdminHome";
-import { ClubPerformance } from "@/components/admin/ClubPerformance";
-import { EventCalendarAdmin } from "@/components/admin/EventCalendarAdmin";
-import { LiveMonitoring } from "@/components/admin/LiveMonitoring";
-import { SemesterReviews } from "@/components/admin/SemesterReviews";
 import {
   Alert,
   Loading,
@@ -15,6 +12,31 @@ import {
   useApi,
 } from "@/components/admin/kit";
 import type { OversightEvent } from "@/lib/admin/oversight";
+
+// Only the open tab renders, so the other four load on demand.
+const tabFallback = () => <div className="min-h-64" aria-busy="true" />;
+const ClubPerformance = dynamic(
+  () =>
+    import("@/components/admin/ClubPerformance").then((m) => m.ClubPerformance),
+  { loading: tabFallback }
+);
+const EventCalendarAdmin = dynamic(
+  () =>
+    import("@/components/admin/EventCalendarAdmin").then(
+      (m) => m.EventCalendarAdmin
+    ),
+  { loading: tabFallback }
+);
+const LiveMonitoring = dynamic(
+  () =>
+    import("@/components/admin/LiveMonitoring").then((m) => m.LiveMonitoring),
+  { loading: tabFallback }
+);
+const SemesterReviews = dynamic(
+  () =>
+    import("@/components/admin/SemesterReviews").then((m) => m.SemesterReviews),
+  { loading: tabFallback }
+);
 
 type Monitor = {
   totals: {

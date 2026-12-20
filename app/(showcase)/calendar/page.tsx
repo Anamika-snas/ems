@@ -1,12 +1,21 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { CampusCalendar } from "@/components/campus-calendar/CampusCalendar";
-import { CalendarIntegration } from "@/components/calendar-integration";
 import { useUserRole } from "@/components/discover/useUserRole";
 import type { CalView } from "@/components/campus-calendar/calendar-utils";
+
+// Staff-only management tools: students never download this code.
+const CalendarIntegration = dynamic(
+  () =>
+    import("@/components/calendar-integration").then(
+      (m) => m.CalendarIntegration
+    ),
+  { loading: () => <div className="min-h-64" aria-busy="true" /> }
+);
 
 /** ?date=2026-01 or ?date=2026-01-15 opens that month / day; ?view= picks the view. */
 function parseDateParam(v: string | null) {

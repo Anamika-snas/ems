@@ -1,21 +1,13 @@
 "use client";
 
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import dynamic from "next/dynamic";
 import type { EventLedger } from "./useEventLedger";
 import { formatINR, formatStamp } from "./format";
 import { StatusPill } from "./StatusPill";
 
-const shortDay = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
+const SalesChart = dynamic(() => import("./SalesChart"), {
+  ssr: false,
+  loading: () => <div className="h-full w-full" aria-busy="true" />,
 });
 
 export function OverviewSection({
@@ -59,67 +51,7 @@ export function OverviewSection({
             <p className="og-stat-value mt-0.5">{formatINR(stats.totalSale)}</p>
             <div className="mt-3 h-44">
               {daily.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={daily}
-                    margin={{ top: 6, right: 6, left: -18, bottom: 0 }}
-                  >
-                    <defs>
-                      <linearGradient id="og-area" x1="0" y1="0" x2="0" y2="1">
-                        <stop
-                          offset="0%"
-                          stopColor="#4f46e5"
-                          stopOpacity={0.28}
-                        />
-                        <stop
-                          offset="100%"
-                          stopColor="#4f46e5"
-                          stopOpacity={0}
-                        />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid stroke="#e4e0f5" vertical={false} />
-                    <XAxis
-                      dataKey="day"
-                      tickFormatter={(d) => shortDay.format(new Date(d))}
-                      tick={{ fontSize: 10, fill: "#6b6593" }}
-                      axisLine={false}
-                      tickLine={false}
-                      minTickGap={24}
-                    />
-                    <YAxis
-                      tick={{ fontSize: 10, fill: "#6b6593" }}
-                      axisLine={false}
-                      tickLine={false}
-                      tickFormatter={(v) =>
-                        v >= 1000 ? `${Math.round(v / 1000)}k` : String(v)
-                      }
-                    />
-                    <Tooltip
-                      formatter={(v) => [
-                        formatINR(Number(v)),
-                        "Collected so far",
-                      ]}
-                      labelFormatter={(d) =>
-                        shortDay.format(new Date(String(d)))
-                      }
-                      contentStyle={{
-                        borderRadius: 10,
-                        border: "1px solid #ddd7f3",
-                        fontSize: 12,
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="cumulative"
-                      stroke="#1e3a8a"
-                      strokeWidth={2}
-                      fill="url(#og-area)"
-                      dot={false}
-                      activeDot={{ r: 4 }}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+                <SalesChart daily={daily} />
               ) : (
                 <Empty
                   loading={loading}

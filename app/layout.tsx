@@ -2,39 +2,23 @@ import type React from "react";
 import type { Metadata } from "next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
-import { Space_Grotesk, Big_Shoulders, Caveat } from "next/font/google";
+import { Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import ConditionalFooter from "@/components/ui/conditional-footer";
-import { EquinoxChat } from "@/components/equinox-chat/EquinoxChat";
+import { EquinoxChatLazy } from "@/components/equinox-chat/EquinoxChatLazy";
 
 export const metadata: Metadata = {
   title: "EMS · MLRIT",
   description: "Campus events, clubs and registrations at MLRIT.",
 };
 
+// Only the chat panel uses this face, so it is not preloaded on every page;
+// the browser fetches it the first time the panel is opened.
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-space-grotesk",
-});
-
-const bigShouldersDisplay = Big_Shoulders({
-  subsets: ["latin"],
-  // Variable font, not a weight list: for fixed weights Google now returns
-  // "l/font?kit=...&skey=..." URLs, which Turbopack's font loader cannot
-  // resolve ("next/font/google queries have exactly one entry").
-  weight: "variable",
-  variable: "--font-big-shoulders",
-  // Next has no metric overrides for this font. Turbopack still looks them up
-  // (and warns on every compile) unless an explicit fallback is given.
-  adjustFontFallback: false,
-  fallback: ["Arial Narrow", "sans-serif"],
-});
-
-const caveat = Caveat({
-  subsets: ["latin"],
-  weight: "variable", // see Big_Shoulders above
-  variable: "--font-caveat",
+  preload: false,
 });
 
 export default function RootLayout({
@@ -62,7 +46,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`font-sans ${GeistSans.variable} ${GeistMono.variable} ${spaceGrotesk.variable} ${bigShouldersDisplay.variable} ${caveat.variable} ${GeistSans.className}`}
+        className={`font-sans ${GeistSans.variable} ${GeistMono.variable} ${spaceGrotesk.variable} ${GeistSans.className}`}
       >
         <Providers>
           {/* Spacer to offset the fixed top bar height */}
@@ -71,7 +55,7 @@ export default function RootLayout({
           </main>
         </Providers>
         <ConditionalFooter />
-        <EquinoxChat />
+        <EquinoxChatLazy />
       </body>
     </html>
   );

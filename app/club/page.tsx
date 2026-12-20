@@ -34,7 +34,6 @@ export default function ClubEventsPage() {
     selfEvents,
     calendarEvents,
     isLoading,
-    fetchEvents,
     addToCalendar,
     removeFromCalendar,
     removeFromCalendarById,

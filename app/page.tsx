@@ -1,37 +1,31 @@
+import type { CSSProperties } from "react";
 import { getActor } from "@/lib/auth/actor";
 import Link from "next/link";
-import {
-  Bricolage_Grotesque,
-  Inter,
-  JetBrains_Mono,
-  Outfit,
-} from "next/font/google";
+import { Inter } from "next/font/google";
 import { getServerSession } from "next-auth";
 import { ArrowRight } from "lucide-react";
 import "@/components/discover/discover.css";
 import "./landing.css";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { StarMark } from "@/components/landing/HeroStar";
-import { HeroRocket } from "@/components/landing/HeroRocket";
-import { LaunchExplore } from "@/components/landing/LaunchExplore";
-import { HeroBackdrop } from "@/components/landing/HeroBackdrop";
+import { PhoneStage, type StageScreen } from "@/components/landing/PhoneStage";
+import { LoginScreen } from "@/components/landing/screens/Login";
+import { HomeScreen } from "@/components/landing/screens/Home";
+import { EventsScreen } from "@/components/landing/screens/Events";
+import { EventDetailScreen } from "@/components/landing/screens/EventDetail";
+import { AnnouncementsScreen } from "@/components/landing/screens/Announcements";
+import { CertificatesScreen } from "@/components/landing/screens/Certificates";
+import { TicketsScreen } from "@/components/landing/screens/Tickets";
+import { ClubsScreen } from "@/components/landing/screens/Clubs";
+import { CalendarScreen } from "@/components/landing/screens/Calendar";
+import { DashboardScreen } from "@/components/landing/screens/Dashboard";
 
+// The hero is set in Geist, the app's own face (root layout); Inter is only
+// the fallback the .dz stack names for the phone screens.
 const inter = Inter({ subsets: ["latin"], variable: "--font-dz" });
-const display = Bricolage_Grotesque({
-  subsets: ["latin"],
-  variable: "--font-lp-display",
-});
-// Geometric face for the hero, close to the reference art.
-const hero = Outfit({
-  subsets: ["latin"],
-  weight: "variable",
-  variable: "--font-lp-hero",
-});
-const mono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: "variable",
-  variable: "--font-lp-mono",
-});
+
+/** Entrance delay for an `.lp-in` element, in ms. */
+const delay = (ms: number) => ({ ["--d" as string]: ms }) as CSSProperties;
 
 export const metadata = {
   title: "EMS.MLRIT — Campus events at MLR Institute of Technology",
@@ -52,20 +46,83 @@ export default async function LandingPage() {
         : actor?.role === "faculty"
           ? "/faculty"
           : "/discover";
+  const go = signedIn ? appHome : "/login";
+
+  // What the phone shows, in order, with the line beside it.
+  const screens: StageScreen[] = [
+    {
+      key: "login",
+      label: "Sign in",
+      line: "Your college email, then straight into your portal.",
+      node: <LoginScreen />,
+    },
+    {
+      key: "home",
+      label: "Discover",
+      line: "What is live now, what is next, and every club in one feed.",
+      node: <HomeScreen />,
+    },
+    {
+      key: "events",
+      label: "Events",
+      line: "Browse by type: hackathons, workshops, culturals. Upcoming or past.",
+      node: <EventsScreen />,
+    },
+    {
+      key: "register",
+      label: "Register",
+      line: "Date, venue and fee on one card, then a single button to book.",
+      node: <EventDetailScreen />,
+    },
+    {
+      key: "pass",
+      label: "Entry pass",
+      line: "Your QR pass for the door. One scan per person.",
+      node: <TicketsScreen />,
+    },
+    {
+      key: "clubs",
+      label: "Clubs",
+      line: "Follow a club, join it, and see what it has on.",
+      node: <ClubsScreen />,
+    },
+    {
+      key: "calendar",
+      label: "Calendar",
+      line: "Every event on a month view, with Add to Google Calendar.",
+      node: <CalendarScreen />,
+    },
+    {
+      key: "home-dash",
+      label: "Your home",
+      line: "Today, your registrations, notices and certificate counts.",
+      node: <DashboardScreen />,
+    },
+    {
+      key: "news",
+      label: "Announcements",
+      line: "Club notices and booking updates in one feed.",
+      node: <AnnouncementsScreen />,
+    },
+    {
+      key: "certs",
+      label: "Certificates",
+      line: "Participation and winner certificates, each with a serial anyone can verify.",
+      node: <CertificatesScreen />,
+    },
+  ];
 
   return (
     // One screen only: the page never scrolls.
-    <div
-      className={`${inter.variable} ${display.variable} ${hero.variable} ${mono.variable} dz dark lp h-[100svh] overflow-hidden`}
-    >
-      {/* Top bar: brand + two actions. The app's sidebar lives inside. */}
+    <div className={`${inter.variable} dz dark lp h-[100svh] overflow-hidden`}>
+      {/* Top bar: brand + two actions. Same side edges as the hero below. */}
       <header className="absolute inset-x-0 top-0 z-20">
-        <div className="mx-auto flex h-16 max-w-page items-center justify-between px-4 md:px-8">
+        <div className="lp-bar flex h-16 items-center justify-between">
           <Link
             href="/"
             className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight"
           >
-            <StarMark className="size-8 drop-shadow-[0_0_10px_rgba(190,120,255,0.55)]" />
+            <StarMark className="size-8" />
             <span>
               EMS<span className="text-faint">.MLRIT</span>
             </span>
@@ -92,51 +149,35 @@ export default async function LandingPage() {
         </div>
       </header>
 
-      <main className="h-full">
-        {/* Hero: purple sky, dark arc, chrome rocket, wireframe range. */}
-        <section className="lp-hero relative isolate flex h-full items-center justify-center overflow-hidden">
-          <HeroBackdrop />
-
-          <div className="lp-hero-copy relative z-10 flex flex-col items-center px-4 pb-[22svh] pt-28 text-center">
-            <h1 className="lp-hero-title">
-              <span className="lp-hero-line">
-                <HeroRocket className="lp-hero-rocket" />
-                <span
-                  className="lp-word lp-chrome"
-                  style={{ ["--d" as string]: 350 }}
-                >
-                  Welcome
-                </span>{" "}
-                <span
-                  className="lp-word lp-chrome"
-                  style={{ ["--d" as string]: 470 }}
-                >
-                  To
-                </span>
-              </span>
-              <span
-                className="lp-word lp-chrome lp-chrome--dim lp-hero-ems"
-                style={{ ["--d" as string]: 620 }}
-              >
-                EMS
-              </span>
-            </h1>
-            <p className="lp-hero-sub">Event Management System</p>
-            {/* Explore launches the rocket, then opens sign-in (or the app). */}
-            <LaunchExplore
-              href={signedIn ? appHome : "/login"}
-              className="lp-explore"
-            >
-              <span>Explore</span>
-              <ArrowRight className="lp-explore-arrow" aria-hidden />
-            </LaunchExplore>
+      <main className="relative h-full">
+        <PhoneStage screens={screens}>
+          <h1 className="lp-hero-title">
+            <span className="lp-hero-kicker lp-in" style={delay(120)}>
+              Welcome to
+            </span>
+            <span className="lp-hero-ems lp-in" style={delay(220)}>
+              EMS
+            </span>
+          </h1>
+          <p className="lp-hero-sub lp-in" style={delay(360)}>
+            Event Management System
+          </p>
+          <p className="lp-hero-pitch lp-in" style={delay(460)}>
+            <span>Every workshop, hackathon and fest at MLRIT.</span>{" "}
+            <span>Discover, register and walk in with your ticket ready.</span>
+          </p>
+          <div className="lp-hero-actions lp-in" style={delay(580)}>
+            <Link href={go} className="lp-cta">
+              <span>{signedIn ? "Open app" : "Explore"}</span>
+              <ArrowRight className="lp-cta-arrow" aria-hidden />
+            </Link>
             {!signedIn && (
               <Link href="/signup/student" className="lp-hero-alt">
                 New here? Create an account
               </Link>
             )}
           </div>
-        </section>
+        </PhoneStage>
       </main>
     </div>
   );

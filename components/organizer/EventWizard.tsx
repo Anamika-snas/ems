@@ -18,7 +18,6 @@ import {
   ArrowRight,
   Check,
   Eye,
-  ImagePlus,
   Loader2,
   Plus,
   Save,
@@ -42,8 +41,19 @@ import {
   skyThemeOf,
   withSkyTheme,
 } from "@/lib/events/sky-themes";
+import { PosterSlots } from "@/components/organizer/PosterSlots";
 import { SkyPreview } from "@/components/organizer/SkyPreview";
 import { SkyThemePicker } from "@/components/organizer/SkyThemePicker";
+import {
+  cardBanner,
+  type PosterShape,
+  type PosterSlot,
+} from "@/lib/events/posters";
+import {
+  checkPosterFile,
+  removePoster,
+  uploadPoster,
+} from "@/lib/events/poster-upload";
 
 type Dept = { id: string; code: string; name: string };
 type Faq = { q: string; a: string };
@@ -355,6 +365,12 @@ export function EventWizard({ eventId }: { eventId?: string }) {
   const [departments, setDepartments] = useState<Dept[]>([]);
   const [clubName, setClubName] = useState<string>("");
   const [banner, setBanner] = useState<string | null>(null);
+  // Which poster slot is uploading, and why the last file was turned down.
+  const [posterBusy, setPosterBusy] = useState<PosterShape | null>(null);
+  const [posterProblem, setPosterProblem] = useState<{
+    shape: PosterShape;
+    text: string;
+  } | null>(null);
   // The club's colour pick for the event page (a key from sky-themes, or
   // "custom" with its own three colours), and whether it changed since the
   // last save: an unchanged pick is not written.
@@ -411,8 +427,7 @@ export function EventWizard({ eventId }: { eventId?: string }) {
         const r = data as EventRow;
         setRow(r);
         setForm(fromRow(r));
-        const b = r.banners as Record<string, string> | null;
-        setBanner(b?.["16:9"] ?? b?.["1x1"] ?? null);
+        setBanner(cardBanner(r.banners as Record<string, string> | null));
         setSky(skyThemeOf(r.theme_colors)?.key ?? null);
         setSkyColors(customColorsOf(r.theme_colors));
       });
@@ -575,44 +590,28 @@ export function EventWizard({ eventId }: { eventId?: string }) {
     }
   };
 
-  const uploadBanner = async (file: File) => {
-    if (!file.type.startsWith("image/")) {
-      setNote({ kind: "err", text: "The poster must be an image." });
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setNote({ kind: "err", text: "The poster can be up to 5 MB." });
+  /** Checks a poster against its slot, uploads it, and keeps the others. */
+  const uploadPosterFile = async (slot: PosterSlot, file: File) => {
+    setPosterProblem(null);
+    const problem = await checkPosterFile(slot, file);
+    if (problem) {
+      setPosterProblem({ shape: slot.shape, text: problem });
       return;
     }
     const target = id ?? (await save(true));
     if (!target) return;
     setBusy("upload");
+    setPosterBusy(slot.shape);
     try {
-      const ext = file.name.split(".").pop()?.toLowerCase() || "png";
-      const fd = new FormData();
-      fd.append("bucket", "event-assets");
-      fd.append("path", `${target}/banners/banner_16x9-${Date.now()}.${ext}`);
-      fd.append("file", file);
-      const res = await fetch("/api/storage/upload", {
-        method: "POST",
-        body: fd,
+      const banners = await uploadPoster({
+        eventId: target,
+        slot,
+        file,
+        current: row?.banners as Record<string, string> | null,
       });
-      const j = await res.json().catch(() => ({}));
-      const url: string | undefined = j?.data?.publicUrl;
-      if (!res.ok || !url) throw new Error(j?.error || "Upload failed.");
-      const banners = {
-        ...((row?.banners as Record<string, string>) ?? {}),
-        "16:9": url,
-        "1x1": url,
-      };
-      const { error } = await db
-        .from("events")
-        .update({ banners })
-        .eq("id", target);
-      if (error) throw error;
       setRow((r) => (r ? { ...r, banners } : r));
-      setBanner(url);
-      setNote({ kind: "ok", text: "Poster uploaded." });
+      setBanner(cardBanner(banners));
+      setNote({ kind: "ok", text: `${slot.title} uploaded.` });
     } catch (e) {
       setNote({
         kind: "err",
@@ -620,6 +619,32 @@ export function EventWizard({ eventId }: { eventId?: string }) {
       });
     } finally {
       setBusy(null);
+      setPosterBusy(null);
+    }
+  };
+
+  const removePosterFile = async (slot: PosterSlot) => {
+    if (!id) return;
+    setPosterProblem(null);
+    setBusy("upload");
+    setPosterBusy(slot.shape);
+    try {
+      const banners = await removePoster({
+        eventId: id,
+        slot,
+        current: row?.banners as Record<string, string> | null,
+      });
+      setRow((r) => (r ? { ...r, banners } : r));
+      setBanner(cardBanner(banners));
+      setNote({ kind: "ok", text: `${slot.title} removed.` });
+    } catch (e) {
+      setNote({
+        kind: "err",
+        text: e instanceof Error ? e.message : "Couldn’t remove it.",
+      });
+    } finally {
+      setBusy(null);
+      setPosterBusy(null);
     }
   };
 
@@ -908,47 +933,15 @@ export function EventWizard({ eventId }: { eventId?: string }) {
               { className: "md:col-span-2" }
             )}
             <div className="md:col-span-2">
-              <p className="og-label">Event banner / poster</p>
-              <div className="flex flex-wrap items-center gap-4">
-                <div className="aspect-video w-56 overflow-hidden rounded-lg border border-[var(--og-line-strong)] bg-[var(--og-line)]">
-                  {banner ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={banner}
-                      alt="Event poster"
-                      className="size-full object-cover"
-                    />
-                  ) : (
-                    <span className="og-sub flex size-full items-center justify-center text-xs">
-                      No poster yet
-                    </span>
-                  )}
-                </div>
-                <label
-                  className={`og-ghost cursor-pointer ${locked ? "pointer-events-none opacity-50" : ""}`}
-                >
-                  {busy === "upload" ? (
-                    <Loader2 className="size-4 animate-spin" aria-hidden />
-                  ) : (
-                    <ImagePlus className="size-4" aria-hidden />
-                  )}
-                  {banner ? "Change poster" : "Upload poster"}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="sr-only"
-                    disabled={!!busy || locked}
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      e.target.value = "";
-                      if (f) void uploadBanner(f);
-                    }}
-                  />
-                </label>
-                <p className="og-sub text-xs">
-                  Image, up to 5 MB. Wide (16:9) works best.
-                </p>
-              </div>
+              <p className="og-label">Event posters</p>
+              <PosterSlots
+                banners={row?.banners as Record<string, string> | null}
+                busy={posterBusy}
+                disabled={locked}
+                problem={posterProblem}
+                onPick={(slot, file) => void uploadPosterFile(slot, file)}
+                onRemove={(slot) => void removePosterFile(slot)}
+              />
             </div>
             <div className="md:col-span-2">
               <p className="og-label">Event page colours</p>

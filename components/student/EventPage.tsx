@@ -36,6 +36,7 @@ import { Poster, bannerFor } from "./Poster";
 import { usePosterPaletteState } from "./usePosterPalette";
 import { useEventAmbience } from "./event-ambience";
 import { skyThemeOf } from "@/lib/events/sky-themes";
+import { distinctSquare } from "@/lib/events/posters";
 import { CardActionButton } from "./RegistrationCard";
 import { EventRail } from "./EventRail";
 import { registrationState } from "./registration-state";
@@ -353,6 +354,9 @@ function EventBody({
   const about =
     eventBlurb(event) ?? eventBlurb({ description: event.additional_details });
   const tag = categoryBadge(event.category);
+  const aboutText = about ?? "The organizers haven't added a description yet.";
+  // The club's own square poster, shown in full next to the description.
+  const squarePoster = distinctSquare(event.banners);
 
   // Seats: the chosen pass, or the event's own cap.
   const left = r.passes.length ? (chosen?.remaining ?? null) : r.seatsLeft;
@@ -447,9 +451,21 @@ function EventBody({
               aria-labelledby="about-h"
             >
               <h2 id="about-h">About the event</h2>
-              <p className="st-ev-about">
-                {about ?? "The organizers haven't added a description yet."}
-              </p>
+              {squarePoster ? (
+                <div className="st-ev-about-row">
+                  <p className="st-ev-about">{aboutText}</p>
+                  <figure className="st-ev-art">
+                    <SafeImg
+                      src={squarePoster}
+                      alt={`${event.name} poster`}
+                      loading="lazy"
+                      fallback={null}
+                    />
+                  </figure>
+                </div>
+              ) : (
+                <p className="st-ev-about">{aboutText}</p>
+              )}
             </section>
 
             <EventDetails event={event} />
@@ -457,7 +473,7 @@ function EventBody({
 
           <EventRail
             palette={palette}
-            poster={<Poster event={event} prefer="16:9" eager />}
+            poster={<Poster event={event} prefer="21:9" eager />}
             dateLabel={dateRange(event.start_datetime, event.end_datetime)}
             startPill={untilLabel(start, now, "In")}
             timeLabel={timeLabel}

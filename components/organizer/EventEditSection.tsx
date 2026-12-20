@@ -2,7 +2,7 @@
 
 import type React from "react";
 import { useEffect, useId, useState } from "react";
-import { AlertCircle, CheckCircle2, ImagePlus, Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import logger from "@/lib/logger";
 import { db } from "@/lib/data/client";
 import FormsTab from "@/components/event-info/forms-tab";
@@ -20,9 +20,16 @@ import {
   skyThemeOf,
   withSkyTheme,
 } from "@/lib/events/sky-themes";
+import { PosterSlots } from "@/components/organizer/PosterSlots";
 import { SkyPreview } from "@/components/organizer/SkyPreview";
 import { SkyThemePicker } from "@/components/organizer/SkyThemePicker";
 import { bannerFor } from "@/components/student/Poster";
+import type { PosterShape, PosterSlot } from "@/lib/events/posters";
+import {
+  checkPosterFile,
+  removePoster,
+  uploadPoster,
+} from "@/lib/events/poster-upload";
 
 export type WorkspaceEvent = InfoEvent & {
   description?: string | null;
@@ -101,13 +108,6 @@ const EXTRA_KEYS = [
   "keywords",
   "website",
 ] as const;
-
-const BANNER_SLOTS = [
-  { key: "banner_16x9", json: "16:9", label: "Wide 16:9", ratio: "16/9" },
-  { key: "banner_1x1", json: "1x1", label: "Square 1:1", ratio: "1/1" },
-  { key: "banner_21x9", json: "21:9", label: "Cinema 21:9", ratio: "21/9" },
-] as const;
-const MAX_BANNER_MB = 5;
 
 /** ISO → value for <input type="datetime-local"> in the viewer's time. */
 function toLocalInput(iso: string | null | undefined) {
@@ -250,7 +250,11 @@ export function EventEditSection({
   const [banners, setBanners] = useState<Record<string, string>>(
     event.banners ?? {}
   );
-  const [uploading, setUploading] = useState<string | null>(null);
+  const [uploading, setUploading] = useState<PosterShape | null>(null);
+  const [posterProblem, setPosterProblem] = useState<{
+    shape: PosterShape;
+    text: string;
+  } | null>(null);
   // Colour theme for the event page: saved the moment it is picked.
   const [themeColors, setThemeColors] = useState<Record<string, string> | null>(
     event.theme_colors ?? null
@@ -438,56 +442,48 @@ export function EventEditSection({
     onSaved();
   };
 
-  const uploadBanner = async (
-    slot: (typeof BANNER_SLOTS)[number],
-    file: File
-  ) => {
+  /** Checks a poster against its slot, uploads it, and keeps the others. */
+  const uploadPosterFile = async (slot: PosterSlot, file: File) => {
     setNote(null);
-    if (!file.type.startsWith("image/")) {
-      setNote({ kind: "err", text: "Banners must be images." });
+    setPosterProblem(null);
+    const problem = await checkPosterFile(slot, file);
+    if (problem) {
+      setPosterProblem({ shape: slot.shape, text: problem });
       return;
     }
-    if (file.size > MAX_BANNER_MB * 1024 * 1024) {
+    setUploading(slot.shape);
+    try {
+      setBanners(
+        await uploadPoster({ eventId: event.id, slot, file, current: banners })
+      );
+      setNote({ kind: "ok", text: `${slot.title} updated.` });
+      // The workspace keeps its own copy of the event: refresh it.
+      onSaved();
+    } catch (e) {
       setNote({
         kind: "err",
-        text: `Banners can be up to ${MAX_BANNER_MB} MB.`,
+        text: e instanceof Error ? e.message : "Upload failed.",
       });
-      return;
+    } finally {
+      setUploading(null);
     }
-    setUploading(slot.key);
+  };
+
+  const removePosterFile = async (slot: PosterSlot) => {
+    setNote(null);
+    setPosterProblem(null);
+    setUploading(slot.shape);
     try {
-      const ext = file.name.split(".").pop()?.toLowerCase() || "png";
-      const fd = new FormData();
-      fd.append("bucket", "event-assets");
-      // Uploads never overwrite (upsert is off), so each upload gets a new name.
-      fd.append("path", `${event.id}/banners/${slot.key}-${Date.now()}.${ext}`);
-      fd.append("file", file);
-      const res = await fetch("/api/storage/upload", {
-        method: "POST",
-        body: fd,
+      setBanners(
+        await removePoster({ eventId: event.id, slot, current: banners })
+      );
+      setNote({ kind: "ok", text: `${slot.title} removed.` });
+      onSaved();
+    } catch (e) {
+      setNote({
+        kind: "err",
+        text: e instanceof Error ? e.message : "Couldn’t remove it.",
       });
-      const j = await res.json().catch(() => ({}));
-      // API success bodies are { data: { path, publicUrl } }.
-      const publicUrl: string | undefined = j?.data?.publicUrl;
-      if (!res.ok || !publicUrl) {
-        setNote({ kind: "err", text: j?.error || "Upload failed." });
-        return;
-      }
-      const next = { ...banners, [slot.json]: publicUrl };
-      const { error } = await db
-        .from("events")
-        .update({ banners: next })
-        .eq("id", event.id);
-      if (error) {
-        logger.error("[event-edit] banners save failed:", error.message);
-        setNote({
-          kind: "err",
-          text: "Uploaded, but couldn't attach it to the event.",
-        });
-        return;
-      }
-      setBanners(next);
-      setNote({ kind: "ok", text: `${slot.label} banner updated.` });
     } finally {
       setUploading(null);
     }
@@ -728,50 +724,15 @@ export function EventEditSection({
               "md:col-span-2"
             )}
             <div className="md:col-span-2">
-              <p className="og-label">Event banners</p>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                {BANNER_SLOTS.map((slot) => {
-                  const url = banners[slot.json];
-                  return (
-                    <label
-                      key={slot.key}
-                      className="og-slot"
-                      style={{ aspectRatio: slot.ratio, maxHeight: 150 }}
-                    >
-                      {url && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={url} alt={`${slot.label} banner`} />
-                      )}
-                      <span
-                        className={`relative z-[1] flex flex-col items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium ${
-                          url ? "bg-black/55 text-white" : ""
-                        }`}
-                      >
-                        {uploading === slot.key ? (
-                          <Loader2
-                            className="size-4 animate-spin"
-                            aria-hidden
-                          />
-                        ) : (
-                          <ImagePlus className="size-4" aria-hidden />
-                        )}
-                        {url ? `Replace ${slot.label}` : slot.label}
-                      </span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        disabled={!!uploading}
-                        aria-label={`Upload ${slot.label} banner`}
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          e.currentTarget.value = "";
-                          if (f) uploadBanner(slot, f);
-                        }}
-                      />
-                    </label>
-                  );
-                })}
-              </div>
+              <p className="og-label">Event posters</p>
+              <PosterSlots
+                banners={banners}
+                busy={uploading}
+                disabled={locked}
+                problem={posterProblem}
+                onPick={(slot, file) => void uploadPosterFile(slot, file)}
+                onRemove={(slot) => void removePosterFile(slot)}
+              />
             </div>
             <div className="md:col-span-2">
               <p className="og-label">Event page colours</p>

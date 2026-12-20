@@ -88,7 +88,10 @@ const FALLBACK_COVERS = [
 export function eventCover(e: DiscoverEvent, index: number) {
   const b = e.banners ?? {};
   return (
-    b["16:9"] || b["1x1"] || FALLBACK_COVERS[index % FALLBACK_COVERS.length]
+    b["16:9"] ||
+    b["1x1"] ||
+    b["21:9"] ||
+    FALLBACK_COVERS[index % FALLBACK_COVERS.length]
   );
 }
 

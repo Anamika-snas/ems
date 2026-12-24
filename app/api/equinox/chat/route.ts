@@ -1,5 +1,6 @@
 import { chatRequestSchema, chatResponseSchema } from "@/lib/equinox-chat";
 import { answerFromCatalog } from "@/lib/events/chat-catalog";
+import { answerWithoutEquinoxBackend } from "@/lib/events/equinox-faq";
 
 export async function POST(request: Request) {
   const input = chatRequestSchema.safeParse(
@@ -12,11 +13,12 @@ export async function POST(request: Request) {
   const catalogReply = await answerFromCatalog(input.data);
   if (catalogReply) return Response.json(catalogReply);
 
-  const baseUrl =
-    process.env.EQUINOX_CHAT_API_URL?.trim() ||
-    (process.env.NODE_ENV === "development" ? "http://127.0.0.1:8000" : "");
+  const baseUrl = process.env.EQUINOX_CHAT_API_URL?.trim();
   const { event_id, message, conversation_id, conversation_history } =
     input.data;
+  const fallback = () =>
+    Response.json(answerWithoutEquinoxBackend(message, conversation_id));
+  if (!baseUrl) return fallback();
 
   try {
     const endpoint = new URL(`${baseUrl.replace(/\/+$/, "")}/api/chat`);
@@ -47,8 +49,8 @@ export async function POST(request: Request) {
       if (reply.success) return Response.json(reply.data);
     }
   } catch {
-    // Network failures and invalid upstream replies use the same retry UI.
+    // The built-in FAQ remains available when the optional service is down.
   }
 
-  return Response.json({ error: "Assistant unavailable." }, { status: 503 });
+  return fallback();
 }

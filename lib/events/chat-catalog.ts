@@ -10,6 +10,12 @@ import {
 } from "@/components/discover/types";
 import { type ChatReply } from "@/lib/equinox-chat";
 import { supabaseFetch } from "@/lib/supabase/resilient-fetch";
+import {
+  answerEventQuestion,
+  eventQuestionFields,
+  normalizeEventQuery as normalize,
+  type EventEvidence,
+} from "./chat-event-answer";
 import { liveFilter } from "./visibility";
 
 const timezone = "Asia/Kolkata";
@@ -20,7 +26,7 @@ const dateTime = new Intl.DateTimeFormat("en-IN", {
 });
 const localDay = new Intl.DateTimeFormat("en-CA", { timeZone: timezone });
 const fields =
-  "id,name,description,additional_details,start_datetime,end_datetime,event_type,event_mode,theme,venue,city,category,registration_fee,registration_closes_at,clubs(name)";
+  "id,name,description,additional_details,start_datetime,end_datetime,event_type,event_mode,theme,venue,city,category,registration_fee,registration_opens_at,registration_closes_at,eligible_years,eligible_branches,participation,team_min,team_max,rules,prizes,clubs(name)";
 const pageSize = 250;
 const previewSize = 6;
 const filler = new Set(
@@ -40,16 +46,15 @@ type CatalogEvent = DiscoverEvent & {
   event_mode: string | null;
   registration_fee: number | null;
   registration_closes_at: string | null;
+  registration_opens_at: string | null;
+  eligible_years: number[] | null;
+  eligible_branches: string[] | null;
+  participation: string | null;
+  team_min: number | null;
+  team_max: number | null;
+  rules: string | null;
+  prizes: string | null;
 };
-
-function normalize(value: string) {
-  return value
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
-}
 
 function containsPhrase(text: string, phrase: string) {
   return Boolean(phrase) && ` ${text} `.includes(` ${phrase} `);
@@ -57,6 +62,87 @@ function containsPhrase(text: string, phrase: string) {
 
 function timestamp(value?: string | null) {
   return value ? Date.parse(value) : NaN;
+}
+
+function publishedText(value?: string | null) {
+  const text = value?.trim();
+  return text && !/^(?:[-–—]+|none|n\/a|tbd)$/i.test(text)
+    ? text.slice(0, 4000)
+    : undefined;
+}
+
+function getEvidence(event: CatalogEvent): EventEvidence {
+  const card = eventCard(event);
+  const opens = timestamp(event.registration_opens_at);
+  const closes = timestamp(event.registration_closes_at);
+  const fee = event.registration_fee;
+  const years = event.eligible_years?.length
+    ? `Years ${event.eligible_years.join(", ")}`
+    : event.eligible_years
+      ? "All years"
+      : undefined;
+  const branches = event.eligible_branches?.length
+    ? event.eligible_branches.join(", ")
+    : event.eligible_branches
+      ? "All branches"
+      : undefined;
+  const sizes = [event.team_min, event.team_max].filter((size) => size != null);
+  const team =
+    sizes.length && sizes.length === 2
+      ? `Teams of ${sizes[0] === sizes[1] ? sizes[0] : sizes.join("–")}`
+      : [
+          event.team_min != null && `Minimum team size ${event.team_min}`,
+          event.team_max != null && `Maximum team size ${event.team_max}`,
+        ]
+          .filter(Boolean)
+          .join(". ");
+  const participation = [
+    event.participation === "individual" || event.participation === "both"
+      ? "Individual participation"
+      : undefined,
+    team ||
+      (event.participation === "team" || event.participation === "both"
+        ? "Team participation"
+        : undefined),
+  ]
+    .filter(Boolean)
+    .join(". ");
+
+  return {
+    Schedule: Number.isFinite(timestamp(event.start_datetime))
+      ? card.schedule
+      : undefined,
+    Venue:
+      event.event_mode === "online" || eventLocation(event)
+        ? card.venue
+        : undefined,
+    Fee:
+      fee != null
+        ? fee === 0
+          ? "Free"
+          : `₹${fee.toLocaleString("en-IN")}`
+        : event.event_type === "free"
+          ? "Free"
+          : undefined,
+    Registration:
+      [
+        Number.isFinite(opens)
+          ? `Opens ${dateTime.format(opens)} IST`
+          : undefined,
+        Number.isFinite(closes)
+          ? `Closes ${dateTime.format(closes)} IST`
+          : undefined,
+      ]
+        .filter(Boolean)
+        .join(". ") || undefined,
+    Eligibility: [years, branches].filter(Boolean).join(" · ") || undefined,
+    Participation: participation || undefined,
+    Rules: publishedText(event.rules),
+    Prizes: publishedText(event.prizes),
+    Organizer: event.club?.name || undefined,
+    Description: publishedText(event.description),
+    "Additional details": publishedText(event.additional_details),
+  };
 }
 
 function eventCard(event: CatalogEvent): ChatReply["events"][number] {
@@ -143,11 +229,6 @@ export async function answerFromCatalog(input: {
     ...new Set(text.split(" ").filter((word) => !filler.has(word))),
   ];
   const equinoxQuestion = /\bequinox\b/.test(text);
-  if (
-    equinoxQuestion &&
-    /\b(sponsors?(?:hip)?|sub events?|recommend|contacts?)\b/.test(text)
-  )
-    return null;
   const daily = /\b(today|tomorrow)\b/.exec(text)?.[1];
   const past = /\b(past|recent|latest|previous)\b/.test(text);
   const upcoming = /\b(upcoming|coming up|next|future)\b/.test(text);
@@ -166,6 +247,9 @@ export async function answerFromCatalog(input: {
       /\b(when|where|what|how|tell|about|start|end|venue|fee|registration|register)\b/.test(
         text
       ));
+  const hasQuestionField = eventQuestionFields.some(([, pattern]) =>
+    pattern.test(text)
+  );
 
   function reply(
     answer: string,
@@ -181,6 +265,14 @@ export async function answerFromCatalog(input: {
       suggestions,
       sources: [{ title: "Browse all EMS events", url: "/events" }],
     };
+  }
+
+  async function replyForEvent(event: CatalogEvent) {
+    return reply(
+      await answerEventQuestion(input.message, event.name, getEvidence(event)),
+      [event],
+      event.id
+    );
   }
 
   let events: CatalogEvent[];
@@ -217,13 +309,7 @@ export async function answerFromCatalog(input: {
         ? contextMatch
         : undefined;
 
-  if (focus) {
-    return reply(
-      `Here are the published details for **${focus.name}**.`,
-      [focus],
-      focus.id
-    );
-  }
+  if (focus) return replyForEvent(focus);
   if (equinoxQuestion && !exact.length) return null;
 
   const topics = words;
@@ -239,6 +325,8 @@ export async function answerFromCatalog(input: {
               event.theme,
               event.club?.name,
               event.venue,
+              event.description,
+              event.additional_details,
             ]
               .filter(Boolean)
               .join(" ")
@@ -256,6 +344,16 @@ export async function answerFromCatalog(input: {
         })
       : events;
 
+  if (!exact.length && !discovery && contextMatch && !related.length) {
+    const evidenceText = normalize(
+      Object.values(getEvidence(contextMatch)).filter(Boolean).join(" ")
+    );
+    const mentionsEvidence = topics.some(
+      (word) => word.length >= 4 && containsPhrase(evidenceText, word)
+    );
+    const shortFollowUp = hasQuestionField && topics.length <= 2;
+    if (mentionsEvidence || shortFollowUp) return replyForEvent(contextMatch);
+  }
   if (!discovery && !exact.length && (!topics.length || !related.length))
     return null;
 
@@ -287,13 +385,7 @@ export async function answerFromCatalog(input: {
       return past || (!upcoming && !day) ? second - first : first - second;
     });
 
-  if (matches.length === 1 && !discovery) {
-    return reply(
-      `Here are the published details for **${matches[0].name}**.`,
-      matches,
-      matches[0].id
-    );
-  }
+  if (matches.length === 1 && !discovery) return replyForEvent(matches[0]);
 
   const timing = daily
     ? ` for ${daily}`

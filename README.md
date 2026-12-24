@@ -14,11 +14,16 @@ npm run dev                  # http://localhost:3000
 ### Equinox chatbot
 
 **Ask EMS** reads the public EMS event catalog using the site's Supabase URL
-and anonymous key. Use an event name to look up its published schedule, venue,
-and description, or ask for upcoming or recent events. Equinox-specific
-questions also use the companion `ems-chatbot` backend. If that repository is
-cloned inside the EMS workspace, run these commands from the EMS root in a
-separate PowerShell window.
+and anonymous key. It retrieves approved, published events for each question,
+including events published since the previous message. It answers with the
+listing’s published details and links to the event page. For generated answers
+to open-ended questions, set `EMS_CHAT_GEMINI_API_KEY` and `EMS_CHAT_GEMINI_MODEL`
+in the EMS server environment. The generator receives the question and the
+matched event’s public details. Without Gemini, the assistant uses published
+fields and relevant excerpts. The built-in Equinox
+FAQ covers the summit overview, dates, venue, and sub-events. To enable the
+full companion `ems-chatbot` backend locally, run these commands from the EMS
+root in a separate PowerShell window.
 
 ```powershell
 cd ems-chatbot/backend
@@ -27,10 +32,10 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-The local backend can answer seeded Equinox questions using its built-in
-knowledge. Set `EQUINOX_CHAT_API_URL` in the EMS server environment when the
-backend runs at a different address. Configure Gemini or Supabase in the
-chatbot backend's environment if those services are needed.
+Set `EQUINOX_CHAT_API_URL=http://127.0.0.1:8000` in the local EMS server
+environment to use that backend. For a hosted EMS instance, set it to the
+reachable backend URL. Configure Gemini or Supabase in the chatbot backend's
+environment if those services are needed.
 
 ## Documentation
 

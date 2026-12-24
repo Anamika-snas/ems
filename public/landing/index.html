@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sage" data-buttons="pill" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EMS: campus events app for MLRIT students</title>
+<meta name="description" content="Find events at MLR Institute of Technology, register with your college email and show one QR pass at the door.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="EMS: campus events app for MLRIT students">
+<meta property="og:description" content="Find campus events, register with your college email and show one QR pass at the door.">
+<meta property="og:image" content="/landing/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/landing/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#eef0f3">
+<!-- canonical: add once the live domain is known -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/landing/assets/system.css">
+<link rel="stylesheet" href="/landing/assets/ui/cards.css">
+<link rel="stylesheet" href="/landing/assets/motion/motion.css">
+<link rel="stylesheet" href="/landing/assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="/landing/assets/layout/layout.css">
+<link rel="stylesheet" href="/landing/assets/icons/icon.css">
+<link rel="stylesheet" href="/landing/assets/ui/base.css">
+<style>
+:root {
+  --p-bg: #eef0f3; --p-surface: #e2e5ea; --p-ink: #0b0c0e; --p-muted: #5d6470;
+  --p-accent: #1f2de6; --p-accent-ink: #ffffff; --p-action: #1f2de6; --p-action-ink: #ffffff;
+  --p-inv-bg: #0b0c0e; --p-inv-surface: #17181a; --p-inv-ink: #eef0f3; --p-inv-muted: #8e8f92;
+  --p-inv-accent: #eef0f3; --p-inv-accent-ink: #0b0c0e; --p-inv-action: #eef0f3; --p-inv-action-ink: #0b0c0e;
+  --font-display: "Host Grotesk", system-ui, sans-serif;
+  --font-text: "Host Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.04em;
+}
+</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="/landing/assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="/landing/assets/moments/moments.js">
+<link rel="modulepreload" href="/landing/assets/moments/lib.js">
+<link rel="modulepreload" href="/landing/assets/moments/letters-assemble/moment.js">
+<link rel="stylesheet" href="/landing/page.css">
+</head>
+<body>
+<!-- type: software
+     deal: hero centred, nav centre, close word, footer statement, rhythm space, buttons pill, mark stack, ground sage
+     palette cool-grey-cobalt, type host; effect painterly-landscape (hero); moment letters-assemble (#calendar)
+     Served at "/" by a rewrite in next.config.ts. -->
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>EMS</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#events">Events</a></div>
+      <div class="nav__item"><a class="nav__link" href="#features">Features</a></div>
+      <div class="nav__item"><a class="nav__link" href="#clubs">Clubs</a></div>
+      <div class="nav__item"><a class="nav__link" href="#questions">Questions</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="/login">Sign in</a>
+      <a class="btn btn--primary" href="/events">Browse events</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <h1 id="hero-h">Campus events app for MLRIT students</h1>
+        <p class="hero__lead">Find workshops, hackathons and fests run by 10 campus groups. Register with your college email and show a QR pass at the door.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/events">Browse events<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="/signup/student">Create an account</a></div>
+      </div>
+      <div class="hero__window" data-fx="painterly-landscape" data-fx-seed="7" role="img" aria-label="The EMS app with a list of events and a finished registration for MetaLoop">
+        <div class="ly-piece ui win" aria-hidden="true">
+          <div class="win__bar"><b>Events</b><span>MetaLoop</span></div>
+          <div class="win__body">
+            <div class="win__list">
+              <div class="ev is-on"><img src="/landing/img/metaloop-s.jpg" alt="" width="40" height="48"><b>MetaLoop</b><span>36-hour hackathon</span></div>
+              <div class="ev"><img src="/landing/img/carnival-s.jpg" alt="" width="40" height="48"><b>Workshop Carnival</b><span>IoT, UI/UX, WordPress</span></div>
+              <div class="ev"><img src="/landing/img/b2b-s.jpg" alt="" width="40" height="48"><b>Business 2 Brand</b><span>Brand revival hackathon</span></div>
+              <div class="ev"><img src="/landing/img/hustle-s.jpg" alt="" width="40" height="48"><b>Hustle Mania 2</b><span>At MLRIT CIE</span></div>
+            </div>
+            <div class="win__open">
+              <h4>Your details for this registration</h4>
+              <div class="two"><div class="fld"><span>College roll number</span><b>24R21A0501</b></div><div class="fld"><span>Academic year</span><b>Year 3</b></div></div>
+              <div data-ly-steps="900" class="done">
+                <div class="ok" data-step><i></i><span><b>You're registered for MetaLoop</b>Your entry pass is ready under My registrations.</span></div>
+                <div class="acts" data-step><span>Show entry pass</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="events" aria-labelledby="events-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="events-h">Past events at MLRIT</h2>
+        <p>A 36-hour hackathon, a six-day workshop carnival, a brand contest for teams of four or five.</p>
+      </div>
+      <div class="grid posters">
+        <a class="m-zoom span-3" href="/events?when=past"><img src="/landing/img/metaloop.jpg" alt="Poster for MetaLoop, a 36-hour hackathon, October 2023" width="720" height="900" loading="lazy" data-source="client" data-subject="Poster for MetaLoop, a 36-hour hackathon, October 2023"></a>
+        <a class="m-zoom span-3" href="/events?when=past"><img src="/landing/img/b2b.jpg" alt="Poster for Business 2 Brand, a brand revival hackathon" width="720" height="900" loading="lazy" data-source="client" data-subject="Poster for Business 2 Brand, a brand revival hackathon"></a>
+        <a class="m-zoom span-3" href="/events?when=past"><img src="/landing/img/hustle.jpg" alt="Poster for Hustle Mania 2 at MLRIT CIE" width="720" height="900" loading="lazy" data-source="client" data-subject="Poster for Hustle Mania 2 at MLRIT CIE"></a>
+        <a class="m-zoom span-3" href="/events?when=past"><img src="/landing/img/carnival.jpg" alt="Poster for Workshop Carnival, 11 to 16 March 2024" width="720" height="900" loading="lazy" data-source="client" data-subject="Poster for Workshop Carnival, 11 to 16 March 2024"></a>
+      </div>
+      <p class="more"><a class="link" href="/events?when=past">See past events</a></p>
+    </div>
+  </section>
+
+  <section class="section g2" id="features" aria-labelledby="features-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head"><h2 id="features-h">Registration, passes, teams and certificates</h2></div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Fills in your event registration</h3>
+            <p>Roll number, branch and year come from your college email. You add a section and a phone number once.</p>
+            <div class="panel"><div class="stage"><div class="at-center">
+              <div class="ui ui-panel mock mock--form" role="img" aria-label="A registration form with roll number, branch, year and section filled in">
+                <h4>Your details</h4>
+                <div class="two"><div class="fld"><span>College roll number</span><b>24R21A0501</b></div><div class="fld"><span>Section</span><b>C</b></div></div>
+                <div class="two"><div class="fld"><span>Branch</span><b>CSE</b></div><div class="fld"><span>Academic year</span><b>Year 3</b></div></div>
+                <div class="acts"><span>Confirm registration</span></div>
+              </div>
+            </div></div></div>
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Checks you in at the event door</h3>
+            <p>Organizers scan the code on your entry pass, and your attendance is saved to the event.</p>
+            <div class="panel"><div class="stage"><div class="at-center">
+              <div class="ui ui-panel mock mock--pass" role="img" aria-label="An entry pass with a QR code">
+                <img src="/landing/img/pass.svg" alt="" loading="lazy" width="128" height="128">
+                <div><b>Entry pass</b><span>MetaLoop</span><span>24R21A0501</span></div>
+              </div>
+            </div></div></div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Builds an event team from one code</h3>
+          <p>One teammate starts the team and shares the invite code. The others sign in and join with it.</p>
+          <div class="panel"><div class="stage"><div class="at-center">
+            <div class="ui ui-panel mock mock--team" role="img" aria-label="A team with an invite code and three of four members joined">
+              <div class="code"><span>Invite code</span><b>K7M2QX</b></div>
+              <div class="mem"><i>1</i><b>Team lead</b><span>Joined</span></div>
+              <div class="mem"><i>2</i><b>Member</b><span>Joined</span></div>
+              <div class="mem"><i>3</i><b>Member</b><span>Joined</span></div>
+              <div class="mem"><i>4</i><b>Member</b><span>Invited</span></div>
+            </div>
+          </div></div></div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Keeps event certificates you can prove</h3>
+          <p>Each certificate has an ID and a QR code. Anyone can check it on the verify page.</p>
+          <div class="panel"><div class="stage"><div class="at-center">
+            <div class="ui ui-panel mock mock--cert" role="img" aria-label="A certificate of participation with its ID">
+              <span>Certificate of participation</span>
+              <b>Workshop Carnival</b>
+              <div class="cert__foot"><span class="mono">EMS-2026-1A2B3C4D5E</span><img src="/landing/img/pass.svg" alt="" loading="lazy" width="44" height="44"></div>
+            </div>
+          </div></div></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="calendar" data-moment="letters-assemble" aria-labelledby="calendar-h">
+    <div class="wrap">
+      <h2 class="mo-la__type" id="calendar-h">Every event, one calendar</h2>
+      <p class="mo-la__sub">Open a month to see what is on and which club runs it. Open an event to read the details and register. <a class="link" href="/calendar">See the calendar</a></p>
+      <div class="ui month" role="img" aria-label="March 2024 in the calendar: Workshop Carnival from 11 to 16 March, GI Mahotsav from 26 to 28 March"><b>Mon</b><b>Tue</b><b>Wed</b><b>Thu</b><b>Fri</b><b>Sat</b><b>Sun</b><i class="out">26</i><i class="out">27</i><i class="out">28</i><i class="out">29</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>10</i><i>11<em class="a t">Workshop Carnival</em></i><i>12<em class="a"></em></i><i>13<em class="a"></em></i><i>14<em class="a"></em></i><i>15<em class="a"></em></i><i>16<em class="a"></em></i><i>17</i><i>18</i><i>19</i><i>20</i><i>21</i><i>22</i><i>23</i><i>24</i><i>25</i><i>26<em class="b t">GI Mahotsav</em></i><i>27<em class="b"></em></i><i>28<em class="b"></em></i><i>29</i><i>30</i><i>31</i></div>
+    </div>
+  </section>
+
+  <section class="section" id="clubs" aria-labelledby="clubs-h">
+    <div class="wrap">
+      <div class="section-head section-head--split">
+        <div><h2 id="clubs-h">Clubs and cells on campus</h2><p>Read what a club does, see its events and apply to join.</p></div>
+        <a class="link" href="/clubs">See all clubs</a>
+      </div>
+      <ul class="club-wall">
+        <li style="background:#141414"><img src="/landing/img/club-apex.jpg" alt="Apex club logo" width="480" height="480" loading="lazy" data-source="client" data-subject="Apex club logo"></li>
+        <li style="background:#fff"><img src="/landing/img/club-areo.jpg" alt="Aero Club logo" width="480" height="480" loading="lazy" data-source="client" data-subject="Aero Club logo"></li>
+        <li style="background:#000"><img src="/landing/img/club-came.jpg" alt="Came Club logo" width="480" height="480" loading="lazy" data-source="client" data-subject="Came Club logo"></li>
+        <li style="background:#fff"><img src="/landing/img/club-cie.jpg" alt="MLR CIE logo" width="480" height="480" loading="lazy" data-source="client" data-subject="MLR CIE logo"></li>
+        <li style="background:#222"><img src="/landing/img/club-code.jpg" alt="Code Club logo" width="480" height="480" loading="lazy" data-source="client" data-subject="Code Club logo"></li>
+        <li style="background:#fff"><img src="/landing/img/club-ewb.jpg" alt="Engineers Without Borders MLRIT logo" width="480" height="480" loading="lazy" data-source="client" data-subject="Engineers Without Borders MLRIT logo"></li>
+        <li style="background:#000"><img src="/landing/img/club-scope.jpg" alt="Scope Club logo" width="480" height="480" loading="lazy" data-source="client" data-subject="Scope Club logo"></li>
+        <li style="background:#fff"><img src="/landing/img/club-lit.jpg" alt="Club Literati logo" width="480" height="480" loading="lazy" data-source="client" data-subject="Club Literati logo"></li>
+        <li style="background:#000"><img src="/landing/img/club-mun.jpg" alt="MLRIT Model United Nations logo" width="480" height="480" loading="lazy" data-source="client" data-subject="MLRIT Model United Nations logo"></li>
+        <li style="background:#fff"><img src="/landing/img/club-nss.jpg" alt="MLRIT National Service Scheme logo" width="480" height="480" loading="lazy" data-source="client" data-subject="MLRIT National Service Scheme logo"></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="questions" aria-labelledby="questions-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 section-head"><h2 id="questions-h">Questions</h2><p>For students first, then for clubs.</p>
+          <div class="ui ui-panel note" role="img" aria-label="A notice in the app: you are on the waitlist for Workshop Carnival"><img src="/landing/img/carnival-s.jpg" alt="" width="72" height="90" loading="lazy"><div><b>You're on the waitlist for Workshop Carnival</b><span>We'll tell you if a seat opens up.</span></div></div></div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>Who can create an account?</h3><p>Any student with an MLRIT college email. Club accounts are made by the college admin.</p></div>
+          <div class="faq__item"><h3>Can I see events without an account?</h3><p>Yes. You need one only to register for an event or apply to a club.</p></div>
+          <div class="faq__item"><h3>What happens when an event is full?</h3><p>You join the waitlist, and the club can move you up if a seat opens.</p></div>
+          <div class="faq__item"><h3>Can I cancel an event registration?</h3><p>Yes, if the club allows it for that event. Cancelling ends when the event starts, or earlier if the club sets a time.</p></div>
+          <div class="faq__item"><h3>How do paid events work?</h3><p>You register first and your place is held as pending. It turns confirmed once the payment is checked.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--statement" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">See what is on at MLRIT</h2><p class="t-lead">You can look through events before you sign in.</p></div>
+        <a class="btn btn--primary" href="/events">Browse events<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">EMS.MLRIT</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-4"><p class="footer__lede">Event management for MLR Institute of Technology, Hyderabad.</p></div>
+        <div class="span-2 footer__col"><h3>Campus</h3><ul><li><a href="/clubs">Clubs</a></li><li><a href="/calendar">Calendar</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Account</h3><ul><li><a href="/login">Sign in</a></li><li><a href="/signup/student">Create an account</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Certificates</h3><ul><li><a href="/verify">Verify a certificate</a></li></ul></div>
+      </div>
+      <div class="footer__legal"><span>&copy; 2026 EMS.MLRIT</span></div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="/landing/assets/system.js"></script>
+<script type="module" src="/landing/assets/motion/motion.js"></script>
+<script type="module" src="/landing/assets/layout/layout.js"></script>
+</body>
+</html>

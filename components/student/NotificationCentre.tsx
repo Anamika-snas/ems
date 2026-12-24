@@ -156,13 +156,16 @@ export function NotificationCentre() {
         ? send("/api/me/notifications", "PATCH", { ids: stored, read })
         : { ok: true },
       // The route takes up to 100 at a time.
-      ...[posted.slice(0, 100), posted.slice(100, 200)].map((ids) =>
-        ids.length
-          ? send("/api/announcements/read", "POST", { ids })
-          : { ok: true }
+      ...Array.from({ length: Math.ceil(posted.length / 100) }, (_, i) =>
+        send("/api/announcements/read", "POST", {
+          ids: posted.slice(i * 100, (i + 1) * 100),
+        })
       ),
     ]);
-    if (res.some((r) => !r.ok)) void api.reload();
+    if (res.some((r) => !r.ok)) {
+      void api.reload();
+      void notices.reload();
+    }
     window.dispatchEvent(new Event("ems:notifications"));
   };
 
@@ -177,7 +180,9 @@ export function NotificationCentre() {
             {api.data?.available
               ? unread.length
                 ? `${unread.length} unread`
-                : "You've read everything."
+                : notices.list
+                  ? "You've read everything."
+                  : " "
               : " "}
           </p>
         </div>
@@ -231,6 +236,18 @@ export function NotificationCentre() {
               </button>
             ))}
           </div>
+          {notices.error && !notices.list && (
+            <p role="alert" className="og-note og-note--err">
+              College and club notices didn&apos;t load.
+              <button
+                type="button"
+                onClick={notices.reload}
+                className="ml-auto underline"
+              >
+                Retry
+              </button>
+            </p>
+          )}
           {list.length === 0 ? (
             <EmptyState
               icon={<BellOff className="size-5" aria-hidden />}

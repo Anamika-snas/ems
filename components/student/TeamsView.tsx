@@ -45,6 +45,15 @@ export function TeamsView() {
       {(mine.error || error) && (
         <p role="alert" className="og-note og-note--err">
           {mine.error || error}
+          {mine.error && (
+            <button
+              type="button"
+              onClick={mine.reload}
+              className="ml-auto underline"
+            >
+              Retry
+            </button>
+          )}
         </p>
       )}
 
@@ -106,6 +115,13 @@ export function TeamsView() {
         {explore.error ? (
           <p role="alert" className="og-note og-note--err">
             {explore.error}
+            <button
+              type="button"
+              onClick={explore.reload}
+              className="ml-auto underline"
+            >
+              Retry
+            </button>
           </p>
         ) : !explore.data ? (
           <div className="og-skel h-20" />

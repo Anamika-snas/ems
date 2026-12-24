@@ -10,6 +10,7 @@
 import logger from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireStudent } from "@/lib/auth/require-student";
+import { isMissing } from "@/lib/auth/require-staff";
 import { loadStudentProfile } from "@/lib/college/student-profile";
 import { rollFromEmail } from "@/lib/college/roll";
 import { mineFilter } from "@/lib/student/records";
@@ -65,7 +66,7 @@ export async function GET() {
   if (guard.error) return guard.error;
   const me = guard.student;
   const roll = rollFromEmail(me.email);
-  const none = Promise.resolve({ data: [], error: null });
+  const none = { data: [], error: null };
 
   const [p, att, wins, certs, clubs, vols, led] = await Promise.all([
     loadStudentProfile(me.email),
@@ -102,8 +103,13 @@ export async function GET() {
       .select("name, event_id")
       .eq("leader_email", me.email),
   ]);
-  if (att.error) {
-    logger.error("[me/activity]", att.error.message);
+  // This page is saved as a record, so a part that failed to load fails the
+  // page instead of reading as "none". Tables not set up yet are just empty.
+  const failed = [att, wins, certs, clubs, vols, led].find(
+    (r) => r.error && !isMissing(r.error.code)
+  );
+  if (failed?.error) {
+    logger.error("[me/activity]", failed.error.message);
     return serverError("Could not load your activity");
   }
 
@@ -117,9 +123,13 @@ export async function GET() {
       ].map((r) => r.event_id as string)
     ),
   ];
-  const { data: evs } = ids.length
+  const { data: evs, error: evErr } = ids.length
     ? await supabaseAdmin.from("events").select("*, clubs(name)").in("id", ids)
-    : { data: [] };
+    : none;
+  if (evErr) {
+    logger.error("[me/activity] events:", evErr.message);
+    return serverError("Could not load your activity");
+  }
   const events = new Map(
     (evs ?? []).map((e) => [
       e.id as string,

@@ -30,9 +30,8 @@ type Application = {
 };
 
 const MODES: [JoinMode, string, string][] = [
-  ["open", "Anyone can join", "Students join at once from your club page."],
-  ["apply", "By application", "Students apply and you decide."],
-  ["closed", "Closed", "Nobody can join or apply for now."],
+  ["apply", "Open", "Students apply from your club page and you decide."],
+  ["closed", "Closed", "Nobody can apply for now."],
 ];
 
 /** How students join, and the applications waiting for a decision. */
@@ -53,7 +52,7 @@ export function Recruitment({ onAccepted }: { onAccepted: () => void }) {
   return (
     <section aria-labelledby="recruit-h" className="flex flex-col gap-4">
       <h2 id="recruit-h" className="og-h2">
-        Joining
+        Recruitment
       </h2>
       <SettingsForm
         key={`${settings.data.join_mode}${settings.data.recruitment_closes_at}`}
@@ -136,8 +135,8 @@ function SettingsForm({
 
   return (
     <form onSubmit={save} className="og-glass space-y-4 p-5">
-      <fieldset className="grid gap-3 sm:grid-cols-3">
-        <legend className="sr-only">How students join</legend>
+      <fieldset className="grid gap-3 sm:grid-cols-2">
+        <legend className="sr-only">Recruitment</legend>
         {MODES.map(([v, label, hint]) => (
           <label key={v} className="flex cursor-pointer gap-2.5 text-sm">
             <input

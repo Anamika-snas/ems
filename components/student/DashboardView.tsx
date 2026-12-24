@@ -61,7 +61,10 @@ export function DashboardView() {
     );
 
   const s = data.student;
+  // Until a student sets their name, it is the roll number from their email.
+  const named = s.name.toLowerCase() !== s.roll_no?.toLowerCase();
   const first = s.name.split(" ")[0];
+  const goingToday = data.today.some((e) => e.registered);
   const line = [
     s.roll_no,
     s.department || s.branch,
@@ -72,8 +75,16 @@ export function DashboardView() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="og-h1">Hello, {first}</h1>
+          <h1 className="og-h1">{named ? `Hello, ${first}` : "Hello"}</h1>
           {line.length > 0 && <p className="og-sub mt-1">{line.join(" · ")}</p>}
+          {!named && (
+            <p className="og-sub mt-1 text-xs">
+              <Link href="/user/profile" className="underline">
+                Add your name
+              </Link>{" "}
+              for passes and certificates.
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/suggest" className="og-ghost">
@@ -100,7 +111,7 @@ export function DashboardView() {
         </p>
       ))}
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--og-line)] bg-[var(--og-line)] sm:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--og-line)] bg-[var(--og-line)] sm:grid-cols-4">
         {(
           [
             ["Registered", data.summary.registered, "/bookings"],
@@ -109,19 +120,22 @@ export function DashboardView() {
             ["Clubs", data.summary.clubs, "/clubs"],
           ] as const
         ).map(([label, n, href]) => (
-          <Link
-            key={label}
-            href={href}
-            className="bg-[var(--og-glass-strong)] px-4 py-3 hover:brightness-125"
-          >
-            <dt className="text-xs text-[var(--og-muted)]">{label}</dt>
-            <dd className="mt-1 text-xl font-semibold tabular-nums">{n}</dd>
-          </Link>
+          <li key={label} className="bg-[var(--og-glass-strong)]">
+            <Link href={href} className="block px-4 py-3 hover:brightness-125">
+              <span className="block text-xs text-[var(--og-muted)]">
+                {label}
+              </span>
+              <span className="mt-1 block text-xl font-semibold tabular-nums">
+                {n ?? <span aria-label="Not available">–</span>}
+              </span>
+            </Link>
+          </li>
         ))}
-      </dl>
+      </ul>
 
+      {/* On a phone both columns become one list, deadlines near the top. */}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="flex min-w-0 flex-col gap-8">
+        <div className="flex min-w-0 flex-col gap-8 max-lg:contents">
           {data.today.length > 0 && (
             <Block title="Today" href="/events?when=today">
               <EventList events={data.today} />
@@ -130,10 +144,18 @@ export function DashboardView() {
           <Block title="Your next events" href="/bookings">
             <EventList
               events={data.registered}
-              empty="You haven't registered for anything coming up."
+              empty={
+                goingToday
+                  ? "Nothing else after today."
+                  : "You haven't registered for anything coming up."
+              }
             />
           </Block>
-          <Block title="Suggested for you" href="/events">
+          <Block
+            title="Suggested for you"
+            href="/events"
+            className="max-lg:order-2"
+          >
             {!data.has_interests && (
               <p className="og-sub mb-2 text-xs">
                 <Link href="/user/profile#interests" className="underline">
@@ -147,13 +169,19 @@ export function DashboardView() {
               empty="Nothing open for registration right now."
             />
           </Block>
-          <Block title="Coming up on campus" href="/events">
-            <EventList events={data.upcoming} empty="No upcoming events yet." />
-          </Block>
+          {data.upcoming.length > 0 && (
+            <Block
+              title="More on campus"
+              href="/events"
+              className="max-lg:order-2"
+            >
+              <EventList events={data.upcoming} />
+            </Block>
+          )}
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-8">
-          <Block title="Registration closing">
+        <aside className="flex min-w-0 flex-col gap-8 max-lg:contents">
+          <Block title="Registration closing" className="max-lg:order-1">
             {data.deadlines.length === 0 ? (
               <p className="og-sub">No deadlines in the next 7 days.</p>
             ) : (
@@ -177,7 +205,11 @@ export function DashboardView() {
               </ul>
             )}
           </Block>
-          <Block title="Announcements" href="/notifications">
+          <Block
+            title="Announcements"
+            href="/notifications"
+            className="max-lg:order-3"
+          >
             {notices.error ? (
               <p className="og-sub">Announcements didn&apos;t load.</p>
             ) : !notices.list ? (
@@ -197,9 +229,17 @@ export function DashboardView() {
               </ul>
             )}
           </Block>
-          <Block title="Certificates" href="/certificates">
+          <Block
+            title="Certificates"
+            href="/certificates"
+            className="max-lg:order-3"
+          >
             {data.certificates.length === 0 ? (
-              <p className="og-sub">None yet.</p>
+              <p className="og-sub">
+                {data.summary.certificates === null
+                  ? "Certificates didn't load."
+                  : "None yet."}
+              </p>
             ) : (
               <ul className="divide-y divide-[var(--og-line)]">
                 {data.certificates.map((c) => (
@@ -231,14 +271,16 @@ export function DashboardView() {
 function Block({
   title,
   href,
+  className = "",
   children,
 }: {
   title: string;
   href?: string;
+  className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section aria-label={title} className="min-w-0">
+    <section aria-label={title} className={`min-w-0 ${className}`}>
       <div className="st-head !mb-2">
         <h2>{title}</h2>
         {href && <Link href={href}>See all</Link>}

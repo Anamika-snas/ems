@@ -19,8 +19,16 @@ export const interestsSchema = z
   .transform((l) => [...new Set(l)]);
 
 // ── Club applications ──────────────────────────────────────────────────────
-export const JOIN_MODES = ["open", "apply", "closed"] as const;
+export const JOIN_MODES = ["apply", "closed"] as const;
 export type JoinMode = (typeof JOIN_MODES)[number];
+
+/**
+ * A club's mode from clubs.join_mode. Students only get in by application,
+ * so the column's default ("open", from when joining was instant) counts
+ * as not recruiting until the club opens applications.
+ */
+export const joinModeOf = (c: { join_mode?: unknown }): JoinMode =>
+  c.join_mode === "apply" ? "apply" : "closed";
 
 export const recruitmentSchema = z.strictObject({
   join_mode: z.enum(JOIN_MODES),

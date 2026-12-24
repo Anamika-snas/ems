@@ -30,7 +30,7 @@ function csvCell(v: unknown) {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
-/** People who joined the club from its public page. */
+/** The club's members (accepted applications and earlier joins). */
 export default function ClubMembersPage() {
   const [members, setMembers] = useState<Member[] | null>(null);
   const [available, setAvailable] = useState(true);
@@ -159,8 +159,7 @@ export default function ClubMembersPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-[-0.02em]">Members</h1>
           <p className="mt-1 text-sm text-[var(--og-muted)]">
-            Students who joined from your club page. Members get your club
-            notices.
+            Students in your club. Members get your club notices.
           </p>
         </div>
         <button
@@ -272,7 +271,7 @@ export default function ClubMembersPage() {
                     >
                       {members.length
                         ? "No members match."
-                        : "No members yet. Share your club page so students can join."}
+                        : "No members yet. Open recruitment so students can apply."}
                     </td>
                   </tr>
                 ) : (

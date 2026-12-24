@@ -2,6 +2,7 @@
 
 import type React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { LogIn, LogOut } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -42,6 +43,7 @@ export function Rail({
 }) {
   const { data: session, status } = useSession();
   const name = session?.user?.name ?? "Account";
+  const onProfile = usePathname() === profileHref;
 
   return (
     <nav
@@ -107,6 +109,7 @@ export function Rail({
         <Link
           href={profileHref}
           aria-label={`${name} — profile`}
+          aria-current={onProfile ? "page" : undefined}
           className="og-avatar mt-1"
           title={name}
         >

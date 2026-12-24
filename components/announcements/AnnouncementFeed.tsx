@@ -31,7 +31,7 @@ export function useAnnouncements() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
-  return { list, setList, error };
+  return { list, setList, error, reload: load };
 }
 
 /** One notice card. `action` renders on the right (e.g. Hide for clubs). */

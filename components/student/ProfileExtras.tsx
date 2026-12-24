@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { send, useApi } from "@/components/admin/kit";
 import { INTERESTS } from "@/lib/student/schemas";
+import { useHashTarget } from "./useHashTarget";
 
 /** Change or remove the student's own photo. */
 export function PhotoButtons({
@@ -89,6 +90,20 @@ export function InterestsForm() {
   const [edited, setEdited] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  useHashTarget("interests", !!api.data?.available);
+  if (api.error && !api.data)
+    return (
+      <p role="alert" className="og-note og-note--err">
+        Your interests didn&apos;t load.
+        <button
+          type="button"
+          onClick={api.reload}
+          className="ml-auto underline"
+        >
+          Retry
+        </button>
+      </p>
+    );
   if (!api.data?.available) return null;
   const picked = edited ?? api.data.interests;
 

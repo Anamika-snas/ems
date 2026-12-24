@@ -88,8 +88,6 @@
   .st-logo i {
     width: 20px;
     height: 20px;
-    border-radius: 6px;
-    background: var(--og-text);
   }
   .st-nav {
     display: flex;
@@ -978,8 +976,33 @@
   }
   /* The rail shows the brand on desktop; the top bar only on phones. */
   @media (min-width: 768px) {
+    /* A menu taller than the window scrolls by itself, so log out and the
+       account stay in view. Full width, or the active marker is cut off. */
+    .og-rail--labels .og-rail-nav {
+      align-self: stretch;
+      align-items: center;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--og-line-strong) transparent;
+    }
+    .og-rail--labels .og-rail-btn,
+    .og-rail--labels .og-avatar {
+      flex: none;
+    }
+    .og-rail--labels .og-rail-btn:focus-visible {
+      outline-offset: -2px;
+    }
     .og-app .st-logo {
       display: none;
+    }
+  }
+  @media (min-width: 768px) and (max-height: 720px) {
+    .og-rail--labels .og-rail-btn {
+      height: 48px;
+    }
+    .og-rail--labels .og-rail-nav {
+      gap: 2px;
     }
   }
   @media (max-width: 767px) {
@@ -990,6 +1013,11 @@
     .og-rail--labels .og-rail-nav {
       margin: 0;
       flex: 1;
+    }
+    /* Log out and the account are in the top bar's menu on phones. */
+    .og-rail--labels > .og-rail-btn,
+    .og-rail--labels > .og-avatar {
+      display: none;
     }
   }
 }

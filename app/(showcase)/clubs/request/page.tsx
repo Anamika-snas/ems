@@ -33,6 +33,7 @@ export default function ClubRequestPage() {
 function RequestForm() {
   const [mine, setMine] = useState<Req[] | null>(null);
   const [available, setAvailable] = useState(true);
+  const [listFailed, setListFailed] = useState(false);
   const [f, setF] = useState({
     name: "",
     category: "Technical",
@@ -45,12 +46,13 @@ function RequestForm() {
 
   const load = () =>
     fetch("/api/club-requests", { cache: "no-store" })
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("load"))))
       .then((j) => {
+        setListFailed(false);
         setAvailable(j?.data?.available !== false);
         setMine(j?.data?.requests ?? []);
       })
-      .catch(() => setMine([]));
+      .catch(() => setListFailed(true));
   useEffect(() => {
     void load();
   }, []);
@@ -63,10 +65,10 @@ function RequestForm() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(f),
-    });
-    const j = await res.json().catch(() => ({}));
+    }).catch(() => null);
+    const j = await res?.json().catch(() => ({}));
     setBusy(false);
-    if (!res.ok)
+    if (!res?.ok)
       return setMsg({
         ok: false,
         text: j?.error ?? "Could not send the request.",
@@ -184,6 +186,11 @@ function RequestForm() {
             {busy ? "Sending…" : "Send request"}
           </button>
         </form>
+      )}
+      {listFailed && (
+        <p role="alert" className="text-sm text-[var(--dz-err)]">
+          Your earlier requests didn&apos;t load. Reload the page to see them.
+        </p>
       )}
       {mine && mine.length > 0 && (
         <section>

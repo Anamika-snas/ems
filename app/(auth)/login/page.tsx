@@ -3,7 +3,7 @@ import { OrganizerFrame } from "@/components/organizer/OrganizerFrame";
 import { PortalLogin } from "@/components/organizer/PortalAuth";
 
 export const metadata = {
-  title: "Login — EMS.MLRIT",
+  title: "Sign in — EMS.MLRIT",
   description:
     "Sign in to EMS.MLRIT. Students, clubs and admins all use the same page.",
 };

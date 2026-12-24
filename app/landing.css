@@ -15,6 +15,9 @@
 .lp-bar {
   padding-inline: var(--lp-edge);
 }
+.lp-bar-btn {
+  height: 2.25rem;
+}
 
 /* One quiet entrance: each block fades up a few pixels, once. */
 .lp-in {
@@ -60,7 +63,7 @@
 }
 /* Three type tiers under the wordmark: the name in full, then two greys. */
 .lp-hero-sub {
-  margin: calc(var(--ems) * 0.16) 0 0;
+  margin: calc(var(--ems) * 0.1 + 0.75rem) 0 0;
   font-size: clamp(1rem, calc(var(--ems) * 0.135), 1.375rem);
   font-weight: 500;
   letter-spacing: -0.012em;
@@ -125,6 +128,9 @@
 }
 
 .lp-hero-alt {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
   font-size: 0.875rem;
   color: var(--dz-muted);
   text-underline-offset: 4px;
@@ -138,6 +144,20 @@
   outline: 2px solid var(--dz-accent);
   outline-offset: 3px;
   border-radius: 4px;
+}
+
+/* Fingers need 44px. */
+@media (max-width: 767px), (pointer: coarse) {
+  .lp-bar-btn {
+    height: 2.75rem;
+  }
+}
+
+/* Keeps the link beside the button, so the row never wraps onto the phone. */
+@media (max-width: 479px) {
+  .lp-hero-alt-lead {
+    display: none;
+  }
 }
 
 /* Portrait and phones: everything centres above the phone. */
@@ -166,6 +186,27 @@
   }
   .lp-hero-alt {
     font-size: 0.8125rem;
+  }
+}
+
+/* The smallest phones: one line of pitch and a slimmer button row. */
+@media (max-width: 359px) and (max-aspect-ratio: 1/1) {
+  .lp-hero-title {
+    --ems: 3.5rem;
+  }
+  .lp-hero-pitch > span + span {
+    display: none;
+  }
+  .lp-hero-actions {
+    flex-wrap: nowrap;
+    gap: 0.75rem;
+  }
+  .lp-cta {
+    padding: 0 0.875rem 0 1rem;
+    white-space: nowrap;
+  }
+  .lp-hero-alt {
+    white-space: nowrap;
   }
 }
 

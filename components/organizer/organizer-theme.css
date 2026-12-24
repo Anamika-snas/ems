@@ -66,11 +66,6 @@
   color: var(--og-text);
   background: rgba(15, 15, 20, 0.05);
 }
-:root:not(.dark) .og .og-rail-mark,
-:root:not(.dark) .og .st-logo i,
-:root:not(.dark) .og .og-brand i {
-  background: var(--og-text);
-}
 :root:not(.dark) .og .st-top {
   background: rgba(247, 247, 248, 0.92);
 }

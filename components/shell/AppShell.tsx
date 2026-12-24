@@ -6,10 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import {
   LayoutTemplate,
   Award,
-  Bell,
   Handshake,
-  Lightbulb,
-  Star,
   Gauge,
   Megaphone,
   FileBarChart,
@@ -20,8 +17,6 @@ import {
   Home,
   LayoutGrid,
   Ticket,
-  Trophy,
-  UserRound,
   UsersRound,
   Settings,
   Wallet,
@@ -89,11 +84,13 @@ const HOME: Item = {
 /** One menu per role; every role sees the same rail, top bar and frame. */
 const MENUS: Record<UserRole | "guest", Item[]> = {
   guest: [HOME, EVENTS, CLUBS, CALENDAR],
+  // Eight, so the rail fits a laptop screen. Alerts are the bell; feedback,
+  // suggestions, activity and profile are in the account menu (TopBar).
   student: [
     HOME,
     {
       id: "overview",
-      label: "Overview",
+      label: "Dashboard",
       icon: Gauge,
       href: "/student",
       isActive: starts("/student"),
@@ -113,49 +110,14 @@ const MENUS: Record<UserRole | "guest", Item[]> = {
       href: "/teams",
       isActive: starts("/teams"),
     },
+    CLUBS,
+    CALENDAR,
     {
       id: "certificates",
       label: "Certificates",
       icon: Award,
       href: "/certificates",
       isActive: starts("/certificates"),
-    },
-    CLUBS,
-    CALENDAR,
-    {
-      id: "notifications",
-      label: "Alerts",
-      icon: Bell,
-      href: "/notifications",
-      isActive: starts("/notifications"),
-    },
-    {
-      id: "feedback",
-      label: "Feedback",
-      icon: Star,
-      href: "/feedback",
-      isActive: starts("/feedback"),
-    },
-    {
-      id: "suggest",
-      label: "Suggest",
-      icon: Lightbulb,
-      href: "/suggest",
-      isActive: starts("/suggest"),
-    },
-    {
-      id: "activity",
-      label: "Activity",
-      icon: Trophy,
-      href: "/activity",
-      isActive: starts("/activity"),
-    },
-    {
-      id: "profile",
-      label: "Profile",
-      icon: UserRound,
-      href: "/user/profile",
-      isActive: starts("/user/profile"),
     },
   ],
   club: [

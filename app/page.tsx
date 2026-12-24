@@ -28,9 +28,15 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-dz" });
 const delay = (ms: number) => ({ ["--d" as string]: ms }) as CSSProperties;
 
 export const metadata = {
-  title: "EMS.MLRIT — Campus events at MLR Institute of Technology",
+  title: "EMS.MLRIT: campus events at MLR Institute of Technology",
   description:
-    "Discover workshops, hackathons, fests and club events at MLRIT. Register, track your bookings and never miss what's on.",
+    "Workshops, hackathons, fests and club events at MLRIT. Register, get your entry pass and keep your certificates in one place.",
+  openGraph: {
+    title: "EMS.MLRIT: campus events at MLR Institute of Technology",
+    description:
+      "Workshops, hackathons, fests and club events at MLRIT, in one place.",
+    type: "website",
+  },
 };
 
 export default async function LandingPage() {
@@ -46,7 +52,8 @@ export default async function LandingPage() {
         : actor?.role === "faculty"
           ? "/faculty"
           : "/discover";
-  const go = signedIn ? appHome : "/login";
+  // Signed out, the button does what it says: the public events feed.
+  const go = signedIn ? appHome : "/discover";
 
   // What the phone shows, in order, with the line beside it.
   const screens: StageScreen[] = [
@@ -120,7 +127,7 @@ export default async function LandingPage() {
         <div className="lp-bar flex h-16 items-center justify-between">
           <Link
             href="/"
-            className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight"
+            className="flex min-h-11 items-center gap-2.5 text-[15px] font-semibold tracking-tight"
           >
             <StarMark className="size-8" />
             <span>
@@ -129,56 +136,50 @@ export default async function LandingPage() {
           </Link>
           <nav aria-label="Get started" className="flex items-center gap-2">
             {signedIn ? (
-              <Link href={appHome} className="dz-btn dz-btn--accent h-9">
+              <Link href={appHome} className="dz-btn dz-btn--accent lp-bar-btn">
                 Open app
               </Link>
             ) : (
-              <>
-                <Link
-                  href="/discover"
-                  className="dz-btn h-9 px-3 text-zinc-300 hover:text-white max-sm:hidden"
-                >
-                  Browse events
-                </Link>
-                <Link href="/login" className="dz-btn dz-btn--ghost h-9">
-                  Sign in
-                </Link>
-              </>
+              <Link href="/login" className="dz-btn dz-btn--ghost lp-bar-btn">
+                Sign in
+              </Link>
             )}
           </nav>
         </div>
       </header>
 
-      <main className="relative h-full">
+      {/* The root layout already renders <main>. */}
+      <section aria-label="EMS at MLRIT" className="relative h-full">
         <PhoneStage screens={screens}>
           <h1 className="lp-hero-title">
             <span className="lp-hero-kicker lp-in" style={delay(120)}>
               Welcome to
-            </span>
+            </span>{" "}
             <span className="lp-hero-ems lp-in" style={delay(220)}>
               EMS
+            </span>{" "}
+            <span className="lp-hero-sub lp-in" style={delay(360)}>
+              Event Management System
             </span>
           </h1>
-          <p className="lp-hero-sub lp-in" style={delay(360)}>
-            Event Management System
-          </p>
           <p className="lp-hero-pitch lp-in" style={delay(460)}>
             <span>Every workshop, hackathon and fest at MLRIT.</span>{" "}
-            <span>Discover, register and walk in with your ticket ready.</span>
+            <span>Discover, register and walk in with your pass ready.</span>
           </p>
           <div className="lp-hero-actions lp-in" style={delay(580)}>
             <Link href={go} className="lp-cta">
-              <span>{signedIn ? "Open app" : "Explore"}</span>
+              <span>{signedIn ? "Open app" : "Browse events"}</span>
               <ArrowRight className="lp-cta-arrow" aria-hidden />
             </Link>
             {!signedIn && (
               <Link href="/signup/student" className="lp-hero-alt">
-                New here? Create an account
+                <span className="lp-hero-alt-lead">New here?&nbsp;</span>
+                Create an account
               </Link>
             )}
           </div>
         </PhoneStage>
-      </main>
+      </section>
     </div>
   );
 }

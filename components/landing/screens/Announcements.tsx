@@ -3,9 +3,9 @@ import { StatusBar } from "./parts";
 
 const announcements = [
   {
-    title: "HackFest 2025 registrations open",
-    meta: "Tech Innovators Club \u00b7 HackFest 2025 \u00b7 12 Dec 2026, 4:10 pm",
-    body: "Registrations are now open for HackFest 2025. Limited seats. Register before 20 Dec to confirm your spot.",
+    title: "Metaloop registrations open",
+    meta: "CODE \u00b7 Metaloop \u00b7 12 Dec 2026, 4:10 pm",
+    body: "Registrations are now open for Metaloop. Limited seats. Register before 17 Dec to confirm your spot.",
   },
   {
     title: "Venue update for AI Workshop Series",
@@ -34,7 +34,7 @@ const notifications = [
     badge: "bg-[rgba(110,231,183,0.14)]",
     title: "Registration confirmed",
     time: "2 days ago",
-    body: "You\u2019re registered for HackFest 2025.",
+    body: "You\u2019re registered for Metaloop.",
   },
   {
     icon: <Clock className="h-[17px] w-[17px] text-[#fcd34d]" />,
@@ -48,7 +48,7 @@ const notifications = [
     badge: "bg-white/[0.06]",
     title: "New event added",
     time: "5 days ago",
-    body: "Web Development Bootcamp was added by Tech Innovators Club.",
+    body: "Web Development Bootcamp was added by CODE.",
   },
 ];
 

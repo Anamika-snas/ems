@@ -30,10 +30,10 @@ export function EventDetailScreen() {
       <div className="relative mx-[16px] h-[152px] shrink-0 overflow-hidden rounded-2xl border border-[rgba(255,255,255,0.08)] bg-[linear-gradient(145deg,#1b1631,#2c2461_58%,#3d3487)]">
         <Sparkles className="absolute left-[16px] top-[16px] h-[22px] w-[22px] text-[rgba(255,255,255,0.75)]" />
         <div className="absolute bottom-[14px] left-[16px] text-[17px] font-bold tracking-[0.06em] text-[rgba(255,255,255,0.92)]">
-          HACKFEST 2025
+          METALOOP
         </div>
         <div className="absolute bottom-[14px] right-[16px] rounded-full bg-[rgba(0,0,0,0.35)] px-[8px] py-[3px] text-[10px] font-medium text-[#e1d4ff]">
-          24–25 hrs · MLRIT
+          24 hours · MLRIT
         </div>
       </div>
 
@@ -44,15 +44,13 @@ export function EventDetailScreen() {
           Hackathon
         </span>
         <h1 className="mt-[8px] text-[22px] font-bold leading-[1.15]">
-          HackFest 2025
+          Metaloop
         </h1>
         <div className="mt-[7px] flex items-center gap-[7px]">
           <div className="flex h-[20px] w-[20px] items-center justify-center rounded-full bg-[#191920] text-[10px] font-semibold text-[#8b7cf6] ring-1 ring-[rgba(255,255,255,0.14)]">
-            T
+            C
           </div>
-          <span className="text-[11px] text-[#85858f]">
-            Tech Innovators Club
-          </span>
+          <span className="text-[11px] text-[#85858f]">CODE</span>
         </div>
       </div>
 
@@ -63,19 +61,19 @@ export function EventDetailScreen() {
         <div className="flex flex-col gap-[9px] text-[11px]">
           <div className="flex items-center gap-[8px]">
             <CalendarDays className="h-[13px] w-[13px] shrink-0 text-[#e1d4ff]" />
-            <span className="font-medium">14 Feb 2026</span>
+            <span className="font-medium">18 Dec 2026</span>
             <span className="rounded-full bg-[rgba(255,255,255,0.16)] px-[7px] py-[2px] text-[10px] text-[#e1d4ff]">
-              In 12 days
+              In 5 days
             </span>
           </div>
           <div className="flex items-center gap-[8px]">
             <Clock className="h-[13px] w-[13px] shrink-0 text-[#e1d4ff]" />
-            <span>From 9:00 am to 5:00 pm</span>
+            <span>From 10:00 am, for 24 hours</span>
           </div>
           <div className="flex items-start gap-[8px]">
             <MapPin className="mt-[1px] h-[13px] w-[13px] shrink-0 text-[#e1d4ff]" />
             <span className="underline decoration-[rgba(255,255,255,0.35)] underline-offset-2">
-              MLR Institute of Technology, Main Auditorium, Hyderabad
+              Auditorium, MLR Institute of Technology
             </span>
           </div>
           <div className="flex items-center gap-[8px]">
@@ -87,10 +85,10 @@ export function EventDetailScreen() {
           <Clock className="h-[13px] w-[13px] shrink-0 text-[#e1d4ff]" />
           <div className="leading-[1.3]">
             <span className="block text-[11px] font-semibold">
-              Closes in 3 days
+              Closes in 4 days
             </span>
             <span className="block text-[10px] text-[rgba(255,255,255,0.65)]">
-              13 Feb 2026, 5:00 pm
+              17 Dec 2026, 5:00 pm
             </span>
           </div>
         </div>
@@ -111,9 +109,9 @@ export function EventDetailScreen() {
       <div className="mx-[16px] mt-[12px] shrink-0 rounded-2xl border border-[rgba(255,255,255,0.08)] bg-[#131319] p-[14px]">
         <h2 className="text-[13px] font-semibold">About the event</h2>
         <p className="mt-[7px] text-[11px] leading-[1.55] text-[#85858f]">
-          A 24-hour build sprint by Tech Innovators Club. Form a team, ship a
-          working prototype, and pitch it to industry mentors. Top builds win
-          prizes and incubation support at MLRIT.
+          A 24-hour build sprint by CODE. Form a team, ship a working prototype,
+          and pitch it to industry mentors. Top builds win prizes and incubation
+          support at MLRIT.
         </p>
       </div>
 
@@ -143,7 +141,7 @@ export function EventDetailScreen() {
               Registration
             </div>
             <div className="mt-[4px] text-[11px] font-medium">
-              Opens 10 Jan, 9:00 am · Closes 13 Feb, 5:00 pm
+              Opens 12 Dec, 4:00 pm · Closes 17 Dec, 5:00 pm
             </div>
           </div>
           <div className="rounded-xl bg-[#191920] p-[10px]">

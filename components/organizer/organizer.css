@@ -97,9 +97,19 @@
   .og-rail-mark {
     width: 22px;
     height: 22px;
-    border-radius: 6px;
-    background: var(--og-text);
     margin-bottom: 18px;
+  }
+  /* The EMS mark (same three bars as the landing page), in the text colour. */
+  .og-rail-mark::before,
+  .st-logo i::before,
+  .og-brand i::before {
+    content: "";
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--og-text);
+    -webkit-mask: url("/ems/mark.svg") center / contain no-repeat;
+    mask: url("/ems/mark.svg") center / contain no-repeat;
   }
   .og-rail-nav {
     display: flex;
@@ -178,6 +188,10 @@
     color: var(--og-text);
     background: var(--og-glass-strong);
     box-shadow: inset 0 0 0 1px var(--og-line-strong);
+  }
+  .og-avatar[aria-current="page"] {
+    outline: 2px solid var(--og-violet);
+    outline-offset: 2px;
   }
   .og-avatar img {
     width: 100%;
@@ -1020,8 +1034,6 @@
   .og-brand i {
     width: 18px;
     height: 18px;
-    border-radius: 5px;
-    background: var(--og-text);
   }
   .og-link {
     color: var(--og-muted);

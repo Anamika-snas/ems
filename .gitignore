@@ -48,3 +48,6 @@ lint-report.txt
 *.tsbuildinfo
 next-env.d.ts
 .originkit/
+
+# design check output
+.taste-skill/

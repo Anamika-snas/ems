@@ -6,7 +6,6 @@ import { useSession } from "next-auth/react";
 import { supabase } from "@/lib/supabase/browserClient";
 import { db } from "@/lib/data/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Carousel,
   CarouselContent,
@@ -33,21 +32,12 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { GradientButton } from "@/components/ui/gradient-button";
-import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import * as Tabs from "@radix-ui/react-tabs";
 import Autoplay from "embla-carousel-autoplay";
+
+// Dialogs render outside the app frame, so they carry the theme themselves.
+const DIALOG =
+  "og min-h-0 max-h-[90dvh] overflow-y-auto border-[var(--og-line-strong)] bg-[var(--og-glass)] before:hidden";
 
 interface EventData {
   id: string;
@@ -566,41 +556,37 @@ export default function ProfilePage() {
   };
 
   const councilActions = (kind: CouncilKind, onAdd: () => void) => (
-    <div className="flex flex-wrap items-center justify-end gap-2">
-      <Button
-        variant="outline"
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        className="og-ghost disabled:opacity-50"
         onClick={() => exportCouncil(kind)}
         disabled={councilBusy !== null}
-        className="border-neutral-600"
       >
-        <Download className="h-4 w-4 mr-2" />
+        <Download className="size-4" aria-hidden />
         Export template
-      </Button>
-      <Button
-        variant="outline"
-        asChild
-        className={`border-neutral-600 ${councilBusy !== null ? "pointer-events-none opacity-50" : "cursor-pointer"}`}
+      </button>
+      <label
+        className={`og-ghost focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--og-violet-2)] ${councilBusy !== null ? "pointer-events-none opacity-50" : "cursor-pointer"}`}
       >
-        <label>
-          <Upload className="h-4 w-4 mr-2" />
-          {councilBusy === kind ? "Working…" : "Import"}
-          <input
-            type="file"
-            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            className="sr-only"
-            disabled={councilBusy !== null}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = "";
-              void importCouncil(kind, f);
-            }}
-          />
-        </label>
-      </Button>
-      <GradientButton onClick={onAdd}>
-        <Plus className="h-4 w-4 mr-2" />
-        Add Member
-      </GradientButton>
+        <Upload className="size-4" aria-hidden />
+        {councilBusy === kind ? "Working…" : "Import"}
+        <input
+          type="file"
+          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          className="sr-only"
+          disabled={councilBusy !== null}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            void importCouncil(kind, f);
+          }}
+        />
+      </label>
+      <button type="button" className="og-btn" onClick={onAdd}>
+        <Plus className="size-4" aria-hidden />
+        Add member
+      </button>
     </div>
   );
 
@@ -624,168 +610,119 @@ export default function ProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="p-6 bg-white dark:bg-neutral-900 min-h-screen">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-neutral-400">Loading profile...</div>
-        </div>
+      <div
+        className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6"
+        role="status"
+        aria-label="Loading profile"
+      >
+        <div className="og-skel h-16 rounded-xl" />
+        <div className="og-skel h-24 rounded-xl" />
+        <div className="og-skel h-64 rounded-xl" />
       </div>
     );
   }
 
+  const clubName = profileData?.name || session?.user?.name || "Club name";
+
   return (
-    <div className="p-6 bg-white dark:bg-neutral-900 min-h-screen">
-      <div className="mb-6"></div>
+    <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <Avatar className="size-16 shrink-0">
+            <AvatarImage
+              src={session?.user?.image ?? ""}
+              alt=""
+              className="bg-white object-contain"
+            />
+            <AvatarFallback className="bg-[var(--og-glass-strong)] text-lg font-semibold text-[var(--og-text)]">
+              {clubName[0].toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-balance">
+              {clubName}
+            </h1>
+            <p className="mt-1 text-sm break-words text-[var(--og-muted)]">
+              {session?.user?.email ?? ""}
+            </p>
+          </div>
+        </div>
+        <button type="button" className="og-ghost" onClick={openEditModal}>
+          <Pencil className="size-4" aria-hidden />
+          Edit profile
+        </button>
+      </div>
 
-      <Tabs defaultValue="overview" className="w-full mb-6 bg-transparent p-0">
-        <TabsList className="grid w-full grid-cols-3 mb-12 bg-transparent p-0">
-          <TabsTrigger
-            value="overview"
-            className="bg-transparent shadow-none rounded-none border-b-2 border-transparent px-0 py-6 text-neutral-600 hover:text-neutral-800 data-[state=active]:border-b-blue-600 dark:data-[state=active]:border-b-blue-600 data-[state=active]:text-black dark:text-neutral-300 dark:hover:text-neutral-100 dark:data-[state=active]:text-white"
-          >
+      <Tabs.Root
+        defaultValue="overview"
+        className="flex min-w-0 flex-col gap-6"
+      >
+        <Tabs.List className="og-tabs" aria-label="Club profile">
+          <Tabs.Trigger value="overview" className="!flex-none">
             Overview
-          </TabsTrigger>
-          <TabsTrigger
-            value="student-council"
-            className="bg-transparent shadow-none rounded-none border-b-2 border-transparent px-0 py-6 text-neutral-600 hover:text-neutral-800 data-[state=active]:border-b-blue-600 dark:data-[state=active]:border-b-blue-600 data-[state=active]:text-black dark:text-neutral-300 dark:hover:text-neutral-100 dark:data-[state=active]:text-white"
-          >
-            Student Council
-          </TabsTrigger>
-          <TabsTrigger
-            value="faculty-council"
-            className="bg-transparent shadow-none rounded-none border-b-2 border-transparent px-0 py-6 text-neutral-600 hover:text-neutral-800 data-[state=active]:border-b-blue-600 dark:data-[state=active]:border-b-blue-600 data-[state=active]:text-black dark:text-neutral-300 dark:hover:text-neutral-100 dark:data-[state=active]:text-white"
-          >
-            Faculty Council
-          </TabsTrigger>
-        </TabsList>
+          </Tabs.Trigger>
+          <Tabs.Trigger value="student-council" className="!flex-none">
+            Student council
+          </Tabs.Trigger>
+          <Tabs.Trigger value="faculty-council" className="!flex-none">
+            Faculty council
+          </Tabs.Trigger>
+        </Tabs.List>
 
-        <TabsContent value="overview">
-          <div className="grid grid-cols-4 grid-rows-4 gap-4 h-full min-h-[700px]">
-            {/* Avatar Card (spans 2 columns, 1 row) */}
-            <Card className="border-neutral-700 col-span-2 row-span-1">
-              <CardContent className="flex items-center justify-between p-4 h-full">
-                <div className="flex items-center space-x-4">
-                  <Avatar className="h-16 w-16">
-                    <AvatarImage
-                      src={session?.user?.image ?? ""}
-                      alt={session?.user?.name ?? "User"}
-                    />
-                    <AvatarFallback className="bg-neutral-700 text-white">
-                      {(session?.user?.name?.[0] ?? "U").toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-2xl font-semibold">
-                        {profileData?.name ||
-                          session?.user?.name ||
-                          "Club Name"}
-                      </h2>
-                      <button
-                        onClick={openEditModal}
-                        className="text-neutral-400 hover:text-white transition-colors"
-                        title="Edit profile"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                    </div>
-                    <p className="text-neutral-400 text-sm">
-                      {session?.user?.email ?? ""}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+        <Tabs.Content
+          value="overview"
+          className="flex flex-col gap-4 outline-none"
+        >
+          <dl className="grid grid-cols-3 gap-2 sm:gap-4">
+            {[
+              ["Self-driven events", stats.selfDrivenCount],
+              ["IIC events", stats.iicEventsCount],
+              ["Event banners", stats.banners.length],
+            ].map(([label, value]) => (
+              <div key={label} className="og-paper p-3 sm:p-5">
+                <dt className="text-xs sm:text-sm text-[var(--og-paper-muted)]">
+                  {label}
+                </dt>
+                <dd className="mt-2 text-2xl font-semibold tabular-nums sm:text-3xl">
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
 
-            {/* Stats Cards (spans 1 column, 2 rows) */}
-            <div className="col-span-1 row-span-2 flex flex-col gap-2">
-              <Card className="border-neutral-700 flex-1 bg-gradient-to-tl dark:from-purple-600 dark:via-neutral-900 dark:to-black from-pink-500 via-white to-white">
-                <CardContent className="p-3 h-full flex flex-col justify-between">
-                  <div className="flex items-start gap-2 mb-2 text-left">
-                    <p className="text-lg font-semibold -mt-4">
-                      Self Driven Events
-                    </p>
-                  </div>
-                  <p className="text-6xl font-bold self-end text-right mr-2">
-                    {stats.selfDrivenCount}
-                  </p>
-                </CardContent>
-              </Card>
-              <Card className="border-neutral-700 bg-gradient-to-tl from-[#3A3CBA] via-[#FF1D1D] to-[#FCB045] flex-1">
-                <CardContent className="p-3 h-full flex flex-col justify-between">
-                  <div className="flex items-start gap-2 mb-2 text-left">
-                    <p className="text-lg font-semibold -mt-4">IIC Events</p>
-                  </div>
-                  <p className="text-6xl font-bold self-end text-right mr-2">
-                    {stats.iicEventsCount}
-                  </p>
-                </CardContent>
-              </Card>
-              <Card className="border-neutral-700 flex-1">
-                <CardContent className="p-3 h-full flex flex-col justify-between">
-                  <div className="flex items-start gap-2 mb-2 text-left">
-                    <p className="text-lg font-semibold -mt-4">Banner Count</p>
-                  </div>
-                  <p className="text-6xl font-bold self-end text-right mr-2">
-                    {stats.banners.length}
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Notifications Card (spans 1 column, 2 rows) */}
-            <Card className="border-neutral-700 col-span-1 row-span-2">
-              <CardHeader>
-                <CardTitle className="text-2xl">Notifications</CardTitle>
-              </CardHeader>
-              <CardContent className="text-neutral-400">
-                No new notifications
-              </CardContent>
-            </Card>
-
-            {/* About Card (spans 2 columns, 2 rows) */}
-            <Card className="border-neutral-700 col-span-2 row-span-2">
-              <CardHeader>
-                <CardTitle className="text-2xl">About</CardTitle>
-              </CardHeader>
-              <CardContent>
+          <div className="grid items-start gap-4 lg:grid-cols-3">
+            <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
+              <section className="og-paper p-5">
+                <h2 className="text-base font-semibold">About</h2>
                 {profileData?.about ? (
-                  <p className="dark:text-neutral-300 text-neutral-600 text-lg leading-relaxed">
+                  <p className="mt-3 text-sm leading-relaxed break-words whitespace-pre-line">
                     {profileData.about}
                   </p>
                 ) : (
-                  <p className="text-neutral-400 text-sm">
-                    No description available. Add an about section to your
-                    events to see it here.
+                  <p className="mt-3 text-sm text-[var(--og-paper-muted)]">
+                    No description yet. Use Edit profile to add one.
                   </p>
                 )}
-              </CardContent>
-            </Card>
+              </section>
 
-            {/* Gallery Card (spans 2 columns, 2 rows) */}
-            <Card className="border-neutral-700 col-span-2 row-span-2">
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <ImageIcon className="h-5 w-5" />
-                  Event Gallery
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="relative overflow-hidden">
+              <section className="og-paper p-5">
+                <h2 className="text-base font-semibold">Event gallery</h2>
                 {stats.banners.length > 0 ? (
                   <Carousel
+                    className="mt-3"
                     opts={{ align: "center", loop: true }}
-
                     plugins={autoplayPlugin}
                   >
                     <CarouselContent>
                       {stats.banners.map((bannerUrl, index) => (
                         <CarouselItem key={index}>
-                          <div className="relative aspect-video bg-neutral-800 rounded-lg overflow-hidden">
+                          <div className="relative aspect-video overflow-hidden rounded-lg bg-[var(--og-paper-2)]">
                             <Image
                               src={bannerUrl}
                               alt={`Event banner ${index + 1}`}
                               fill
-                              className="object-contain hover:scale-105 transition-transform duration-200"
-                              sizes="(min-width: 768px) 50vw, 100vw"
+                              className="object-contain"
+                              sizes="(min-width: 1024px) 50vw, 100vw"
                             />
                           </div>
                         </CarouselItem>
@@ -793,242 +730,229 @@ export default function ProfilePage() {
                     </CarouselContent>
                   </Carousel>
                 ) : (
-                  <div className="flex flex-col items-center justify-center py-8 text-center">
-                    <ImageIcon className="h-12 w-12 text-neutral-600 mb-4" />
-                    <p className="text-neutral-400 text-sm">
-                      No event banners available yet.
-                    </p>
-                    <p className="text-neutral-500 text-xs mt-2">
-                      Event banners will appear here once you create self-driven
-                      events.
+                  <div className="flex flex-col items-center py-10 text-center">
+                    <ImageIcon
+                      className="mb-3 size-8 text-[var(--og-dim)]"
+                      aria-hidden
+                    />
+                    <p className="text-sm text-[var(--og-paper-muted)]">
+                      No event banners yet. They show here once you create
+                      self-driven events.
                     </p>
                   </div>
                 )}
-              </CardContent>
-            </Card>
+              </section>
+            </div>
 
-            {/* Faculty Coordinator Card (spans 2 columns, 1 row) */}
-            <Card className="border-neutral-700 col-span-2 row-span-1">
-              <CardHeader>
-                <CardTitle className="text-2xl">Faculty Coordinator</CardTitle>
-              </CardHeader>
-              <CardContent>
+            <div className="flex min-w-0 flex-col gap-4">
+              <section className="og-paper p-5">
+                <h2 className="text-base font-semibold">Faculty coordinator</h2>
                 {profileData?.faculty_coordinator ? (
-                  <div>
-                    <p className="font-semibold text-4xl">
+                  <>
+                    <p className="mt-3 text-sm font-medium break-words">
                       {profileData.faculty_coordinator}
                     </p>
                     {profileData.faculty_coordinator_designation && (
-                      <p className="text-neutral-400 text-lg">
+                      <p className="mt-1 text-sm text-[var(--og-paper-muted)]">
                         {profileData.faculty_coordinator_designation}
                       </p>
                     )}
-                  </div>
+                  </>
                 ) : (
-                  <p className="text-neutral-400 text-sm">
-                    No faculty coordinator information available.
+                  <p className="mt-3 text-sm text-[var(--og-paper-muted)]">
+                    No faculty coordinator added yet.
                   </p>
                 )}
-              </CardContent>
-            </Card>
+              </section>
+            </div>
           </div>
-        </TabsContent>
+        </Tabs.Content>
 
-        {/* Student Council Tab */}
-        <TabsContent value="student-council">
-          <Card className="border-neutral-700">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-2xl">
-                Student Council Members
-              </CardTitle>
-              {councilActions("student", () => openStudentModal())}
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Discipline</TableHead>
-                    <TableHead>Semester</TableHead>
-                    <TableHead>Stream</TableHead>
-                    <TableHead>Year</TableHead>
-                    <TableHead>Association</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {studentCouncil.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={9}
-                        className="text-center text-neutral-400"
-                      >
-                        No student council members added yet.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    studentCouncil.map((member) => (
-                      <TableRow key={member.id}>
-                        <TableCell className="font-medium">
-                          {member.role}
-                        </TableCell>
-                        <TableCell>{member.name}</TableCell>
-                        <TableCell>{member.email}</TableCell>
-                        <TableCell>{member.discipline || "-"}</TableCell>
-                        <TableCell>{member.semester || "-"}</TableCell>
-                        <TableCell>{member.stream || "-"}</TableCell>
-                        <TableCell>{member.year || "-"}</TableCell>
-                        <TableCell>{member.association_with || "-"}</TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => openStudentModal(member)}
-                              className="border-neutral-600"
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleDeleteStudent(member.id)}
-                              className="border-red-600 text-red-600 hover:bg-red-600 hover:text-white"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </TabsContent>
+        <Tabs.Content value="student-council" className="min-w-0 outline-none">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-semibold">Student council members</h2>
+            {councilActions("student", () => openStudentModal())}
+          </div>
+          <div className="og-paper overflow-x-auto">
+            <table className="og-table min-w-[900px]">
+              <thead>
+                <tr>
+                  <th>Role</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Discipline</th>
+                  <th>Semester</th>
+                  <th>Stream</th>
+                  <th>Year</th>
+                  <th>Association</th>
+                  <th>
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {studentCouncil.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={9}
+                      className="py-10 text-center text-[var(--og-paper-muted)]"
+                    >
+                      No student council members added yet.
+                    </td>
+                  </tr>
+                ) : (
+                  studentCouncil.map((member) => (
+                    <tr key={member.id}>
+                      <td>{member.role}</td>
+                      <td className="font-medium">{member.name}</td>
+                      <td>{member.email}</td>
+                      <td>{member.discipline || "—"}</td>
+                      <td>{member.semester || "—"}</td>
+                      <td>{member.stream || "—"}</td>
+                      <td>{member.year || "—"}</td>
+                      <td>{member.association_with || "—"}</td>
+                      <td>
+                        <div className="flex justify-end gap-1">
+                          <button
+                            type="button"
+                            className="og-icon-btn"
+                            aria-label={`Edit ${member.name}`}
+                            onClick={() => openStudentModal(member)}
+                          >
+                            <Pencil className="size-4" aria-hidden />
+                          </button>
+                          <button
+                            type="button"
+                            className="og-icon-btn hover:text-[var(--og-bad-text)]"
+                            aria-label={`Delete ${member.name}`}
+                            onClick={() => handleDeleteStudent(member.id)}
+                          >
+                            <Trash2 className="size-4" aria-hidden />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Tabs.Content>
 
-        {/* Faculty Council Tab */}
-        <TabsContent value="faculty-council">
-          <Card className="border-neutral-700">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-2xl">
-                Faculty Council Members
-              </CardTitle>
-              {councilActions("faculty", () => openFacultyModal())}
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Phone</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Department</TableHead>
-                    <TableHead>Designation</TableHead>
-                    <TableHead>Qualification</TableHead>
-                    <TableHead>Experience (years)</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {facultyCouncil.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={9}
-                        className="text-center text-neutral-400"
-                      >
-                        No faculty council members added yet.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    facultyCouncil.map((member) => (
-                      <TableRow key={member.id}>
-                        <TableCell className="font-medium">
-                          {member.role}
-                        </TableCell>
-                        <TableCell>{member.name}</TableCell>
-                        <TableCell>{member.phone}</TableCell>
-                        <TableCell>{member.email}</TableCell>
-                        <TableCell>{member.department || "-"}</TableCell>
-                        <TableCell>{member.designation || "-"}</TableCell>
-                        <TableCell>{member.qualification || "-"}</TableCell>
-                        <TableCell>{member.experience || "-"}</TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => openFacultyModal(member)}
-                              className="border-neutral-600"
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleDeleteFaculty(member.id)}
-                              className="border-red-600 text-red-600 hover:bg-red-600 hover:text-white"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+        <Tabs.Content value="faculty-council" className="min-w-0 outline-none">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-semibold">Faculty council members</h2>
+            {councilActions("faculty", () => openFacultyModal())}
+          </div>
+          <div className="og-paper overflow-x-auto">
+            <table className="og-table min-w-[900px]">
+              <thead>
+                <tr>
+                  <th>Role</th>
+                  <th>Name</th>
+                  <th>Phone</th>
+                  <th>Email</th>
+                  <th>Department</th>
+                  <th>Designation</th>
+                  <th>Qualification</th>
+                  <th>Experience (years)</th>
+                  <th>
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {facultyCouncil.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={9}
+                      className="py-10 text-center text-[var(--og-paper-muted)]"
+                    >
+                      No faculty council members added yet.
+                    </td>
+                  </tr>
+                ) : (
+                  facultyCouncil.map((member) => (
+                    <tr key={member.id}>
+                      <td>{member.role}</td>
+                      <td className="font-medium">{member.name}</td>
+                      <td>{member.phone}</td>
+                      <td>{member.email}</td>
+                      <td>{member.department || "—"}</td>
+                      <td>{member.designation || "—"}</td>
+                      <td>{member.qualification || "—"}</td>
+                      <td>{member.experience || "—"}</td>
+                      <td>
+                        <div className="flex justify-end gap-1">
+                          <button
+                            type="button"
+                            className="og-icon-btn"
+                            aria-label={`Edit ${member.name}`}
+                            onClick={() => openFacultyModal(member)}
+                          >
+                            <Pencil className="size-4" aria-hidden />
+                          </button>
+                          <button
+                            type="button"
+                            className="og-icon-btn hover:text-[var(--og-bad-text)]"
+                            aria-label={`Delete ${member.name}`}
+                            onClick={() => handleDeleteFaculty(member.id)}
+                          >
+                            <Trash2 className="size-4" aria-hidden />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Tabs.Content>
+      </Tabs.Root>
 
       {/* Edit Profile Modal */}
       <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
-        <DialogContent className="sm:max-w-[500px] border-neutral-700">
+        <DialogContent className={`${DIALOG} sm:max-w-[500px]`}>
           <DialogHeader>
             <DialogTitle>Edit Profile</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            <div className="space-y-2">
-              <Label htmlFor="name" className="text-sm">
+            <div className="min-w-0">
+              <label htmlFor="name" className="og-label">
                 Club Name
-              </Label>
-              <Input
+              </label>
+              <input
                 id="name"
                 value={editForm.name}
                 onChange={(e) =>
                   setEditForm({ ...editForm, name: e.target.value })
                 }
-                className="border-neutral-600"
+                className="og-input"
                 placeholder="Enter club name"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="about" className="text-sm">
+            <div className="min-w-0">
+              <label htmlFor="about" className="og-label">
                 About
-              </Label>
-              <Textarea
+              </label>
+              <textarea
                 id="about"
                 value={editForm.about}
                 onChange={(e) =>
                   setEditForm({ ...editForm, about: e.target.value })
                 }
-                className="border-neutral-600 min-h-[100px]"
+                className="og-input"
                 placeholder="Tell us about your club..."
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="faculty_coordinator" className="text-sm">
+            <div className="min-w-0">
+              <label htmlFor="faculty_coordinator" className="og-label">
                 Faculty Coordinator
-              </Label>
-              <Input
+              </label>
+              <input
                 id="faculty_coordinator"
                 value={editForm.faculty_coordinator}
                 onChange={(e) =>
@@ -1037,19 +961,19 @@ export default function ProfilePage() {
                     faculty_coordinator: e.target.value,
                   })
                 }
-                className="border-neutral-600"
+                className="og-input"
                 placeholder="Faculty coordinator name"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label
+            <div className="min-w-0">
+              <label
                 htmlFor="faculty_coordinator_designation"
-                className="text-sm"
+                className="og-label"
               >
                 Faculty Designation
-              </Label>
-              <Input
+              </label>
+              <input
                 id="faculty_coordinator_designation"
                 value={editForm.faculty_coordinator_designation}
                 onChange={(e) =>
@@ -1058,99 +982,100 @@ export default function ProfilePage() {
                     faculty_coordinator_designation: e.target.value,
                   })
                 }
-                className="border-neutral-600"
+                className="og-input"
                 placeholder="Faculty coordinator designation"
               />
             </div>
 
             {updateError && (
-              <p className="text-sm text-red-400">{updateError}</p>
+              <p className="text-sm text-[var(--og-bad-text)]">{updateError}</p>
             )}
           </div>
           <DialogFooter>
-            <Button
-              variant="outline"
+            <button
+              type="button"
               onClick={() => setIsEditModalOpen(false)}
-              className="bg-transparent border-neutral-600 text-neutral-300 hover:bg-neutral-800"
+              className="og-ghost"
             >
               Cancel
-            </Button>
-            <Button
+            </button>
+            <button
+              type="button"
               onClick={handleUpdateProfile}
               disabled={isUpdating}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
+              className="og-btn"
             >
               {isUpdating ? "Updating..." : "Save Changes"}
-            </Button>
+            </button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Student Council Modal */}
       <Dialog open={isStudentModalOpen} onOpenChange={setIsStudentModalOpen}>
-        <DialogContent className="sm:max-w-[600px] border-neutral-700 max-h-[90vh] overflow-y-auto">
+        <DialogContent className={`${DIALOG} sm:max-w-[600px]`}>
           <DialogHeader>
             <DialogTitle>
               {editingStudent ? "Edit Student Member" : "Add Student Member"}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="student-role" className="text-sm">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="min-w-0">
+                <label htmlFor="student-role" className="og-label">
                   Role *
-                </Label>
-                <Input
+                </label>
+                <input
                   id="student-role"
                   value={studentForm.role}
                   onChange={(e) =>
                     setStudentForm({ ...studentForm, role: e.target.value })
                   }
-                  className="border-neutral-600"
+                  className="og-input"
                   placeholder="e.g., President, Vice President"
                   required
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="student-name" className="text-sm">
+              <div className="min-w-0">
+                <label htmlFor="student-name" className="og-label">
                   Name *
-                </Label>
-                <Input
+                </label>
+                <input
                   id="student-name"
                   value={studentForm.name}
                   onChange={(e) =>
                     setStudentForm({ ...studentForm, name: e.target.value })
                   }
-                  className="border-neutral-600"
+                  className="og-input"
                   placeholder="Full name"
                   required
                 />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="student-email" className="text-sm">
+            <div className="min-w-0">
+              <label htmlFor="student-email" className="og-label">
                 Email *
-              </Label>
-              <Input
+              </label>
+              <input
                 id="student-email"
                 type="email"
                 value={studentForm.email}
                 onChange={(e) =>
                   setStudentForm({ ...studentForm, email: e.target.value })
                 }
-                className="border-neutral-600"
+                className="og-input"
                 placeholder="email@example.com"
                 required
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="student-discipline" className="text-sm">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="min-w-0">
+                <label htmlFor="student-discipline" className="og-label">
                   Discipline
-                </Label>
-                <Input
+                </label>
+                <input
                   id="student-discipline"
                   value={studentForm.discipline}
                   onChange={(e) =>
@@ -1159,63 +1084,63 @@ export default function ProfilePage() {
                       discipline: e.target.value,
                     })
                   }
-                  className="border-neutral-600"
+                  className="og-input"
                   placeholder="e.g., Engineering"
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="student-semester" className="text-sm">
+              <div className="min-w-0">
+                <label htmlFor="student-semester" className="og-label">
                   Semester
-                </Label>
-                <Input
+                </label>
+                <input
                   id="student-semester"
                   value={studentForm.semester}
                   onChange={(e) =>
                     setStudentForm({ ...studentForm, semester: e.target.value })
                   }
-                  className="border-neutral-600"
+                  className="og-input"
                   placeholder="e.g., 5th"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="student-stream" className="text-sm">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="min-w-0">
+                <label htmlFor="student-stream" className="og-label">
                   Stream
-                </Label>
-                <Input
+                </label>
+                <input
                   id="student-stream"
                   value={studentForm.stream}
                   onChange={(e) =>
                     setStudentForm({ ...studentForm, stream: e.target.value })
                   }
-                  className="border-neutral-600"
+                  className="og-input"
                   placeholder="e.g., Computer Science"
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="student-year" className="text-sm">
+              <div className="min-w-0">
+                <label htmlFor="student-year" className="og-label">
                   Year
-                </Label>
-                <Input
+                </label>
+                <input
                   id="student-year"
                   type="number"
                   value={studentForm.year}
                   onChange={(e) =>
                     setStudentForm({ ...studentForm, year: e.target.value })
                   }
-                  className="border-neutral-600"
+                  className="og-input"
                   placeholder="e.g., 2024"
                 />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="student-association" className="text-sm">
+            <div className="min-w-0">
+              <label htmlFor="student-association" className="og-label">
                 Association With
-              </Label>
-              <Input
+              </label>
+              <input
                 id="student-association"
                 value={studentForm.association_with}
                 onChange={(e) =>
@@ -1224,116 +1149,117 @@ export default function ProfilePage() {
                     association_with: e.target.value,
                   })
                 }
-                className="border-neutral-600"
+                className="og-input"
                 placeholder="Additional association information"
               />
             </div>
 
             {updateError && (
-              <p className="text-sm text-red-400">{updateError}</p>
+              <p className="text-sm text-[var(--og-bad-text)]">{updateError}</p>
             )}
           </div>
           <DialogFooter>
-            <Button
-              variant="outline"
+            <button
+              type="button"
               onClick={() => setIsStudentModalOpen(false)}
-              className="bg-transparent border-neutral-600 text-neutral-300 hover:bg-neutral-800"
+              className="og-ghost"
             >
               Cancel
-            </Button>
-            <Button
+            </button>
+            <button
+              type="button"
               onClick={handleSaveStudent}
               disabled={isUpdating}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
+              className="og-btn"
             >
               {isUpdating ? "Saving..." : "Save"}
-            </Button>
+            </button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Faculty Council Modal */}
       <Dialog open={isFacultyModalOpen} onOpenChange={setIsFacultyModalOpen}>
-        <DialogContent className="sm:max-w-[600px] border-neutral-700 max-h-[90vh] overflow-y-auto">
+        <DialogContent className={`${DIALOG} sm:max-w-[600px]`}>
           <DialogHeader>
             <DialogTitle>
               {editingFaculty ? "Edit Faculty Member" : "Add Faculty Member"}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="faculty-role" className="text-sm">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="min-w-0">
+                <label htmlFor="faculty-role" className="og-label">
                   Role *
-                </Label>
-                <Input
+                </label>
+                <input
                   id="faculty-role"
                   value={facultyForm.role}
                   onChange={(e) =>
                     setFacultyForm({ ...facultyForm, role: e.target.value })
                   }
-                  className="border-neutral-600"
+                  className="og-input"
                   placeholder="e.g., Chairperson, Member"
                   required
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="faculty-name" className="text-sm">
+              <div className="min-w-0">
+                <label htmlFor="faculty-name" className="og-label">
                   Name *
-                </Label>
-                <Input
+                </label>
+                <input
                   id="faculty-name"
                   value={facultyForm.name}
                   onChange={(e) =>
                     setFacultyForm({ ...facultyForm, name: e.target.value })
                   }
-                  className="border-neutral-600"
+                  className="og-input"
                   placeholder="Full name"
                   required
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="faculty-phone" className="text-sm">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="min-w-0">
+                <label htmlFor="faculty-phone" className="og-label">
                   Phone *
-                </Label>
-                <Input
+                </label>
+                <input
                   id="faculty-phone"
                   value={facultyForm.phone}
                   onChange={(e) =>
                     setFacultyForm({ ...facultyForm, phone: e.target.value })
                   }
-                  className="border-neutral-600"
+                  className="og-input"
                   placeholder="Contact number"
                   required
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="faculty-email" className="text-sm">
+              <div className="min-w-0">
+                <label htmlFor="faculty-email" className="og-label">
                   Email *
-                </Label>
-                <Input
+                </label>
+                <input
                   id="faculty-email"
                   type="email"
                   value={facultyForm.email}
                   onChange={(e) =>
                     setFacultyForm({ ...facultyForm, email: e.target.value })
                   }
-                  className="border-neutral-600"
+                  className="og-input"
                   placeholder="email@example.com"
                   required
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="faculty-department" className="text-sm">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="min-w-0">
+                <label htmlFor="faculty-department" className="og-label">
                   Department
-                </Label>
-                <Input
+                </label>
+                <input
                   id="faculty-department"
                   value={facultyForm.department}
                   onChange={(e) =>
@@ -1342,15 +1268,15 @@ export default function ProfilePage() {
                       department: e.target.value,
                     })
                   }
-                  className="border-neutral-600"
+                  className="og-input"
                   placeholder="e.g., Computer Science"
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="faculty-designation" className="text-sm">
+              <div className="min-w-0">
+                <label htmlFor="faculty-designation" className="og-label">
                   Designation
-                </Label>
-                <Input
+                </label>
+                <input
                   id="faculty-designation"
                   value={facultyForm.designation}
                   onChange={(e) =>
@@ -1359,18 +1285,18 @@ export default function ProfilePage() {
                       designation: e.target.value,
                     })
                   }
-                  className="border-neutral-600"
+                  className="og-input"
                   placeholder="e.g., Professor, Associate Professor"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="faculty-qualification" className="text-sm">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="min-w-0">
+                <label htmlFor="faculty-qualification" className="og-label">
                   Qualification
-                </Label>
-                <Input
+                </label>
+                <input
                   id="faculty-qualification"
                   value={facultyForm.qualification}
                   onChange={(e) =>
@@ -1379,15 +1305,15 @@ export default function ProfilePage() {
                       qualification: e.target.value,
                     })
                   }
-                  className="border-neutral-600"
+                  className="og-input"
                   placeholder="e.g., Ph.D., M.Tech"
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="faculty-experience" className="text-sm">
+              <div className="min-w-0">
+                <label htmlFor="faculty-experience" className="og-label">
                   Experience (years)
-                </Label>
-                <Input
+                </label>
+                <input
                   id="faculty-experience"
                   type="number"
                   value={facultyForm.experience}
@@ -1397,31 +1323,32 @@ export default function ProfilePage() {
                       experience: e.target.value,
                     })
                   }
-                  className="border-neutral-600"
+                  className="og-input"
                   placeholder="Years of experience"
                 />
               </div>
             </div>
 
             {updateError && (
-              <p className="text-sm text-red-400">{updateError}</p>
+              <p className="text-sm text-[var(--og-bad-text)]">{updateError}</p>
             )}
           </div>
           <DialogFooter>
-            <Button
-              variant="outline"
+            <button
+              type="button"
               onClick={() => setIsFacultyModalOpen(false)}
-              className="bg-transparent border-neutral-600 text-neutral-300 hover:bg-neutral-800"
+              className="og-ghost"
             >
               Cancel
-            </Button>
-            <Button
+            </button>
+            <button
+              type="button"
               onClick={handleSaveFaculty}
               disabled={isUpdating}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
+              className="og-btn"
             >
               {isUpdating ? "Saving..." : "Save"}
-            </Button>
+            </button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

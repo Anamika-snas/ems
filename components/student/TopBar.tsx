@@ -12,6 +12,7 @@ import {
   Lightbulb,
   LogOut,
   Search,
+  Star,
   Trophy,
   UserRound,
 } from "lucide-react";
@@ -178,6 +179,7 @@ function AccountMenu() {
           { href: "/bookings", label: "My registrations", icon: CalendarCheck },
           { href: "/certificates", label: "Certificates", icon: Award },
           { href: "/activity", label: "Activity profile", icon: Trophy },
+          { href: "/feedback", label: "Feedback", icon: Star },
           { href: "/suggest", label: "Suggest an event", icon: Lightbulb },
         ]
       : []),

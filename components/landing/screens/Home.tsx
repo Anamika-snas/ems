@@ -13,13 +13,13 @@ import { StatusBar } from "./parts";
 const tiles = [
   {
     name: "Metaloop",
-    caption: "CODE · Sat 13 Dec",
+    caption: "CODE · Fri 18 Dec",
     g: "bg-[linear-gradient(160deg,#2b1f4e_0%,#15102a_70%,#0e0e13_100%)]",
   },
   {
-    name: "Hustle Mania",
-    caption: "LIT · Sun 14 Dec",
-    g: "bg-[linear-gradient(160deg,#3a1434_0%,#1a0d22_70%,#0e0e13_100%)]",
+    name: "Equinox 2.0",
+    caption: "LIT · Sat 9 Jan",
+    g: "bg-[linear-gradient(160deg,#3d2766_0%,#1b1230_70%,#0e0e13_100%)]",
   },
 ];
 
@@ -76,7 +76,7 @@ export function HomeScreen() {
         <div className="relative mx-[16px] h-[170px] shrink-0 overflow-hidden rounded-2xl border border-white/[0.08] bg-[linear-gradient(135deg,#241a48_0%,#121218_55%,#0e0e13_100%)]">
           <div className="absolute -right-[28px] -top-[36px] h-[140px] w-[140px] rounded-full bg-[#8b7cf6]/25 blur-[42px]" />
           <span className="absolute right-[12px] top-[2px] text-[64px] font-bold leading-none text-white/[0.06]">
-            EQ
+            AI
           </span>
           <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-[10px] bg-[linear-gradient(to_top,rgba(11,11,15,0.92),transparent)] p-[14px] pt-[30px]">
             <div>
@@ -85,7 +85,7 @@ export function HomeScreen() {
                 Live now
               </span>
               <h2 className="mt-[6px] text-[19px] font-bold leading-tight">
-                Equinox
+                AI Workshop
               </h2>
               <div className="mt-[2px] text-[11px] text-[#a1a1ad]">
                 CIE · Seminar Hall

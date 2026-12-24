@@ -15,7 +15,6 @@ import {
   Globe,
   Instagram,
   Linkedin,
-  Loader2,
   Mail,
   MapPin,
   Megaphone,
@@ -917,8 +916,8 @@ function NoticeList({ notices }: { notices: Notice[] | null }) {
 }
 
 /**
- * Join / Joined (leave), or applying for clubs that recruit by
- * application. Hidden for staff accounts and before setup.
+ * Applying to the club, or Member (leave). Hidden for staff accounts and
+ * before setup.
  */
 function JoinButton({
   clubId,
@@ -945,31 +944,30 @@ function JoinButton({
       .catch(() => setState(null));
   }, [clubId, me?.id]);
 
-  if (!state?.available || (!join.data && !join.error)) return null;
+  if (!state?.available || !join.data) return null;
   if (me && me.role !== "student") return null;
   if (!me)
-    return (
+    return join.data.open ? (
       <Link
         href={`/login?callbackUrl=${encodeURIComponent(back)}`}
         className="dz-btn dz-btn--primary"
       >
-        {join.data?.mode === "apply" ? "Apply to join" : "Join club"}
+        Apply to join
       </Link>
-    );
-  if (!state.member && join.data && join.data.mode !== "open")
+    ) : null;
+  if (!state.member)
     return (
       <ApplyPanel clubId={clubId} info={join.data} onChanged={join.reload} />
     );
 
-  const toggle = async () => {
+  const leave = async () => {
+    if (!confirm("Leave this club? To come back you'll have to apply again."))
+      return;
     setBusy(true);
     setErr(null);
     try {
-      const d = await json<{ member: boolean }>(
-        `/api/clubs/${clubId}/membership`,
-        { method: state.member ? "DELETE" : "POST" }
-      );
-      setState({ ...state, member: d.member });
+      await json(`/api/clubs/${clubId}/membership`, { method: "DELETE" });
+      setState({ ...state, member: false });
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Try again");
     } finally {
@@ -979,25 +977,17 @@ function JoinButton({
 
   return (
     <span className="flex flex-col items-start gap-1">
+      <span className="dz-chip">
+        <Check className="size-4" aria-hidden /> Member
+      </span>
       <button
         type="button"
-        onClick={toggle}
+        onClick={leave}
         disabled={busy}
-        aria-pressed={state.member}
-        className={`dz-btn ${state.member ? "dz-btn--ghost group" : "dz-btn--primary"}`}
+        className="text-xs text-[var(--dz-muted)] underline"
       >
-        {busy ? (
-          <Loader2 className="size-4 animate-spin" aria-hidden />
-        ) : state.member ? (
-          <Check className="size-4" aria-hidden />
-        ) : null}
-        {state.member ? "Joined" : "Join club"}
+        {busy ? "Leaving…" : "Leave club"}
       </button>
-      {state.member && !busy && (
-        <span className="text-xs text-[var(--dz-faint)]">
-          Press again to leave
-        </span>
-      )}
       {err && <span className="text-xs text-red-300">{err}</span>}
     </span>
   );

@@ -22,7 +22,7 @@ export async function generateMetadata({
   };
 }
 
-/** /signup/student on the night-aurora backdrop. */
+/** /signup/student beside the event posters. */
 export default async function SignupPage({
   params,
 }: {

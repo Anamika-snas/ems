@@ -12,7 +12,8 @@ import {
   fetchMyRole,
   toUserRole,
 } from "@/components/discover/useUserRole";
-import { ThemeButton } from "@/components/shell/ThemeButton";
+import { AuthScreen } from "@/components/auth/AuthScreen";
+import { callbackPath } from "@/lib/auth/callback-path";
 import { isCollegeEmail } from "@/lib/college/roll";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -20,20 +21,6 @@ const MIN_PASSWORD = 8;
 
 type Field = "name" | "email" | "password";
 type Errors = Partial<Record<Field, string>>;
-
-export function Brand() {
-  return (
-    <>
-      <Link href="/" className="og-brand" aria-label="EMS.MLRIT home">
-        <i aria-hidden />
-        <span>
-          EMS<span className="text-[var(--og-dim)]">.MLRIT</span>
-        </span>
-      </Link>
-      <ThemeButton className="st-icon og-auth-theme" />
-    </>
-  );
-}
 
 function useField(errors: Errors, setErrors: (e: Errors) => void) {
   const ids = useId();
@@ -53,7 +40,7 @@ function useField(errors: Errors, setErrors: (e: Errors) => void) {
         <div className="relative">
           <input
             id={id}
-            className={`og-input ${trailing ? "pr-11" : ""}`}
+            className={`og-input ${trailing ? "!pr-12" : ""}`}
             aria-invalid={!!err}
             aria-describedby={err ? `${id}-err` : undefined}
             onInput={() => err && setErrors({ ...errors, [name]: undefined })}
@@ -64,9 +51,9 @@ function useField(errors: Errors, setErrors: (e: Errors) => void) {
         {err && (
           <p
             id={`${id}-err`}
-            className="mt-1.5 flex items-center gap-1 text-xs text-[var(--og-bad-text)]"
+            className="mt-1.5 flex items-center gap-1.5 text-sm text-[var(--og-bad-text)]"
           >
-            <AlertCircle className="size-3 shrink-0" aria-hidden /> {err}
+            <AlertCircle className="size-4 shrink-0" aria-hidden /> {err}
           </p>
         )}
       </div>
@@ -87,7 +74,7 @@ function PasswordToggle({
       onClick={onToggle}
       aria-label={shown ? "Hide password" : "Show password"}
       aria-pressed={shown}
-      className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-[var(--og-muted)] hover:text-[var(--og-text)]"
+      className="au-eye"
     >
       {shown ? (
         <EyeOff className="size-4" aria-hidden />
@@ -98,17 +85,8 @@ function PasswordToggle({
   );
 }
 
-/**
- * Same-site path from ?callbackUrl=, or null. Anything else (other sites,
- * protocol-relative URLs, auth pages) is ignored so it can't bounce people
- * off-site or into a loop.
- */
-function useCallbackPath() {
-  const raw = useSearchParams().get("callbackUrl");
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return null;
-  if (/^\/(register|login|signup|welcome)\b/.test(raw)) return null;
-  return raw;
-}
+const useCallbackPath = () =>
+  callbackPath(useSearchParams().get("callbackUrl"));
 
 /** Sends a signed-in user on (callback, else their role's home), full reload. */
 async function goHome(email: string, callback: string | null) {
@@ -138,6 +116,7 @@ export function PortalLogin() {
   const [forgot, setForgot] = useState(false);
   const field = useField(errors, setErrors);
   const callback = useCallbackPath();
+  const next = callback ? `?callbackUrl=${encodeURIComponent(callback)}` : "";
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -175,19 +154,16 @@ export function PortalLogin() {
   };
 
   return (
-    <div className="og-auth">
-      <Brand />
+    <AuthScreen>
       <form
         onSubmit={submit}
         noValidate
         aria-busy={busy}
-        className="og-form og-rise"
+        className="au-form og-rise"
       >
-        <h1 className="og-auth-title !text-left">Sign in to EMS</h1>
-        <p className="og-sub mt-2 !text-sm">
-          Events, passes and certificates for MLRIT.
-        </p>
-        <div className="mt-8 space-y-4">
+        <h1>Sign in to EMS</h1>
+        <p className="au-lead">Events, passes and certificates for MLRIT.</p>
+        <div className="au-fields">
           {error && (
             <p role="alert" className="og-note og-note--err">
               <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -221,40 +197,38 @@ export function PortalLogin() {
             <PasswordToggle shown={show} onToggle={() => setShow((v) => !v)} />
           )}
         </div>
-        <div className="mt-6 flex flex-col items-center gap-3">
-          <button type="submit" className="og-btn h-11 w-full" disabled={busy}>
-            {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-            {busy ? "Signing in…" : "Login"}
-          </button>
+        <button
+          type="submit"
+          className="og-btn au-submit"
+          disabled={busy || done}
+        >
+          {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
+          {busy ? "Signing in…" : "Sign in"}
+        </button>
+        <div className="au-more">
+          <Link href={`/signup/student${next}`} className="au-link">
+            Create a student account
+          </Link>
           <button
             type="button"
-            className="og-link"
+            className="au-link"
             aria-expanded={forgot}
             onClick={() => setForgot((v) => !v)}
           >
             Forgot password?
           </button>
-          {forgot && (
-            <p role="status" className="og-note og-note--info w-full">
-              Password reset isn&apos;t self-serve yet. Ask the EMS admin to
-              reset it for you.
-            </p>
-          )}
-          <p className="og-sub">
-            New student?{" "}
-            <Link
-              href={`/signup/student${callback ? `?callbackUrl=${encodeURIComponent(callback)}` : ""}`}
-              className="og-link !text-[var(--og-text)]"
-            >
-              Create an account
-            </Link>
-          </p>
-          <p className="og-sub mt-4 w-full border-t border-[var(--og-line)] pt-4 text-center">
-            Club and admin accounts are set up by the EMS admin.
-          </p>
         </div>
+        {forgot && (
+          <p role="status" className="og-note og-note--info mt-2">
+            You can&apos;t reset it here yet. Ask the EMS admin to reset it for
+            you.
+          </p>
+        )}
+        <p className="au-foot">
+          Club, faculty and admin accounts are set up by the EMS admin.
+        </p>
       </form>
-    </div>
+    </AuthScreen>
   );
 }
 
@@ -266,6 +240,7 @@ export function PortalLogin() {
  */
 export function PortalSignup() {
   const callback = useCallbackPath();
+  const next = callback ? `?callbackUrl=${encodeURIComponent(callback)}` : "";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -312,7 +287,7 @@ export function PortalSignup() {
             <>
               That email already has an account.{" "}
               <Link href="/login" className="underline">
-                Log in
+                Sign in
               </Link>{" "}
               instead.
             </>
@@ -330,7 +305,7 @@ export function PortalSignup() {
         redirect: false,
       });
       if (res?.error) {
-        setError("Account created, but signing in failed. Please log in.");
+        setError("Account created, but signing in failed. Try signing in.");
         return;
       }
 
@@ -345,19 +320,16 @@ export function PortalSignup() {
   };
 
   return (
-    <div className="og-auth">
-      <Brand />
+    <AuthScreen>
       <form
         onSubmit={submit}
         noValidate
         aria-busy={busy}
-        className="og-form og-rise"
+        className="au-form og-rise"
       >
-        <h1 className="og-auth-title !text-left">Create your account</h1>
-        <p className="og-sub mt-2 !text-sm">
-          For MLRIT students. Use your college email.
-        </p>
-        <div className="mt-8 space-y-4">
+        <h1>Create your account</h1>
+        <p className="au-lead">For MLRIT students. Use your college email.</p>
+        <div className="au-fields">
           {error && (
             <p role="alert" className="og-note og-note--err">
               <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -391,27 +363,22 @@ export function PortalSignup() {
             <PasswordToggle shown={show} onToggle={() => setShow((v) => !v)} />
           )}
         </div>
-        <div className="mt-6 flex flex-col items-center gap-3">
-          <button type="submit" className="og-btn h-11 w-full" disabled={busy}>
-            {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-            {busy ? "Working…" : "Create account"}
-          </button>
-          {busy && step && (
-            <p role="status" className="og-sub">
-              {step}
-            </p>
-          )}
-          <p className="og-sub">
-            Have an account?{" "}
-            <Link
-              href={`/login${callback ? `?callbackUrl=${encodeURIComponent(callback)}` : ""}`}
-              className="og-link !text-[var(--og-text)]"
-            >
-              Log in
-            </Link>
+        <button type="submit" className="og-btn au-submit" disabled={busy}>
+          {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
+          {busy ? "Working…" : "Create account"}
+        </button>
+        {busy && step && (
+          <p role="status" className="au-more">
+            {step}
           </p>
-        </div>
+        )}
+        <p className="au-more !justify-start">
+          Have an account?
+          <Link href={`/login${next}`} className="au-link">
+            Sign in
+          </Link>
+        </p>
       </form>
-    </div>
+    </AuthScreen>
   );
 }

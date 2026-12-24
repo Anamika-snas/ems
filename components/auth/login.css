@@ -1,0 +1,237 @@
+/*
+ * Sign-in and sign-up: the form beside four real event posters, in the
+ * landing page's colours and type (public/landing). Redefines the .og tokens
+ * for these screens only, so the app's own accent stays as it is.
+ */
+.og .au {
+  --og-ink: #0b0c0e;
+  --og-ink-2: #17181a;
+  --og-text: #eef0f3;
+  --og-muted: #a3a6ad;
+  --og-dim: #8e8f92;
+  --og-violet: #eef0f3;
+  --au-action: #eef0f3;
+  --au-action-hover: #ffffff;
+  --au-action-ink: #0b0c0e;
+  --og-line-strong: rgba(255, 255, 255, 0.2);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(50vw, 80dvh);
+  min-height: 100dvh;
+  color: var(--og-text);
+  background: var(--og-ink);
+  font-family: var(--font-host), ui-sans-serif, system-ui, sans-serif;
+}
+:root:not(.dark) .og .au {
+  --og-ink: #eef0f3;
+  --og-ink-2: #ffffff;
+  --og-text: #0b0c0e;
+  --og-muted: #555c67;
+  --og-dim: #5d6470;
+  --og-violet: #1f2de6;
+  --au-action: #1f2de6;
+  --au-action-hover: #1722b8;
+  --au-action-ink: #ffffff;
+  --og-line-strong: rgba(11, 12, 14, 0.24);
+}
+
+.og .au-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 clamp(24px, 5vw, 80px) 40px;
+}
+.og .au-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 72px;
+}
+.og .au-bar .og-brand,
+.og .au-bar .og-auth-theme {
+  position: static;
+}
+.og .au-bar .og-brand {
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 500;
+}
+.og .au-bar .og-auth-theme {
+  width: 44px;
+  height: 44px;
+  background: none;
+}
+.og .au-form {
+  width: min(400px, 100%);
+  margin: auto;
+  padding: 24px 0;
+}
+.og .au-form h1 {
+  font-size: clamp(36px, 3.4vw, 48px);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+.og .au-lead {
+  margin-top: 12px;
+  font-size: 16px;
+  color: var(--og-muted);
+}
+.og .au-fields {
+  display: grid;
+  gap: 20px;
+  margin-top: 32px;
+}
+.og .au .og-label {
+  font-size: 14px;
+  color: var(--og-text);
+}
+.og .au .og-input {
+  height: 48px;
+  font-size: 16px;
+}
+.og .au .og-input:hover {
+  border-color: var(--og-dim);
+}
+.og .au .og-input:focus {
+  border-color: var(--og-violet);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--og-violet) 24%, transparent);
+}
+.og .au .og-input[aria-invalid="true"] {
+  border-color: var(--og-bad);
+}
+/* Saved passwords: keep the field's own colours, not the browser's blue. */
+.og .au .og-input:-webkit-autofill {
+  -webkit-text-fill-color: var(--og-text);
+  box-shadow: inset 0 0 0 48px var(--og-ink-2);
+}
+.og .au-submit {
+  width: 100%;
+  height: 48px;
+  margin-top: 28px;
+  border-radius: 99px;
+  font-size: 16px;
+  color: var(--au-action-ink);
+  background: var(--au-action);
+}
+.og .au-submit:hover:not(:disabled) {
+  background: var(--au-action-hover);
+}
+.og .au-submit:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.og .au-submit:focus-visible,
+.og .au-link:focus-visible,
+.og .au-bar a:focus-visible,
+.og .au-eye:focus-visible {
+  outline: 2px solid var(--og-violet);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.og .au-submit:focus-visible {
+  border-radius: 99px;
+}
+.og .au-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--og-text);
+  text-decoration: underline;
+  text-decoration-color: var(--og-line-strong);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.15s;
+}
+.og .au-link:hover {
+  text-decoration-color: currentColor;
+}
+.og .au-eye {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--og-muted);
+}
+.og .au-eye:hover {
+  color: var(--og-text);
+}
+.og .au-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 16px;
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--og-muted);
+}
+.og .au-foot {
+  margin-top: 16px;
+  padding-top: 20px;
+  border-top: 1px solid var(--og-line-strong);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--og-muted);
+}
+.og .au .og-note {
+  font-size: 14px;
+}
+
+/* Posters are 4:5. The column is as wide as two rows of them are tall. */
+.og .au-posters {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  gap: 12px;
+  height: 100dvh;
+  padding: 16px 16px 16px 0;
+}
+.og .au-posters img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+/* Tablets and phones: form first, the posters in one row under it. */
+@media (max-width: 899px) {
+  .og .au {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+  }
+  .og .au-main {
+    padding-bottom: 16px;
+  }
+  .og .au-bar {
+    height: 64px;
+  }
+  .og .au-posters {
+    position: static;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    width: min(400px, 100% - 48px);
+    height: auto;
+    margin: 0 auto;
+    /* Room for the chat button, which would sit on the last poster. */
+    padding: 0 0 88px;
+  }
+  .og .au-posters img {
+    border-radius: 8px;
+  }
+}
+/* On phones the chat button floats higher up, over the menu bar's place. */
+@media (max-width: 767px) {
+  .og .au-form {
+    padding: 8px 0;
+  }
+  .og .au-posters {
+    padding-bottom: 140px;
+  }
+}

@@ -1,8 +1,8 @@
 /**
  * app/api/club/recruitment/route.ts
  *
- * How students join the signed-in club: at once (open), by application
- * (apply) or not now (closed).
+ * Whether the signed-in club takes membership applications (apply) or not
+ * (closed).
  *   GET → current setting    PATCH { join_mode, recruitment_note,
  *                                    recruitment_closes_at }
  * Opening applications tells the club's followers.
@@ -14,7 +14,11 @@ import { requireClub } from "@/lib/auth/require-club";
 import { audit } from "@/lib/audit/log";
 import { clubHref } from "@/components/discover/types";
 import { notifyClubAudience } from "@/lib/notifications";
-import { applicationsOpen, recruitmentSchema } from "@/lib/student/schemas";
+import {
+  applicationsOpen,
+  joinModeOf,
+  recruitmentSchema,
+} from "@/lib/student/schemas";
 import {
   badRequest,
   ok,
@@ -23,7 +27,7 @@ import {
 } from "@/lib/api/response";
 
 const pick = (c: Record<string, unknown>) => ({
-  join_mode: c.join_mode ?? "open",
+  join_mode: joinModeOf(c),
   recruitment_note: c.recruitment_note ?? null,
   recruitment_closes_at: c.recruitment_closes_at ?? null,
 });

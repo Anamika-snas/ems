@@ -59,7 +59,9 @@ export function HomePage() {
   const hero = pool.slice(0, 5);
   const tiles = pool.slice(0, TILE_COUNT);
   const gridTitle = live.length
-    ? "Live Now"
+    ? upcoming.length
+      ? "Live and coming up"
+      : "Live Now"
     : upcoming.length
       ? "Coming Up"
       : "Recent Events";
@@ -172,6 +174,11 @@ export function HomePage() {
               All clubs <ArrowRight className="inline size-3" aria-hidden />
             </Link>
           </div>
+          {clubs.status === "error" && (
+            <p role="alert" className="og-sub">
+              Clubs didn&apos;t load. Reload the page to try again.
+            </p>
+          )}
           <div className="st-orbs">
             {clubs.status === "loading"
               ? Array.from({ length: 6 }, (_, i) => (

@@ -1,4 +1,13 @@
 import type React from "react";
+import { Host_Grotesk } from "next/font/google";
+
+// The landing page's face. Variable font on purpose: fixed
+// weight lists get Google "l/font?kit=" URLs that Turbopack can't load.
+const host = Host_Grotesk({
+  subsets: ["latin"],
+  weight: "variable",
+  variable: "--font-host",
+});
 
 export const metadata = {
   title: "Sign in — EMS.MLRIT",
@@ -7,10 +16,10 @@ export const metadata = {
 
 /**
  * Standalone frame for sign-in / sign-up: no app navigation before
- * authentication. The page draws its own full-screen animated scene.
+ * authentication.
  */
 export default function AuthLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  return <>{children}</>;
+  return <div className={host.variable}>{children}</div>;
 }

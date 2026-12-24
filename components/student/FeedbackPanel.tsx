@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Star } from "lucide-react";
 import { send, useApi } from "@/components/admin/kit";
 import { RATINGS } from "@/lib/student/schemas";
+import { useHashTarget } from "./useHashTarget";
 
 type Key = (typeof RATINGS)[number][0];
 type Scores = Record<Key, number | null>;
@@ -37,6 +38,7 @@ export function FeedbackPanel({ eventId }: { eventId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const s = api.data;
+  useHashTarget("feedback", !!s?.available && s.attended);
   if (!s?.available || !s.attended) return null;
 
   const submit = async (e: React.FormEvent) => {

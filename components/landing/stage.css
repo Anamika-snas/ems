@@ -412,7 +412,7 @@
 .ps-seg:hover::after {
   background: rgba(255, 255, 255, 0.34);
 }
-.ps-seg[aria-selected="true"]::after {
+.ps-seg[aria-current="true"]::after {
   background: var(--dz-accent, #8b7cf6);
 }
 .ps-seg:focus-visible {
@@ -462,7 +462,7 @@
     flex-direction: column;
     justify-content: space-between;
     align-items: stretch;
-    padding-top: 4.25rem;
+    padding-top: 5rem;
     padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
   }
   .ps-text {
@@ -482,12 +482,12 @@
     align-items: center;
     max-width: 24rem;
   }
-  /* The stage is sized from the height left between the headline (about 20rem
+  /* The stage is sized from the height left between the headline (about 21.5rem
      with the header) and the caption block (about 8.5rem plus its padding).
      The phone is 78% of the stage's height and its foot sits 7% above the
      stage's bottom edge, so the foot lands just clear of the caption. */
   .ps-stage {
-    --sw: max(100vw, calc((100svh - 31.5rem) * 2.05));
+    --sw: max(100vw, calc((100svh - 33rem) * 2.05));
     top: auto;
     bottom: calc(10.25rem - 0.0444 * var(--sw));
     width: var(--sw);
@@ -514,6 +514,13 @@
     background:
       linear-gradient(180deg, rgba(11, 11, 15, 0.55), rgba(11, 11, 15, 0) 22%),
       linear-gradient(0deg, rgba(11, 11, 15, 0.8), rgba(11, 11, 15, 0) 24%);
+  }
+}
+
+/* The wordmark is larger on an upright tablet: leave it more height. */
+@media (max-aspect-ratio: 1/1) and (min-width: 600px) {
+  .ps-stage {
+    --sw: max(100vw, calc((100svh - 35rem) * 2.05));
   }
 }
 

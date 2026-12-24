@@ -38,10 +38,11 @@ export interface StudentDashboard {
     event_name: string;
   }[];
   invites: { event_id: string; event_name: string }[];
+  /** null = could not be read just now (shown as a dash, never as 0). */
   summary: {
-    registered: number;
-    attended: number;
-    certificates: number;
+    registered: number | null;
+    attended: number | null;
+    certificates: number | null;
     clubs: number;
   };
 }
@@ -90,6 +91,15 @@ export async function GET() {
           .eq("status", "pending"),
       ]);
 
+    for (const [what, r] of Object.entries({
+      user,
+      attendance,
+      regs,
+      certs,
+      invites,
+    }))
+      if (r.error) logger.warn(`[me/dashboard] ${what}:`, r.error.message);
+
     const going = new Set(
       (regs.data ?? [])
         .filter((r) => r.registration_status !== "rejected")
@@ -104,6 +114,37 @@ export async function GET() {
     const interests = (user.data?.interests as string[] | undefined) ?? [];
     const valid = (certs.data ?? []).filter((c) => !c.revoked_at);
 
+    // Each event shows once: today, else theirs, else suggested, else coming up.
+    const shown = new Set<string>();
+    const once = (list: ExploreEvent[], limit: number) => {
+      const picked = list.filter((e) => !shown.has(e.id)).slice(0, limit);
+      picked.forEach((e) => shown.add(e.id));
+      return picked;
+    };
+    const todays = once(
+      ahead.filter((e) => day(start(e)) <= today),
+      6
+    );
+    const registered = once(
+      ahead.filter((e) => going.has(e.id)),
+      5
+    );
+    const suggested = once(
+      suggestEvents(
+        ahead.filter((e) => !shown.has(e.id)),
+        {
+          interests,
+          departmentId: profile.department_id,
+          clubIds: clubs,
+        }
+      ),
+      4
+    );
+    const upcoming = once(
+      ahead.filter((e) => day(start(e)) > today),
+      5
+    );
+
     const body: StudentDashboard = {
       student: {
         name: profile.name,
@@ -113,9 +154,9 @@ export async function GET() {
         year_of_study: profile.year_of_study,
       },
       has_interests: interests.length > 0,
-      today: ahead.filter((e) => day(start(e)) <= today).slice(0, 6),
-      registered: ahead.filter((e) => going.has(e.id)).slice(0, 5),
-      upcoming: ahead.filter((e) => day(start(e)) > today).slice(0, 5),
+      today: todays,
+      registered,
+      upcoming,
       deadlines: ahead
         .filter(
           (e) =>
@@ -126,11 +167,7 @@ export async function GET() {
         )
         .sort((a, b) => Date.parse(a.closes_at!) - Date.parse(b.closes_at!))
         .slice(0, 5),
-      suggested: suggestEvents(ahead, {
-        interests,
-        departmentId: profile.department_id,
-        clubIds: clubs,
-      }),
+      suggested,
       certificates: valid.slice(0, 3).map((c) => ({
         id: c.id,
         kind: c.kind,
@@ -142,9 +179,11 @@ export async function GET() {
         event_name: one(i.events)?.name ?? "a team event",
       })),
       summary: {
-        registered: going.size,
-        attended: new Set((attendance.data ?? []).map((a) => a.event_id)).size,
-        certificates: valid.length,
+        registered: regs.error ? null : going.size,
+        attended: attendance.error
+          ? null
+          : new Set((attendance.data ?? []).map((a) => a.event_id)).size,
+        certificates: certs.error ? null : valid.length,
         clubs: clubs.length,
       },
     };

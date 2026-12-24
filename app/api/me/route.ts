@@ -81,9 +81,22 @@ export async function PATCH(req: Request) {
 
   // ── 3. Update user row ─────────────────────────────────────────────────────
   const supabase = supabaseAdmin;
+  // Passes, teams and certificates read full_name, so a student's saved name
+  // goes there too. A club's full_name is the club's own name: left alone.
+  const full = [first_name, last_name].filter(Boolean).join(" ");
+  const { data: who } = full
+    ? await supabase
+        .from("users")
+        .select("role")
+        .eq("email", session.user.email)
+        .maybeSingle()
+    : { data: null };
   const { error } = await supabase
     .from("users")
     .update({
+      ...(who && toActorRole(who.role) === "student"
+        ? { full_name: full }
+        : {}),
       first_name: first_name ?? null,
       last_name: last_name ?? null,
       phone_number: phone_number ?? null,

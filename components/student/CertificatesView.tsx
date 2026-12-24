@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useSession } from "next-auth/react";
 import { Award, ExternalLink } from "lucide-react";
-import { useMyBookings } from "@/components/discover/useMyBookings";
+import type { MyRegistrationRow } from "@/app/api/me/registrations/route";
+import { useApi } from "@/components/admin/kit";
+import { shortRange } from "@/components/organizer/format";
 import { CertificateSheet } from "@/components/certificates/CertificateSheet";
 import { toSheet, type JoinedCertificate } from "@/lib/certificates-view";
 import { categoryLabel } from "@/lib/events/lifecycle";
-import { Poster } from "./Poster";
 
 type Mine = JoinedCertificate & { event_id: string };
 const categoryOf = (c: Mine) =>
@@ -20,26 +20,15 @@ const yearOf = (c: Mine) => c.issued_at?.slice(0, 4) ?? "";
  * number), then attended events whose certificate hasn't been issued yet.
  */
 export function CertificatesView() {
-  const { data: session, status: auth } = useSession();
-  const email =
-    auth === "authenticated" ? (session?.user?.email ?? null) : null;
-  const { bookings, status } = useMyBookings(email);
+  const api = useApi<{ certificates: Mine[] }>("/api/me/certificates");
+  const regs = useApi<{ registrations: MyRegistrationRow[] }>(
+    "/api/me/registrations"
+  );
   const [now] = useState(() => Date.now());
-  const [certs, setCerts] = useState<Mine[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const certs = api.data?.certificates ?? null;
+  const failed = !!api.error && !certs;
   const [year, setYear] = useState("");
   const [category, setCategory] = useState("");
-
-  useEffect(() => {
-    if (!email) return;
-    fetch("/api/me/certificates", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("load"))))
-      .then((j) => setCerts(j.data?.certificates ?? []))
-      .catch(() => {
-        setCerts([]);
-        setFailed(true);
-      });
-  }, [email]);
 
   const years = [...new Set((certs ?? []).map(yearOf).filter(Boolean))].sort(
     (a, b) => b.localeCompare(a)
@@ -52,25 +41,17 @@ export function CertificatesView() {
       (!year || yearOf(c) === year) && (!category || categoryOf(c) === category)
   );
 
-  const issuedFor = useMemo(
-    () => new Set((certs ?? []).map((c) => c.event_id)),
-    [certs]
-  );
-  const awaiting = useMemo(
-    () =>
-      bookings.filter(
-        (b) =>
-          b.registration_status === "approved" &&
-          b.pass_type !== "waitlist" &&
-          !issuedFor.has(b.event_id) &&
-          new Date(
-            b.event.end_datetime || b.event.start_datetime || 0
-          ).getTime() < now
-      ),
-    [bookings, now, issuedFor]
-  );
-  const loading =
-    auth === "loading" || (email && (status === "loading" || certs === null));
+  // Checked in, over, and no certificate yet. Unknown until both lists load.
+  const issuedFor = new Set((certs ?? []).map((c) => c.event_id));
+  const awaiting = certs
+    ? (regs.data?.registrations ?? []).filter(
+        (r) =>
+          r.checked_in_at &&
+          !issuedFor.has(r.event_id) &&
+          Date.parse(r.event.end_datetime || r.event.start_datetime || "") < now
+      )
+    : [];
+  const loading = (!api.data && !api.error) || (!regs.data && !regs.error);
 
   if (loading)
     return (
@@ -85,7 +66,26 @@ export function CertificatesView() {
     <div className="flex flex-col gap-10">
       {failed && (
         <p role="alert" className="og-note og-note--err">
-          Your certificates didn&apos;t load. Reload the page to try again.
+          Your certificates didn&apos;t load.
+          <button
+            type="button"
+            onClick={api.reload}
+            className="ml-auto underline"
+          >
+            Retry
+          </button>
+        </p>
+      )}
+      {!failed && regs.error && !regs.data && (
+        <p role="alert" className="og-note og-note--err">
+          Events still waiting for a certificate didn&apos;t load.
+          <button
+            type="button"
+            onClick={regs.reload}
+            className="ml-auto underline"
+          >
+            Retry
+          </button>
         </p>
       )}
       {certs && certs.length > 0 && (
@@ -180,35 +180,35 @@ export function CertificatesView() {
             Events you attended. They show above once the club publishes
             certificates.
           </p>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {awaiting.map((b) => (
-              <article key={b.id} className="st-cert">
-                <div className="st-cert-art">
-                  <Poster event={b.event} />
-                  <span className="relative text-xs font-medium text-white/70">
-                    Not issued yet
+          <ul className="divide-y divide-[var(--og-line)]">
+            {awaiting.map((r) => (
+              <li key={r.id}>
+                <Link
+                  href={`/events/${r.event_id}`}
+                  className="block py-3 hover:underline"
+                >
+                  <strong className="block text-sm">{r.event.name}</strong>
+                  <span className="og-sub block text-xs">
+                    {[
+                      shortRange(r.event.start_datetime, r.event.end_datetime),
+                      r.event.club,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
-                </div>
-                <div className="st-cert-foot">
-                  <Link
-                    href={`/events/${b.event.id}`}
-                    className="min-w-0 truncate hover:underline"
-                  >
-                    {b.event.name}
-                  </Link>
-                </div>
-              </article>
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       )}
 
-      {!certs?.length && awaiting.length === 0 && (
+      {certs?.length === 0 && regs.data && awaiting.length === 0 && (
         <div className="og-glass p-8 text-center">
           <p className="font-semibold">Nothing here yet</p>
           <p className="og-sub mt-1">Attend an event and it shows up here.</p>
           <Link href="/bookings" className="og-btn mt-5">
-            My bookings
+            My events
           </Link>
         </div>
       )}

@@ -118,6 +118,7 @@ export function EventPage({ eventId }: { eventId: string }) {
   const [event, setEvent] = useState<EventDetail | null>(null);
   const [past, setPast] = useState<DiscoverEvent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   // Only students register; clubs, faculty and the admin just view.
   // null until known; guests count as students (they see "Log in").
   const [viewerIsStudent, setViewerIsStudent] = useState<boolean | null>(null);
@@ -139,6 +140,7 @@ export function EventPage({ eventId }: { eventId: string }) {
         .maybeSingle();
       if (cancelled) return;
       if (error) logger.error("[event page] load failed:", error.message);
+      setFailed(!!error);
       // Approved but not live yet: same as not found for the public.
       setEvent(data && !isScheduled(data) ? (data as EventDetail) : null);
       setLoading(false);
@@ -192,9 +194,13 @@ export function EventPage({ eventId }: { eventId: string }) {
     return (
       <>
         <div className="og-glass mx-auto mt-24 max-w-md p-8 text-center">
-          <p className="text-lg font-semibold">Event not found</p>
+          <p className="text-lg font-semibold">
+            {failed ? "This event didn't load" : "Event not found"}
+          </p>
           <p className="og-sub mt-1">
-            It may have been removed or unpublished.
+            {failed
+              ? "Check your connection and reload the page."
+              : "It may have been removed or unpublished."}
           </p>
           <Link href="/events" className="og-btn mt-5">
             <ArrowLeft className="size-4" aria-hidden /> All events

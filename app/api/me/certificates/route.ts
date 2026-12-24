@@ -8,19 +8,14 @@
 import logger from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getActor } from "@/lib/auth/actor";
-import { rollFromEmail } from "@/lib/college/roll";
+import { isMissing } from "@/lib/auth/require-staff";
+import { mineFilter } from "@/lib/student/records";
 import { CERT_COLUMNS } from "@/lib/certificates";
-import { ok, unauthorized } from "@/lib/api/response";
+import { ok, serverError, unauthorized } from "@/lib/api/response";
 
 export async function GET() {
   const actor = await getActor();
   if (!actor) return unauthorized("Not authenticated");
-
-  const roll = rollFromEmail(actor.email);
-  // Quoted so dots and @ in values can't be read as filter syntax.
-  const q = (v: string) => `"${v.replace(/["\\]/g, "")}"`;
-  const match = [`participant_email.eq.${q(actor.email)}`];
-  if (roll) match.push(`roll_no.ilike.${q(roll)}`);
 
   const query = (hideRevoked: boolean) => {
     let q2 = supabaseAdmin
@@ -29,7 +24,7 @@ export async function GET() {
         `${CERT_COLUMNS}, events(name, start_datetime, category), clubs(name)`
       )
       .eq("status", "published")
-      .or(match.join(","));
+      .or(mineFilter(actor.email, "participant_email"));
     // Revoked certificates disappear from the student's list.
     if (hideRevoked) q2 = q2.is("revoked_at", null);
     return q2.order("issued_at", { ascending: false });
@@ -38,8 +33,10 @@ export async function GET() {
   // Before the operations migration there is no revoked_at column.
   if (error?.code === "42703") ({ data, error } = await query(false));
   if (error) {
-    logger.warn("[me/certificates]", error.message);
-    return ok({ available: false, certificates: [] });
+    if (isMissing(error.code))
+      return ok({ available: false, certificates: [] });
+    logger.error("[me/certificates]", error.message);
+    return serverError("Could not load your certificates");
   }
   return ok({ available: true, certificates: data ?? [] });
 }

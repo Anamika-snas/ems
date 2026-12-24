@@ -369,13 +369,12 @@ export function PhoneStage({ screens, children }: Props) {
                 {screens[on]?.line}
               </span>
             </div>
-            <div className="ps-segs" role="tablist" aria-label="Screens">
+            <div className="ps-segs" role="group" aria-label="Screens">
               {screens.map((s, i) => (
                 <button
                   key={s.key}
                   type="button"
-                  role="tab"
-                  aria-selected={i === on}
+                  aria-current={i === on ? "true" : undefined}
                   aria-label={s.label}
                   className="ps-seg"
                   onClick={() => go(i)}

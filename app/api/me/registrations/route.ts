@@ -9,6 +9,7 @@
 import logger from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireStudent } from "@/lib/auth/require-student";
+import { isMissing } from "@/lib/auth/require-staff";
 import {
   cancellationRule,
   type CancellationRule,
@@ -86,8 +87,14 @@ export async function GET() {
           .in("id", ticketIds)
       : Promise.resolve({ data: [] as { id: string; name: string }[] }),
   ]);
-  if (events.error) {
-    logger.error("[me/registrations] events:", events.error.message);
+  // Without these, an attended event would read as not attended, or ask for
+  // feedback that was already given. No feedback table yet is fine.
+  const failed =
+    events.error ??
+    attendance.error ??
+    (isMissing(given.error?.code) ? null : given.error);
+  if (failed) {
+    logger.error("[me/registrations]", failed.message);
     return serverError("Could not load your registrations");
   }
   const teamIds = (mine.data ?? []).map((m) => m.team_id as string);

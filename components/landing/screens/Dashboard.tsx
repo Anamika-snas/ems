@@ -111,7 +111,7 @@ export function DashboardScreen() {
       </Block>
 
       <Block title="Registration closing">
-        <Row title="Hustle Mania 2" meta="Closes 16 Dec" pill="Open" />
+        <Row title="Code Sprint" meta="Closes 4 Jan" pill="Open" />
       </Block>
 
       <Block title="Announcements" link="See all">

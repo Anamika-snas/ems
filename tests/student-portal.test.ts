@@ -48,6 +48,8 @@ import * as certificates from "@/app/api/club/certificates/route";
 import * as announcements from "@/app/api/announcements/route";
 import * as notifications from "@/app/api/me/notifications/route";
 import * as dashboard from "@/app/api/me/dashboard/route";
+import * as meRoute from "@/app/api/me/route";
+import * as myCertificates from "@/app/api/me/certificates/route";
 import * as registrations from "@/app/api/me/registrations/route";
 import * as teams from "@/app/api/me/teams/route";
 import * as activity from "@/app/api/me/activity/route";
@@ -223,6 +225,28 @@ describe("explore and dashboard", () => {
     const r = (await call(dashboard.GET)).data;
     expect(r.registered).toEqual([]);
     expect(r.suggested.map((e: { id: string }) => e.id)).toEqual([EVENT]);
+    // Shown as a suggestion, so not again under "More on campus".
+    expect(r.upcoming.map((e: { id: string }) => e.id)).not.toContain(EVENT);
+  });
+});
+
+describe("profile", () => {
+  const save = (first_name: string | null, last_name: string | null) =>
+    call(meRoute.PATCH, { body: { first_name, last_name } });
+
+  it("shows the saved name across the app", async () => {
+    as(ASHA);
+    expect((await save("Asha", "Rao")).status).toBe(200);
+    expect((await call(dashboard.GET)).data.student.name).toBe("Asha Rao");
+    // Clearing the form never leaves the account without a name.
+    await save(null, null);
+    expect((await call(dashboard.GET)).data.student.name).toBe("Asha Rao");
+  });
+
+  it("leaves a club's own name alone", async () => {
+    as(CLUB);
+    await save("Someone", "Else");
+    expect(db.users.find((u) => u.id === CLUB.id)?.full_name).toBe("Code");
   });
 });
 
@@ -451,17 +475,22 @@ describe("clubs", () => {
     const message = "I build robots and want to learn more.";
     expect(
       (await call(apply.POST, { id: CLUB.id, body: { message } })).status
-    ).toBe(409); // still open to join
+    ).toBe(409); // not recruiting until the club opens applications
+    expect((await call(apply.GET, { id: CLUB.id })).data).toMatchObject({
+      mode: "closed",
+      open: false,
+    });
 
     as(CLUB);
+    // Instant joining no longer exists.
+    expect(
+      (await call(recruitment.PATCH, { body: { join_mode: "open" } })).status
+    ).toBe(400);
     await call(recruitment.PATCH, { body: { join_mode: "apply" } });
     expect(inbox(RAVI, "recruitment")).toHaveLength(1);
 
     as(RAVI);
-    // The instant join is closed on the server too.
-    expect(
-      (await call(membership.POST, { id: CLUB.id, body: {} })).status
-    ).toBe(409);
+    expect(membership).not.toHaveProperty("POST");
     expect(
       (await call(apply.POST, { id: CLUB.id, body: { message: "hi" } })).status
     ).toBe(400);
@@ -652,6 +681,7 @@ describe("certificates", () => {
     expect(inbox(ASHA, "certificate")).toHaveLength(1);
     as(ASHA);
     expect((await call(activity.GET)).data.certificates).toHaveLength(1);
+    expect((await call(myCertificates.GET)).data.certificates).toHaveLength(1);
     expect((await check()).data.id).toBe(uid(60));
     expect((await call(verify.GET, { query: "?serial=x" })).status).toBe(400);
   });

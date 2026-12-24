@@ -62,6 +62,7 @@ export function ProfileView() {
   const [college, setCollege] = useState<College | null>(null);
   const [section, setSection] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState<Note>(null);
 
@@ -75,12 +76,14 @@ export function ProfileView() {
         const u = body?.data?.user;
         if (!alive) return;
         if (!res.ok) {
-          setNote({
-            kind: "err",
-            text: "Couldn't load your profile. Reload to try again.",
-          });
+          setNote({ kind: "err", text: "Couldn't load your profile." });
         } else if (u) {
-          const [first = "", ...rest] = (u.full_name ?? "").split(" ");
+          // A new account is named after its roll number: not a real name.
+          const c: College | null = body?.data?.college ?? null;
+          const full: string = u.full_name ?? "";
+          const [first = "", ...rest] = (
+            full.toLowerCase() === c?.roll_no?.toLowerCase() ? "" : full
+          ).split(" ");
           setP({
             first_name: u.first_name ?? first,
             last_name: u.last_name ?? rest.join(" "),
@@ -88,22 +91,21 @@ export function ProfileView() {
             phone_number: u.phone_number ?? "",
             avatar_url: u.avatar_url ?? null,
           });
-          const c: College | null = body?.data?.college ?? null;
           setCollege(c);
           setSection(c?.section ?? "");
+          // Only now: saving a form that never loaded would blank the details.
+          setLoaded(true);
         }
       } catch (e) {
         logger.error("[profile] load failed:", e);
         if (alive)
           setNote({ kind: "err", text: "Couldn't load your profile." });
-      } finally {
-        if (alive) setLoaded(true);
       }
     })();
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -145,6 +147,8 @@ export function ProfileView() {
           ? { kind: "ok", text: "Profile updated." }
           : { kind: "err", text: body?.error || "Couldn't save. Try again." }
       );
+    } catch {
+      setNote({ kind: "err", text: "Network error. Try again." });
     } finally {
       setSaving(false);
     }
@@ -163,13 +167,12 @@ export function ProfileView() {
     props: React.InputHTMLAttributes<HTMLInputElement> = {}
   ) => (
     <div>
-      <label htmlFor={`${ids}-${k}`} className="sr-only">
+      <label htmlFor={`${ids}-${k}`} className="og-label">
         {label}
       </label>
       <input
         id={`${ids}-${k}`}
         className="og-input"
-        placeholder={loaded ? label : "Loading…"}
         value={shown[k]}
         onChange={(e) => setP((s) => ({ ...s, [k]: e.target.value }))}
         disabled={!loaded || saving}
@@ -306,6 +309,18 @@ export function ProfileView() {
             <div className="mr-auto min-w-0 flex-1">
               <NoteLine note={note} />
             </div>
+            {!loaded && note && (
+              <button
+                type="button"
+                className="og-ghost h-8 text-xs"
+                onClick={() => {
+                  setNote(null);
+                  setAttempt((n) => n + 1);
+                }}
+              >
+                Retry
+              </button>
+            )}
             <button
               type="submit"
               className="og-btn og-btn--sm"
@@ -362,6 +377,8 @@ function PasswordForm() {
           text: body?.error || "Couldn't change password.",
         });
       }
+    } catch {
+      setNote({ kind: "err", text: "Network error. Try again." });
     } finally {
       setBusy(false);
     }
@@ -380,14 +397,13 @@ function PasswordForm() {
       </h2>
       <div className="og-form grid !w-full gap-3.5 sm:grid-cols-2">
         <div>
-          <label htmlFor={`${ids}-c`} className="sr-only">
+          <label htmlFor={`${ids}-c`} className="og-label">
             Current password
           </label>
           <input
             id={`${ids}-c`}
             type="password"
             className="og-input"
-            placeholder="Current password"
             autoComplete="current-password"
             value={cur}
             onChange={(e) => setCur(e.target.value)}
@@ -395,14 +411,13 @@ function PasswordForm() {
           />
         </div>
         <div>
-          <label htmlFor={`${ids}-n`} className="sr-only">
-            New password
+          <label htmlFor={`${ids}-n`} className="og-label">
+            New password (8+ characters)
           </label>
           <input
             id={`${ids}-n`}
             type="password"
             className="og-input"
-            placeholder="New password (8+ characters)"
             autoComplete="new-password"
             value={next}
             onChange={(e) => setNext(e.target.value)}

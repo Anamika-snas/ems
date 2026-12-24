@@ -15,7 +15,11 @@ import { getActor } from "@/lib/auth/actor";
 import { requireStudent } from "@/lib/auth/require-student";
 import { loadStudentProfile } from "@/lib/college/student-profile";
 import { eventIdSchema } from "@/lib/api/schemas";
-import { applicationsOpen, applySchema } from "@/lib/student/schemas";
+import {
+  applicationsOpen,
+  applySchema,
+  joinModeOf,
+} from "@/lib/student/schemas";
 import {
   badRequest,
   conflict,
@@ -57,8 +61,7 @@ export async function GET(_req: Request, { params }: RouteContext) {
           .maybeSingle()
       : { data: null };
   return ok({
-    // Before the student portal migration every club is open to join.
-    mode: club.join_mode ?? "open",
+    mode: joinModeOf(club),
     open: applicationsOpen(club),
     note: club.recruitment_note ?? null,
     closes_at: club.recruitment_closes_at ?? null,

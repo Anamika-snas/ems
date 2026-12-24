@@ -10,6 +10,7 @@ import {
   detailsProblem,
 } from "./StudentDetailsForm";
 import { InviteForm, ReceivedInvites } from "./TeamInvites";
+import { useHashTarget } from "./useHashTarget";
 
 async function send(eventId: string, body: Record<string, unknown>) {
   const res = await fetch(`/api/events/${eventId}/teams`, {
@@ -76,6 +77,8 @@ export function TeamPanel({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
+
+  useHashTarget("team", !!info);
 
   const act = async (body: Record<string, unknown>, confirmText?: string) => {
     if (confirmText && !window.confirm(confirmText)) return;

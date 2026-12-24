@@ -1,13 +1,17 @@
+import { useState } from "react";
 import Link from "next/link";
 import { Crown } from "lucide-react";
 import type { MyTeam } from "@/app/api/me/teams/route";
 
 /** The student's teams; each opens the team on its event page. */
 export function TeamList({ teams }: { teams: MyTeam[] }) {
+  const [now] = useState(() => Date.now());
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
       {teams.map((t) => {
-        const short = (t.team_min ?? 1) - t.members;
+        // Once the event starts the team is final: nobody is "needed".
+        const open = !t.start_datetime || Date.parse(t.start_datetime) > now;
+        const short = open ? (t.team_min ?? 1) - t.members : 0;
         return (
           <li key={t.team_id}>
             <Link
@@ -25,7 +29,9 @@ export function TeamList({ teams }: { teams: MyTeam[] }) {
                 <span
                   className={`og-pill ml-auto ${short > 0 ? "og-pill--warn" : "og-pill--ok"}`}
                 >
-                  {short > 0 ? `Need ${short} more` : `${t.members} members`}
+                  {short > 0
+                    ? `Need ${short} more`
+                    : `${t.members} member${t.members === 1 ? "" : "s"}`}
                 </span>
               </span>
               <span className="og-sub mt-1 block truncate text-xs">

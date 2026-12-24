@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
+import { ErrorState } from "@/components/discover/LoadStates";
 import { supabase } from "@/lib/supabase/browserClient";
 import { liveFilter } from "@/lib/events/visibility";
 import type { ClubInfo } from "@/components/clubs/ClubPageView";
@@ -36,10 +38,14 @@ export default function ClubPage() {
   const [page, setPage] = useState<ClubPageSettings>(defaultClubPage);
   const [events, setEvents] = useState<ClubEvent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const load = async () => {
       setIsLoading(true);
+      setFailed(false);
+      setClub(null);
       const name = decodeURIComponent(clubId);
       let res = await findClub(name, `${BASE_COLS},page`);
       // Before the clubs.page migration runs, fall back to the base columns.
@@ -47,12 +53,7 @@ export default function ClubPage() {
 
       const matched = res.data?.[0] as unknown as ClubRow | undefined;
       if (!matched) {
-        setClub({
-          id: name,
-          name: name.toUpperCase(),
-          about: null,
-          avatar_url: null,
-        });
+        setFailed(!!res.error);
         setIsLoading(false);
         return;
       }
@@ -60,13 +61,14 @@ export default function ClubPage() {
       setClub(matched);
       setPage(normalizeClubPage(matched.page));
       // Only events that are public now (approved and past go-live).
-      const { data: eventData } = await supabase
+      const { data: eventData, error: eventError } = await supabase
         .from("events")
         .select(CLUB_EVENT_FIELDS)
         .eq("club_id", matched.id)
         .eq("status", "approved")
         .or(liveFilter())
         .order("start_datetime", { ascending: true });
+      setFailed(!!eventError);
       setEvents(
         ((eventData as unknown as Omit<ClubEvent, "club">[]) || []).map(
           (e) => ({
@@ -78,13 +80,35 @@ export default function ClubPage() {
       setIsLoading(false);
     };
     void load();
-  }, [clubId]);
+  }, [clubId, attempt]);
 
-  if (isLoading || !club) {
+  if (isLoading)
     return (
-      <p className="py-24 text-center text-ui text-zinc-400">Loading club…</p>
+      <p role="status" className="py-24 text-center text-ui text-zinc-400">
+        Loading club…
+      </p>
     );
-  }
+  if (failed)
+    return (
+      <ErrorState
+        className="mx-auto mt-10 max-w-xl"
+        title="This club didn't load"
+        message="Check your connection and try again."
+        onRetry={() => setAttempt((n) => n + 1)}
+      />
+    );
+  if (!club)
+    return (
+      <div className="dz-panel mx-auto mt-10 flex max-w-md flex-col items-center gap-3 p-8 text-center">
+        <p className="font-semibold">Club not found</p>
+        <p className="text-ui text-zinc-400">
+          It may have been renamed or is no longer active.
+        </p>
+        <Link href="/clubs" className="dz-btn dz-btn--ghost">
+          All clubs
+        </Link>
+      </div>
+    );
 
   return <ClubProfile club={club} page={page} events={events} />;
 }

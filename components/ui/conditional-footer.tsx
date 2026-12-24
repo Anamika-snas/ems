@@ -21,6 +21,9 @@ const SHOWCASE_PREFIXES = [
   "/dashboard",
   "/notifications",
   "/user/profile",
+  // One-screen sign-in and sign-up.
+  "/login",
+  "/signup",
   // Admin, faculty and club consoles use the same app frame.
   "/admin",
   "/faculty",

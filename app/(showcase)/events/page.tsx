@@ -213,9 +213,11 @@ function EventsView() {
                 ? `${type} events`
                 : "Explore events"}
           </h2>
-          <span className="dz-chip" role="status">
-            {visible.length} event{visible.length === 1 ? "" : "s"}
-          </span>
+          {loaded && (
+            <span className="dz-chip" role="status">
+              {visible.length} event{visible.length === 1 ? "" : "s"}
+            </span>
+          )}
         </div>
 
         <div

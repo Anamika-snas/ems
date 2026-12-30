@@ -14,7 +14,7 @@ import {
 } from "@/components/discover/useUserRole";
 import { AuthScreen } from "@/components/auth/AuthScreen";
 import { callbackPath } from "@/lib/auth/callback-path";
-import { isCollegeEmail } from "@/lib/college/roll";
+import { emailFromLogin, isCollegeEmail } from "@/lib/college/roll";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
@@ -121,9 +121,9 @@ export function PortalLogin() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    const clean = email.trim().toLowerCase();
+    const clean = emailFromLogin(email);
     const errs: Errors = {};
-    if (!EMAIL_RE.test(clean)) errs.email = "Enter a valid email.";
+    if (!EMAIL_RE.test(clean)) errs.email = "Enter your email or roll number.";
     if (!password) errs.password = "Enter your password.";
     setErrors(errs);
     setError(null);
@@ -138,7 +138,7 @@ export function PortalLogin() {
       if (res?.error) {
         setError(
           res.error === "CredentialsSignin"
-            ? "That email and password don't match an account."
+            ? "Those details don't match an account. Check them and try again."
             : "Couldn't sign in right now. Try again."
         );
         return;
@@ -155,12 +155,7 @@ export function PortalLogin() {
 
   return (
     <AuthScreen>
-      <form
-        onSubmit={submit}
-        noValidate
-        aria-busy={busy}
-        className="au-form og-rise"
-      >
+      <form onSubmit={submit} noValidate aria-busy={busy} className="au-form">
         <h1>Sign in to EMS</h1>
         <p className="au-lead">Events, passes and certificates for MLRIT.</p>
         <div className="au-fields">
@@ -176,10 +171,12 @@ export function PortalLogin() {
               Signed in. Taking you there…
             </p>
           )}
-          {field("email", "Email", {
-            type: "email",
+          {field("email", "Email or roll number", {
+            type: "text",
             inputMode: "email",
-            autoComplete: "email",
+            autoComplete: "username",
+            autoCapitalize: "none",
+            spellCheck: false,
             value: email,
             onChange: (e) => setEmail(e.target.value),
             disabled: busy,
@@ -254,10 +251,11 @@ export function PortalSignup() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    const clean = email.trim().toLowerCase();
+    const clean = emailFromLogin(email);
     const errs: Errors = {};
     if (!name.trim()) errs.name = "Enter your name.";
-    if (!EMAIL_RE.test(clean)) errs.email = "Enter a valid email.";
+    if (!EMAIL_RE.test(clean))
+      errs.email = "Enter your college email or roll number.";
     else if (!isCollegeEmail(clean))
       errs.email = "Use your college email (@mlrit.ac.in).";
     if (password.length < MIN_PASSWORD)
@@ -321,14 +319,11 @@ export function PortalSignup() {
 
   return (
     <AuthScreen>
-      <form
-        onSubmit={submit}
-        noValidate
-        aria-busy={busy}
-        className="au-form og-rise"
-      >
+      <form onSubmit={submit} noValidate aria-busy={busy} className="au-form">
         <h1>Create your account</h1>
-        <p className="au-lead">For MLRIT students. Use your college email.</p>
+        <p className="au-lead">
+          For MLRIT students. Use your college email or roll number.
+        </p>
         <div className="au-fields">
           {error && (
             <p role="alert" className="og-note og-note--err">
@@ -342,10 +337,12 @@ export function PortalSignup() {
             onChange: (e) => setName(e.target.value),
             disabled: busy,
           })}
-          {field("email", "Email", {
-            type: "email",
+          {field("email", "College email or roll number", {
+            type: "text",
             inputMode: "email",
             autoComplete: "email",
+            autoCapitalize: "none",
+            spellCheck: false,
             value: email,
             onChange: (e) => setEmail(e.target.value),
             disabled: busy,

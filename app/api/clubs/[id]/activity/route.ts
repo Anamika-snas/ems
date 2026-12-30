@@ -54,7 +54,8 @@ export async function GET(req: Request, { params }: RouteContext) {
       )
       .eq("club_id", id)
       .eq("status", "approved")
-      .or(liveFilter(now)),
+      .or(liveFilter(now))
+      .is("archived_at", null),
   ]);
 
   // Posts table missing (migration not applied): still show generated ones.

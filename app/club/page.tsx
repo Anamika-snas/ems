@@ -11,6 +11,7 @@ import IICEventDetailDialog from "@/components/club/iic-event-detail-dialog";
 import CalendarTable from "@/components/club/calendar-table";
 import type { ClubEvent } from "@/components/club/types";
 import { EventPosterCard } from "@/components/organizer/EventPosterCard";
+import { Page } from "@/components/shell/Page";
 import { ClubNotices } from "@/components/club/ClubNotices";
 import { CollegeReports } from "@/components/admin/CollegeReports";
 
@@ -81,165 +82,170 @@ export default function ClubEventsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <IICEventDetailDialog
-        open={detailOpen}
-        onOpenChange={setDetailOpen}
-        event={selectedIic}
-      />
-
-      {/* Search */}
-      <label className="og-search og-rise block max-w-sm">
-        <span className="sr-only">Search events</span>
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search"
+    <Page
+      title="My events"
+      sub="Your events, IIC activities, notices and reports."
+    >
+      <div>
+        <IICEventDetailDialog
+          open={detailOpen}
+          onOpenChange={setDetailOpen}
+          event={selectedIic}
         />
-        <Search className="size-3.5" aria-hidden />
-      </label>
 
-      {/* Heading row */}
-      <div
-        className="og-rise mt-8 flex flex-wrap items-end justify-between gap-4"
-        style={{ ["--i" as string]: 1 }}
-      >
-        <div role="tablist" aria-label="Sections" className="flex gap-5">
-          {VIEWS.map((v) => (
-            <button
-              key={v.id}
-              role="tab"
-              type="button"
-              aria-selected={view === v.id}
-              onClick={() => setView(v.id)}
-              className={
-                view === v.id
-                  ? "text-lg font-semibold text-[var(--og-text)]"
-                  : "text-sm font-medium text-[var(--og-dim)] transition-colors hover:text-[var(--og-muted)]"
-              }
-            >
-              {v.label}
-              {v.id === "iic" && iicEvents.length > 0 && (
-                <span className="ml-1.5 text-xs text-[var(--og-violet-2)]">
-                  {iicEvents.length}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-        {view === "events" && (
-          <div className="og-seg" role="group" aria-label="Show">
-            {(["active", "past"] as When[]).map((w) => (
+        {/* Search */}
+        <label className="og-search og-rise block max-w-sm">
+          <span className="sr-only">Search events</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search"
+          />
+          <Search className="size-3.5" aria-hidden />
+        </label>
+
+        {/* Heading row */}
+        <div
+          className="og-rise mt-8 flex flex-wrap items-end justify-between gap-4"
+          style={{ ["--i" as string]: 1 }}
+        >
+          <div role="tablist" aria-label="Sections" className="flex gap-5">
+            {VIEWS.map((v) => (
               <button
-                key={w}
+                key={v.id}
+                role="tab"
                 type="button"
-                aria-pressed={when === w}
-                onClick={() => setWhen(w)}
+                aria-selected={view === v.id}
+                onClick={() => setView(v.id)}
+                className={
+                  view === v.id
+                    ? "text-lg font-semibold text-[var(--og-text)]"
+                    : "text-sm font-medium text-[var(--og-dim)] transition-colors hover:text-[var(--og-muted)]"
+                }
               >
-                {w === "active" ? "Active" : "Past"}
+                {v.label}
+                {v.id === "iic" && iicEvents.length > 0 && (
+                  <span className="ml-1.5 text-xs text-[var(--og-violet-2)]">
+                    {iicEvents.length}
+                  </span>
+                )}
               </button>
             ))}
           </div>
-        )}
-      </div>
-
-      {/* Your events */}
-      {view === "events" && (
-        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {when === "active" && (
-            <Link
-              href="/club/event/create"
-              className="og-create og-rise min-h-[210px]"
-              style={{ ["--i" as string]: 2 }}
-            >
-              <span className="flex flex-col items-center gap-3">
-                <span className="og-create-plus">
-                  <Plus className="size-6" aria-hidden />
-                </span>
-                <span className="text-sm font-medium">Create event</span>
-              </span>
-            </Link>
+          {view === "events" && (
+            <div className="og-seg" role="group" aria-label="Show">
+              {(["active", "past"] as When[]).map((w) => (
+                <button
+                  key={w}
+                  type="button"
+                  aria-pressed={when === w}
+                  onClick={() => setWhen(w)}
+                >
+                  {w === "active" ? "Active" : "Past"}
+                </button>
+              ))}
+            </div>
           )}
-          {eventsLoading
-            ? [0, 1, 2].map((i) => (
+        </div>
+
+        {/* Your events */}
+        {view === "events" && (
+          <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {when === "active" && (
+              <Link
+                href="/club/event/create"
+                className="og-create og-rise min-h-[210px]"
+                style={{ ["--i" as string]: 2 }}
+              >
+                <span className="flex flex-col items-center gap-3">
+                  <span className="og-create-plus">
+                    <Plus className="size-6" aria-hidden />
+                  </span>
+                  <span className="text-sm font-medium">Create event</span>
+                </span>
+              </Link>
+            )}
+            {eventsLoading
+              ? [0, 1, 2].map((i) => (
+                  <div key={i} className="og-skel min-h-[210px]" />
+                ))
+              : shown.map((event, i) => (
+                  <div
+                    key={event.id}
+                    className="og-rise"
+                    style={{ ["--i" as string]: i + 3 }}
+                  >
+                    <EventPosterCard event={event} />
+                  </div>
+                ))}
+            {!eventsLoading && shown.length === 0 && (
+              <p className="og-sub col-span-full py-6">
+                {q
+                  ? `No ${when} events match “${query.trim()}”.`
+                  : when === "active"
+                    ? "No active events yet. Create one to get started."
+                    : "No past events yet."}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* IIC activities */}
+        {view === "iic" && (
+          <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {isLoading ? (
+              [0, 1, 2].map((i) => (
                 <div key={i} className="og-skel min-h-[210px]" />
               ))
-            : shown.map((event, i) => (
-                <div
+            ) : shownIic.length === 0 ? (
+              <p className="og-sub col-span-full py-6">
+                {q
+                  ? "No IIC activities match your search."
+                  : "No IIC activities yet."}
+              </p>
+            ) : (
+              shownIic.map((event) => (
+                <IICCard
                   key={event.id}
-                  className="og-rise"
-                  style={{ ["--i" as string]: i + 3 }}
-                >
-                  <EventPosterCard event={event} />
-                </div>
-              ))}
-          {!eventsLoading && shown.length === 0 && (
-            <p className="og-sub col-span-full py-6">
-              {q
-                ? `No ${when} events match “${query.trim()}”.`
-                : when === "active"
-                  ? "No active events yet. Create one to get started."
-                  : "No past events yet."}
-            </p>
-          )}
-        </div>
-      )}
+                  event={event}
+                  isInCalendar={isEventInCalendar(event.id)}
+                  onViewDetails={viewIic}
+                  onAddToCalendar={addToCalendar}
+                  onRemoveFromCalendar={removeFromCalendar}
+                />
+              ))
+            )}
+          </div>
+        )}
 
-      {/* IIC activities */}
-      {view === "iic" && (
-        <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {isLoading ? (
-            [0, 1, 2].map((i) => (
-              <div key={i} className="og-skel min-h-[210px]" />
-            ))
-          ) : shownIic.length === 0 ? (
-            <p className="og-sub col-span-full py-6">
-              {q
-                ? "No IIC activities match your search."
-                : "No IIC activities yet."}
-            </p>
-          ) : (
-            shownIic.map((event) => (
-              <IICCard
-                key={event.id}
-                event={event}
-                isInCalendar={isEventInCalendar(event.id)}
-                onViewDetails={viewIic}
-                onAddToCalendar={addToCalendar}
-                onRemoveFromCalendar={removeFromCalendar}
-              />
-            ))
-          )}
-        </div>
-      )}
-
-      {/* Notices to the club's students */}
-      {view === "notices" && (
-        <ClubNotices
-          clubId={sessionUserId}
-          events={selfEvents.map((e) => ({ id: e.id, name: e.name }))}
-        />
-      )}
-
-      {/* Club report: own events' registrations, attendance, winners */}
-      {view === "reports" && (
-        <div className="og-glass dz-calendar mt-5 p-5 max-md:p-3.5">
-          <CollegeReports endpoint="/api/club/reports" />
-        </div>
-      )}
-
-      {/* Report calendar */}
-      {view === "calendar" && (
-        <div className="og-glass mt-5 overflow-hidden p-2">
-          <CalendarTable
-            isLoading={isLoading}
-            calendarEvents={calendarEvents}
-            onViewEvent={viewIic}
-            onRemoveFromCalendar={removeFromCalendarById}
+        {/* Notices to the club's students */}
+        {view === "notices" && (
+          <ClubNotices
+            clubId={sessionUserId}
+            events={selfEvents.map((e) => ({ id: e.id, name: e.name }))}
           />
-        </div>
-      )}
-    </div>
+        )}
+
+        {/* Club report: own events' registrations, attendance, winners */}
+        {view === "reports" && (
+          <div className="og-glass dz-calendar mt-5 p-5 max-md:p-3.5">
+            <CollegeReports endpoint="/api/club/reports" />
+          </div>
+        )}
+
+        {/* Report calendar */}
+        {view === "calendar" && (
+          <div className="og-glass mt-5 overflow-hidden p-2">
+            <CalendarTable
+              isLoading={isLoading}
+              calendarEvents={calendarEvents}
+              onViewEvent={viewIic}
+              onRemoveFromCalendar={removeFromCalendarById}
+            />
+          </div>
+        )}
+      </div>
+    </Page>
   );
 }

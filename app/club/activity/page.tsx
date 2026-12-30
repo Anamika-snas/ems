@@ -6,12 +6,14 @@ import {
   CalendarClock,
   ImagePlus,
   Loader2,
+  Megaphone,
   Pencil,
   Pin,
   Plus,
   Trash2,
   X,
 } from "lucide-react";
+import { EmptyCard, Page } from "@/components/shell/Page";
 import { clubApi } from "@/components/club/clubApi";
 import { MAX_PHOTO_MB, uploadClubPhoto } from "@/lib/clubs/upload";
 import {
@@ -254,18 +256,11 @@ export default function ClubActivityPage() {
   };
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em]">
-            Activity
-          </h1>
-          <p className="mt-1 text-sm text-[var(--og-muted)]">
-            Posts on your public club page. New events, finished events and
-            results are added automatically.
-          </p>
-        </div>
-        {available && !draft && (
+    <Page
+      title="Activity"
+      sub="Posts on your public club page. New events, finished events and results are added automatically."
+      action={
+        available && !draft ? (
           <button
             type="button"
             className="og-btn h-10 px-4"
@@ -274,9 +269,9 @@ export default function ClubActivityPage() {
             <Plus className="size-4" aria-hidden />
             New post
           </button>
-        )}
-      </div>
-
+        ) : null
+      }
+    >
       {!available && (
         <div className="og-note og-note--info p-4 text-sm">
           Posts need a one-time database update (the{" "}
@@ -545,10 +540,17 @@ export default function ClubActivityPage() {
             {!posts ? (
               <li className="h-32 animate-pulse" />
             ) : shown.length === 0 ? (
-              <li className="px-4 py-12 text-center text-sm text-[var(--og-paper-muted)]">
-                {posts.length
-                  ? "Nothing here."
-                  : "No posts yet. Your first one shows on your club page."}
+              <li>
+                <EmptyCard
+                  bare
+                  Icon={Megaphone}
+                  title={posts.length ? "Nothing here" : "No posts yet"}
+                  text={
+                    posts.length
+                      ? undefined
+                      : "Your first one shows on your club page."
+                  }
+                />
               </li>
             ) : (
               shown.map((a) => {
@@ -627,7 +629,7 @@ export default function ClubActivityPage() {
           </ul>
         </>
       )}
-    </div>
+    </Page>
   );
 }
 

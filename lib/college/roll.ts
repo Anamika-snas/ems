@@ -120,6 +120,14 @@ export function rollFromEmail(email: string | null | undefined) {
   return parseRoll(local) ? normalizeRoll(local) : null;
 }
 
+/** Email for a sign-in box: a bare roll number becomes its college email. */
+export function emailFromLogin(raw: string) {
+  const typed = raw.trim().toLowerCase();
+  return !typed.includes("@") && parseRoll(typed)
+    ? `${normalizeRoll(typed).toLowerCase()}@${COLLEGE_EMAIL_DOMAIN}`
+    : typed;
+}
+
 export function isCollegeEmail(email: string) {
   return email.trim().toLowerCase().endsWith(`@${COLLEGE_EMAIL_DOMAIN}`);
 }

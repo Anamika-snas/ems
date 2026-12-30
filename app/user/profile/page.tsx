@@ -22,7 +22,10 @@ export default function Profile() {
       <Suspense>
         <LegacyTabRedirect />
       </Suspense>
-      <StudentRailShell title="Profile">
+      <StudentRailShell
+        title="Profile"
+        sub="Your details, interests and password."
+      >
         <ProfileView />
       </StudentRailShell>
     </RoleGate>

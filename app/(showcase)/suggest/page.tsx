@@ -10,7 +10,10 @@ export const metadata = {
 export default function SuggestPage() {
   return (
     <RoleGate allow={["student"]}>
-      <StudentRailShell title="Suggest an event">
+      <StudentRailShell
+        title="Suggest an event"
+        sub="Send the college an idea and follow what happens to it."
+      >
         <SuggestView />
       </StudentRailShell>
     </RoleGate>

@@ -10,7 +10,10 @@ export const metadata = {
 export default function TeamsPage() {
   return (
     <RoleGate allow={["student"]}>
-      <StudentRailShell title="Teams">
+      <StudentRailShell
+        title="Teams"
+        sub="Your teams, invitations and team events you can join."
+      >
         <TeamsView />
       </StudentRailShell>
     </RoleGate>

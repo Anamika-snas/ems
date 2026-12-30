@@ -1,7 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import {
+  Award,
+  CalendarCheck,
+  FileText,
+  ScanLine,
+  Ticket,
+  Users,
+  Wallet,
+} from "lucide-react";
+import { EmptyCard, Page, Panel, StatCards } from "@/components/shell/Page";
 import { clubApi, shortDate } from "@/components/club/clubApi";
 import {
   inr,
@@ -169,16 +178,10 @@ export default function SemesterReportPage() {
 
   const f = data?.facts;
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em]">
-            Semester report
-          </h1>
-          <p className="mt-1 text-sm text-[var(--og-muted)]">
-            Your club&apos;s report to the college for the semester.
-          </p>
-        </div>
+    <Page
+      title="Semester report"
+      sub="Your club's report to the college for the semester."
+      action={
         <select
           aria-label="Semester"
           value={semester}
@@ -191,96 +194,97 @@ export default function SemesterReportPage() {
             </option>
           ))}
         </select>
-      </div>
-
+      }
+    >
       {!data ? (
-        <p className="flex items-center gap-2 text-sm text-[var(--og-muted)]">
-          <Loader2 className="size-4 animate-spin" aria-hidden /> Loading…
-        </p>
+        <div
+          role="status"
+          aria-label="Loading"
+          className="og-skel h-64 rounded-xl"
+        />
       ) : !data.available ? (
-        <p className="og-note">
-          Semester reports are not set up yet. Ask the college admin.
-        </p>
+        <EmptyCard
+          Icon={FileText}
+          title="Semester reports are not set up yet"
+          text="Ask the college admin."
+        />
       ) : (
         <>
-          <p className="text-sm">
-            Status:{" "}
+          <p className="og-paper flex flex-wrap items-center gap-x-2 px-5 py-3.5 text-sm">
+            <span className="text-[var(--og-paper-muted)]">Status</span>
             <strong>
               {REVIEW_STATUS_LABEL[data.review?.status ?? "not_started"]}
             </strong>
             {data.review?.submitted_at &&
-              ` · submitted ${shortDate(data.review.submitted_at)}`}
+              `Submitted ${shortDate(data.review.submitted_at)}`}
           </p>
           {data.review?.remarks && (
             <p className="og-note">College remarks: {data.review.remarks}</p>
           )}
 
           {f && (
-            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--og-line)] bg-[var(--og-line)] sm:grid-cols-3">
-              {[
-                ["Events held", f.events],
-                ["Participants", f.registrations],
-                ["Checked in", f.attended],
-                ["Members", f.members],
-                ["Certificates", f.certificates],
-                [
-                  "Budget used",
-                  f.budget_allocated
+            <StatCards
+              className="md:grid-cols-3"
+              items={[
+                { label: "Events held", value: f.events, Icon: CalendarCheck },
+                { label: "Participants", value: f.registrations, Icon: Ticket },
+                { label: "Checked in", value: f.attended, Icon: ScanLine },
+                { label: "Members", value: f.members, Icon: Users },
+                { label: "Certificates", value: f.certificates, Icon: Award },
+                {
+                  label: "Budget used",
+                  value: f.budget_allocated
                     ? `${inr(f.budget_spent)} of ${inr(f.budget_allocated)}`
                     : "—",
-                ],
-              ].map(([k, v]) => (
-                <div key={k} className="bg-[var(--og-paper)] px-4 py-3">
-                  <dt className="text-xs text-[var(--og-paper-muted)]">{k}</dt>
-                  <dd className="mt-1 text-lg font-semibold tabular-nums">
-                    {v}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+                  Icon: Wallet,
+                },
+              ]}
+            />
           )}
-          <p className="-mt-3 text-xs text-[var(--og-muted)]">
+          <p className="-mt-2 text-xs text-[var(--og-muted)]">
             These numbers come from EMS and are saved with the report when you
             submit.
           </p>
 
-          <div className="og-paper grid gap-4 rounded-xl p-5">
-            {FIELDS.map((x) => (
-              <label key={x.key}>
+          <Panel title="Your report">
+            <div className="grid gap-x-6 gap-y-5 lg:grid-cols-2">
+              {FIELDS.map((x) => (
+                <label key={x.key}>
+                  <span className="og-label">
+                    {x.label}
+                    {REQUIRED.includes(x.key as (typeof REQUIRED)[number])
+                      ? " *"
+                      : ""}
+                  </span>
+                  <textarea
+                    rows={4}
+                    disabled={locked}
+                    maxLength={4000}
+                    value={draft[x.key] ?? ""}
+                    onChange={(e) =>
+                      setDraft({ ...draft, [x.key]: e.target.value })
+                    }
+                    className="og-input h-auto py-2"
+                  />
+                  <span className="mt-1 block text-xs text-[var(--og-paper-muted)]">
+                    {x.hint}
+                  </span>
+                </label>
+              ))}
+              <label>
                 <span className="og-label">
-                  {x.label}
-                  {REQUIRED.includes(x.key as (typeof REQUIRED)[number])
-                    ? " *"
-                    : ""}
+                  Event photo links (https, one per line, up to 12)
                 </span>
                 <textarea
-                  rows={4}
+                  rows={3}
                   disabled={locked}
-                  maxLength={4000}
-                  value={draft[x.key] ?? ""}
-                  onChange={(e) =>
-                    setDraft({ ...draft, [x.key]: e.target.value })
-                  }
-                  className="og-input h-auto py-2"
+                  value={photos}
+                  onChange={(e) => setPhotos(e.target.value)}
+                  className="og-input h-auto py-2 font-mono text-xs"
                 />
-                <span className="mt-1 block text-xs text-[var(--og-paper-muted)]">
-                  {x.hint}
-                </span>
               </label>
-            ))}
-            <label>
-              <span className="og-label">
-                Event photo links (https, one per line, up to 12)
-              </span>
-              <textarea
-                rows={3}
-                disabled={locked}
-                value={photos}
-                onChange={(e) => setPhotos(e.target.value)}
-                className="og-input h-auto py-2 font-mono text-xs"
-              />
-            </label>
-          </div>
+            </div>
+          </Panel>
           {msg && (
             <p
               role={msg.ok ? "status" : "alert"}
@@ -311,6 +315,6 @@ export default function SemesterReportPage() {
           )}
         </>
       )}
-    </div>
+    </Page>
   );
 }

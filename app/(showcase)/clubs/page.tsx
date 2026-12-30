@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CalendarClock, CalendarPlus, Search, Users } from "lucide-react";
-import { HeroBanner } from "@/components/discover/HeroBanner";
 import { clubHref, clubLogo } from "@/components/discover/types";
 import { ErrorState } from "@/components/discover/LoadStates";
+import { Masonry } from "@/components/shell/Masonry";
+import { clubGradient, clubHue } from "@/lib/clubs/cover";
 import { MyClubs } from "@/components/clubs/MyClubs";
 import { SafeImg } from "@/components/student/SafeImg";
 import {
@@ -59,6 +60,9 @@ function useDirectoryStats() {
   return { stats, failed };
 }
 
+/** A club keeps its height, so the wall does not jump when filtered. */
+const COVER_HEIGHTS = ["h-24", "h-24 sm:h-40", "h-24 sm:h-32", "h-24 sm:h-52"];
+
 function ClubCard({ club }: { club: Club }) {
   const logo = club.avatar_url || clubLogo(club.name);
   const cover = club.settings.cover_url || club.settings.gallery[0]?.url || "";
@@ -66,13 +70,23 @@ function ClubCard({ club }: { club: Club }) {
   const s = club.stats;
   return (
     <article className="dz-card group relative flex flex-col overflow-hidden">
-      <div className="relative h-24 overflow-hidden bg-[var(--dz-surface-2)]">
-        {cover && (
+      <div
+        className={`relative overflow-hidden bg-[var(--dz-surface-2)] ${COVER_HEIGHTS[clubHue(club.name) % COVER_HEIGHTS.length]}`}
+      >
+        {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={cover}
             alt=""
             className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+          />
+        ) : (
+          <div
+            aria-hidden
+            className="size-full"
+            style={{
+              background: clubGradient(club.name, club.settings.accent),
+            }}
           />
         )}
         {club.active !== null && (
@@ -206,22 +220,25 @@ export default function ClubsPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <HeroBanner
-        titleAs="h1"
-        image="/events/welcome-gate.jpg"
-        eyebrow="Campus communities"
-        tags={[`${rows.length || "—"} clubs`, "MLRIT"]}
-        title="Find your circle"
-        description="Active clubs and communities across campus, from code and robotics to debate and service."
-        primary={{ label: "Browse events", href: "/events" }}
-        secondary={{
-          label: "Calendar",
-          href: "/calendar",
-          icon: (
-            <CalendarPlus className="size-3.5" strokeWidth={1.8} aria-hidden />
-          ),
-        }}
-      />
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] sm:text-[28px]">
+            Clubs
+          </h1>
+          <p className="mt-1.5 text-sm text-[var(--og-muted)]">
+            Clubs and communities across campus, from code and robotics to
+            debate and service.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/calendar" className="og-ghost">
+            <CalendarPlus className="size-4" aria-hidden /> Calendar
+          </Link>
+          <Link href="/events" className="og-btn">
+            Browse events
+          </Link>
+        </div>
+      </header>
 
       <MyClubs />
 
@@ -343,10 +360,12 @@ export default function ClubsPage() {
             </button>
           </div>
         ) : (
-          <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
-            {visible.map((c) => (
-              <ClubCard key={c.id} club={c} />
-            ))}
+          <div className="mt-4">
+            <Masonry className="grid-cols-[repeat(auto-fill,minmax(240px,1fr))]">
+              {visible.map((c) => (
+                <ClubCard key={c.id} club={c} />
+              ))}
+            </Masonry>
           </div>
         )}
       </section>

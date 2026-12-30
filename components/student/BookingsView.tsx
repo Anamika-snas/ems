@@ -3,11 +3,12 @@
 import type React from "react";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Clock, MapPin, Users } from "lucide-react";
+import { CalendarDays, Clock, MapPin, Ticket, Users } from "lucide-react";
 import type { MyTeam } from "@/app/api/me/teams/route";
 import type { MyRegistrationRow } from "@/app/api/me/registrations/route";
 import { send, useApi } from "@/components/admin/kit";
 import { shortRange } from "@/components/organizer/format";
+import { EmptyCard } from "@/components/shell/Page";
 import { CheckinPass } from "./CheckinPass";
 import { TeamList } from "./TeamList";
 
@@ -128,23 +129,26 @@ export function BookingsView() {
       </div>
 
       {api.data && list.length === 0 && (
-        <div className="og-glass mt-2 p-8 text-center">
-          <p className="font-semibold">
-            {when === "upcoming"
+        <EmptyCard
+          Icon={Ticket}
+          title={
+            when === "upcoming"
               ? "No upcoming registrations"
-              : "No past events yet"}
-          </p>
-          <p className="og-sub mt-1">
-            {when === "upcoming"
+              : "No past events yet"
+          }
+          text={
+            when === "upcoming"
               ? "Register for an event and your pass lands here."
-              : "Events you registered for will collect here."}
-          </p>
-          {when === "upcoming" && (
-            <Link href="/events" className="og-btn mt-5">
-              Find events
-            </Link>
-          )}
-        </div>
+              : "Events you registered for will collect here."
+          }
+          action={
+            when === "upcoming" && (
+              <Link href="/events" className="og-btn">
+                Find events
+              </Link>
+            )
+          }
+        />
       )}
     </>
   );
@@ -177,7 +181,7 @@ function Registration({
   };
 
   return (
-    <article aria-label={r.event.name} className="min-w-0">
+    <article aria-label={r.event.name} className="og-paper min-w-0 p-3">
       <Link href={`/events/${r.event.id}`} className="st-ticket">
         <span className="st-ticket-stub" aria-hidden>
           <span>{r.event.name}</span>

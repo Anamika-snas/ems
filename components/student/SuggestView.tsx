@@ -1,5 +1,7 @@
 "use client";
 
+import { Lightbulb } from "lucide-react";
+import { EmptyCard, Panel } from "@/components/shell/Page";
 import type React from "react";
 import { useState } from "react";
 import { day, send, useApi } from "@/components/admin/kit";
@@ -78,67 +80,71 @@ export function SuggestView() {
   };
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <form onSubmit={submit} className="space-y-4">
-        <label className="block">
-          <span className="og-label">Type</span>
-          <select
-            className="og-input"
-            value={f.kind}
-            onChange={(e) => setF({ ...f, kind: e.target.value })}
-          >
-            {SUGGESTION_KINDS.map((k) => (
-              <option key={k.value} value={k.value}>
-                {k.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block">
-          <span className="og-label">Title</span>
-          <input
-            className="og-input"
-            value={f.title}
-            onChange={(e) => setF({ ...f, title: e.target.value })}
-            minLength={3}
-            maxLength={160}
-            required
-          />
-        </label>
-        <label className="block">
-          <span className="og-label">
-            What should happen, and who is it for?
-          </span>
-          <textarea
-            className="og-input min-h-36 py-2"
-            value={f.description}
-            onChange={(e) => setF({ ...f, description: e.target.value })}
-            minLength={20}
-            maxLength={4000}
-            required
-          />
-        </label>
-        {note && (
-          <p
-            role={note.ok ? "status" : "alert"}
-            className={`og-note ${note.ok ? "og-note--ok" : "og-note--err"}`}
-          >
-            {note.text}
-          </p>
-        )}
-        <button type="submit" className="og-btn" disabled={busy}>
-          {busy ? "Sending…" : "Send suggestion"}
-        </button>
-      </form>
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Panel title="Your idea">
+        <form onSubmit={submit} className="space-y-4">
+          <label className="block">
+            <span className="og-label">Type</span>
+            <select
+              className="og-input"
+              value={f.kind}
+              onChange={(e) => setF({ ...f, kind: e.target.value })}
+            >
+              {SUGGESTION_KINDS.map((k) => (
+                <option key={k.value} value={k.value}>
+                  {k.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="og-label">Title</span>
+            <input
+              className="og-input"
+              value={f.title}
+              onChange={(e) => setF({ ...f, title: e.target.value })}
+              minLength={3}
+              maxLength={160}
+              required
+            />
+          </label>
+          <label className="block">
+            <span className="og-label">
+              What should happen, and who is it for?
+            </span>
+            <textarea
+              className="og-input min-h-36 py-2"
+              value={f.description}
+              onChange={(e) => setF({ ...f, description: e.target.value })}
+              minLength={20}
+              maxLength={4000}
+              required
+            />
+          </label>
+          {note && (
+            <p
+              role={note.ok ? "status" : "alert"}
+              className={`og-note ${note.ok ? "og-note--ok" : "og-note--err"}`}
+            >
+              {note.text}
+            </p>
+          )}
+          <button type="submit" className="og-btn" disabled={busy}>
+            {busy ? "Sending…" : "Send suggestion"}
+          </button>
+        </form>
+      </Panel>
 
-      <section aria-labelledby="mine-h">
-        <h2 id="mine-h" className="og-h2 !text-base">
-          Your suggestions
-        </h2>
+      <Panel title="Your suggestions" count={api.data.suggestions.length}>
         {api.data.suggestions.length === 0 ? (
-          <p className="og-sub mt-2">You haven&apos;t sent any yet.</p>
+          <EmptyCard
+            bare
+            Icon={Lightbulb}
+            title="Nothing sent yet"
+            text="Your suggestions and the college's answers show here."
+          />
         ) : (
-          <ul className="mt-2 divide-y divide-[var(--og-line)]">
+          <ul className="divide-y divide-[var(--og-line)]">
             {api.data.suggestions.map((s) => (
               <li key={s.id} className="py-3">
                 <div className="flex items-start justify-between gap-3">
@@ -160,7 +166,7 @@ export function SuggestView() {
             ))}
           </ul>
         )}
-      </section>
+      </Panel>
     </div>
   );
 }

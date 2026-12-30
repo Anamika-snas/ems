@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, CalendarDays, Sparkles, UsersRound } from "lucide-react";
+import { clubGradient } from "@/lib/clubs/cover";
 import {
   useClubs,
   useEvents,
@@ -16,11 +17,11 @@ import {
 } from "@/components/discover/types";
 import { eventPhase } from "@/components/organizer/format";
 import { Carousel } from "./Carousel";
-import { Footer } from "./Footer";
 import { SafeImg } from "./SafeImg";
 import { Poster } from "./Poster";
 
-const TILE_COUNT = 8;
+/** One double-size tile and eight small ones fill 2, 3 and 4 columns. */
+const TILE_COUNT = 9;
 const dayFmt = new Intl.DateTimeFormat("en-IN", {
   weekday: "short",
   day: "numeric",
@@ -29,6 +30,81 @@ const dayFmt = new Intl.DateTimeFormat("en-IN", {
 
 function phaseOf(e: DiscoverEvent, now: number) {
   return eventPhase(e.start_datetime, e.end_datetime ?? e.start_datetime, now);
+}
+
+const NEXT_STEPS = [
+  {
+    href: "/calendar",
+    Icon: CalendarDays,
+    title: "Campus calendar",
+    text: "See every event by month, week or day.",
+  },
+  {
+    href: "/teams",
+    Icon: UsersRound,
+    title: "Teams",
+    text: "Join a team or answer an invitation.",
+  },
+  {
+    href: "/clubs/request",
+    Icon: Sparkles,
+    title: "Start a club",
+    text: "Send your idea to the college.",
+  },
+];
+
+/** Big picture and a few words, while there is no event to feature. */
+function Welcome({ clubs }: { clubs: ReturnType<typeof useClubs>["clubs"] }) {
+  const logos = clubs
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      src: c.avatar_url || clubLogo(c.name),
+    }))
+    .filter((c) => c.src)
+    .slice(0, 6);
+  return (
+    <div className="og-paper mx-auto grid w-[min(1040px,calc(100%-32px))] overflow-hidden md:grid-cols-5">
+      <div
+        aria-hidden
+        className="grid min-h-52 place-content-center p-8 md:col-span-3 md:min-h-80"
+        style={{ background: clubGradient("ems mlrit") }}
+      >
+        <ul className="grid grid-cols-3 gap-4 sm:gap-6">
+          {logos.map((l) => (
+            <li
+              key={l.id}
+              className="grid size-16 place-items-center overflow-hidden rounded-2xl bg-white text-xl font-semibold text-[#18181b] shadow-lg sm:size-20"
+            >
+              <SafeImg
+                src={l.src}
+                alt=""
+                className="size-full object-contain"
+                fallback={l.name.charAt(0).toUpperCase()}
+              />
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="flex flex-col justify-center p-6 md:col-span-2 md:p-8">
+        <h2 className="text-2xl leading-tight font-semibold tracking-[-0.02em]">
+          Nothing on right now
+        </h2>
+        <p className="mt-2 text-sm text-[var(--og-muted)]">
+          New events show up here as clubs publish them. Until then, find a club
+          to follow.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link href="/clubs" className="og-btn">
+            Browse clubs
+          </Link>
+          <Link href="/suggest" className="og-ghost">
+            Suggest an event
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function HomePage() {
@@ -57,7 +133,19 @@ export function HomePage() {
   const current = [...live, ...upcoming];
   const pool = current.length ? current : recent;
   const hero = pool.slice(0, 5);
-  const tiles = pool.slice(0, TILE_COUNT);
+  // A single event is already the banner above; don't show it twice.
+  const tiles = pool.length > 1 ? pool.slice(0, TILE_COUNT) : [];
+  // The double-size tile needs neighbours to sit beside it.
+  const bigFirst = tiles.length >= 5 || status === "loading";
+  const columns = bigFirst
+    ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"
+    : [
+        "",
+        "",
+        "grid-cols-2",
+        "grid-cols-2 sm:grid-cols-3",
+        "grid-cols-2 sm:grid-cols-4",
+      ][tiles.length];
   const gridTitle = live.length
     ? upcoming.length
       ? "Live and coming up"
@@ -71,7 +159,7 @@ export function HomePage() {
       <section aria-label="Featured events">
         {status === "loading" ? (
           <div className="mx-auto w-[min(1040px,calc(100%-32px))]">
-            <div className="og-skel aspect-[21/8] min-h-[220px]" />
+            <div className="og-skel aspect-square min-[641px]:aspect-[21/9]" />
           </div>
         ) : hero.length > 0 ? (
           <Carousel count={hero.length} label="Featured events" autoMs={6000}>
@@ -82,7 +170,7 @@ export function HomePage() {
                 className="st-slide"
                 aria-label={`${e.name}, ${formatEventDate(e.start_datetime)}`}
               >
-                <Poster event={e} prefer="21:9" eager={i === 0} />
+                <Poster event={e} prefer="21:9" phone="1x1" eager={i === 0} />
                 <div className="st-slide-copy">
                   {phaseOf(e, now) === "live" ? (
                     <span className="og-pill og-pill--ok">Live now</span>
@@ -107,6 +195,8 @@ export function HomePage() {
               </Link>
             ))}
           </Carousel>
+        ) : status === "ready" ? (
+          <Welcome clubs={clubs.clubs} />
         ) : null}
       </section>
 
@@ -120,52 +210,51 @@ export function HomePage() {
           </p>
         )}
 
-        <section aria-labelledby="live-h">
-          <div className="st-head">
-            <h2 id="live-h">
-              {live.length > 0 && <i className="og-dot og-dot--live" />}
-              {gridTitle}
-            </h2>
-            <Link href="/events">
-              All events <ArrowRight className="inline size-3" aria-hidden />
-            </Link>
-          </div>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {status === "loading"
-              ? Array.from({ length: TILE_COUNT }, (_, i) => (
-                  <div key={i} className="og-skel aspect-[4/5]" />
-                ))
-              : tiles.map((e, i) => {
-                  const p = phaseOf(e, now);
-                  return (
-                    <Link
-                      key={e.id}
-                      href={`/events/${e.id}`}
-                      className="st-tile og-rise"
-                      style={{ ["--i" as string]: i }}
-                    >
-                      <Poster event={e} prefer="1x1" />
-                      {p === "live" && (
-                        <span className="og-pill og-pill--ok">Live</span>
-                      )}
-                      <span className="st-tile-copy">
-                        <strong>{e.name}</strong>
-                        <small>
-                          {e.club?.name ? `${e.club.name} · ` : ""}
-                          {formatEventDate(e.start_datetime)}
-                        </small>
-                      </span>
-                    </Link>
-                  );
-                })}
-          </div>
-          {status === "ready" && tiles.length === 0 && (
-            <p className="og-sub py-8 text-center">
-              Nothing on right now. New events show up here as clubs publish
-              them.
-            </p>
-          )}
-        </section>
+        {(status !== "ready" || tiles.length > 0) && (
+          <section aria-labelledby="live-h">
+            <div className="st-head">
+              <h2 id="live-h">
+                {live.length > 0 && <i className="og-dot og-dot--live" />}
+                {gridTitle}
+              </h2>
+              <Link href="/events">
+                All events <ArrowRight className="inline size-3" aria-hidden />
+              </Link>
+            </div>
+            <div className={`grid gap-4 ${columns}`}>
+              {status === "loading"
+                ? Array.from({ length: TILE_COUNT }, (_, i) => (
+                    <div
+                      key={i}
+                      className={`og-skel aspect-square ${i === 0 ? "col-span-2 row-span-2" : ""}`}
+                    />
+                  ))
+                : tiles.map((e, i) => {
+                    const p = phaseOf(e, now);
+                    return (
+                      <Link
+                        key={e.id}
+                        href={`/events/${e.id}`}
+                        className={`st-tile og-rise ${bigFirst && i === 0 ? "col-span-2 row-span-2" : ""}`}
+                        style={{ ["--i" as string]: i }}
+                      >
+                        <Poster event={e} prefer="1x1" />
+                        {p === "live" && (
+                          <span className="og-pill og-pill--ok">Live</span>
+                        )}
+                        <span className="st-tile-copy">
+                          <strong>{e.name}</strong>
+                          <small>
+                            {e.club?.name ? `${e.club.name} · ` : ""}
+                            {formatEventDate(e.start_datetime)}
+                          </small>
+                        </span>
+                      </Link>
+                    );
+                  })}
+            </div>
+          </section>
+        )}
 
         <section aria-labelledby="clubs-h">
           <div className="st-head">
@@ -205,9 +294,29 @@ export function HomePage() {
                 })}
           </div>
         </section>
-      </div>
 
-      <Footer />
+        <ul className="grid gap-4 sm:grid-cols-3">
+          {NEXT_STEPS.map(({ href, Icon, title, text }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                className="og-paper block h-full p-5 transition-colors hover:border-[var(--og-line-strong)]"
+              >
+                <Icon
+                  className="size-5 text-[var(--og-violet-2)]"
+                  aria-hidden
+                />
+                <strong className="mt-3 block text-sm font-semibold">
+                  {title}
+                </strong>
+                <span className="mt-1 block text-sm text-[var(--og-muted)]">
+                  {text}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

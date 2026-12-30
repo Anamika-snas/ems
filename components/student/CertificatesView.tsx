@@ -6,6 +6,7 @@ import { Award, ExternalLink } from "lucide-react";
 import type { MyRegistrationRow } from "@/app/api/me/registrations/route";
 import { useApi } from "@/components/admin/kit";
 import { shortRange } from "@/components/organizer/format";
+import { EmptyCard, Panel } from "@/components/shell/Page";
 import { CertificateSheet } from "@/components/certificates/CertificateSheet";
 import { toSheet, type JoinedCertificate } from "@/lib/certificates-view";
 import { categoryLabel } from "@/lib/events/lifecycle";
@@ -63,7 +64,7 @@ export function CertificatesView() {
     );
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-6">
       {failed && (
         <p role="alert" className="og-note og-note--err">
           Your certificates didn&apos;t load.
@@ -171,10 +172,7 @@ export function CertificatesView() {
       )}
 
       {awaiting.length > 0 && (
-        <section aria-labelledby="awaiting">
-          <h2 id="awaiting" className="mb-2 text-base font-semibold">
-            Awaiting certificate
-          </h2>
+        <Panel title="Awaiting certificate" count={awaiting.length}>
           <p className="mb-4 flex items-center gap-2 text-sm text-[var(--og-muted)]">
             <Award className="size-4 shrink-0" aria-hidden />
             Events you attended. They show above once the club publishes
@@ -200,17 +198,20 @@ export function CertificatesView() {
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       )}
 
       {certs?.length === 0 && regs.data && awaiting.length === 0 && (
-        <div className="og-glass p-8 text-center">
-          <p className="font-semibold">Nothing here yet</p>
-          <p className="og-sub mt-1">Attend an event and it shows up here.</p>
-          <Link href="/bookings" className="og-btn mt-5">
-            My events
-          </Link>
-        </div>
+        <EmptyCard
+          Icon={Award}
+          title="Nothing here yet"
+          text="Attend an event and it shows up here."
+          action={
+            <Link href="/bookings" className="og-btn">
+              My events
+            </Link>
+          }
+        />
       )}
     </div>
   );

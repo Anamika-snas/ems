@@ -420,6 +420,10 @@ export function ClubPageEditor({
         </Group>
 
         <Group title="Logo and cover">
+          <p className="text-xs text-neutral-400">
+            Logo: square, 512 × 512 px. Cover: 21:9, 2100 × 900 px. Any other
+            shape of cover shows whole, with blurred edges.
+          </p>
           <div className="flex items-center gap-4">
             <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border border-neutral-600 bg-white text-lg font-semibold text-black">
               {draft.avatar_url ? (

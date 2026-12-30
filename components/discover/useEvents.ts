@@ -33,7 +33,10 @@ export function useEvents({
       let query = supabase.from("events").select(EVENT_FIELDS);
       // Public lists: approved and past their go-live time.
       if (approvedOnly) {
-        query = query.eq("status", "approved").or(liveFilter());
+        query = query
+          .eq("status", "approved")
+          .or(liveFilter())
+          .is("archived_at", null);
       }
       const { data, error } = await query.order("start_datetime", {
         ascending,

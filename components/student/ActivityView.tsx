@@ -16,18 +16,18 @@ export function ActivityView() {
   const { data, error, reload } = useApi<ActivityProfile>("/api/me/activity");
   if (error && !data)
     return (
-      <p role="alert" className="og-note og-note--err mx-auto max-w-4xl">
+      <p role="alert" className="og-note og-note--err mx-auto w-full max-w-7xl">
         {error}
         <button type="button" onClick={reload} className="ml-auto underline">
           Retry
         </button>
       </p>
     );
-  if (!data) return <div className="og-skel mx-auto h-96 max-w-4xl" />;
+  if (!data) return <div className="og-skel mx-auto h-96 w-full max-w-7xl" />;
   const s = data.student;
 
   return (
-    <div className="activity-record mx-auto w-full max-w-4xl">
+    <div className="activity-record mx-auto w-full max-w-7xl">
       <style>{`
         @page { size: A4; margin: 16mm; }
         @media print {
@@ -73,7 +73,7 @@ export function ActivityView() {
         {day(new Date().toISOString())}.
       </p>
 
-      <div className="mt-8 space-y-8">
+      <div className="mt-6 grid gap-4 lg:grid-cols-2 print:block print:space-y-8">
         <List
           title="Events attended"
           items={data.attended}
@@ -139,7 +139,10 @@ function List<T>({
   empty?: string;
 }) {
   return (
-    <section aria-label={title}>
+    <section
+      aria-label={title}
+      className="og-paper min-w-0 p-5 print:border-0 print:p-0"
+    >
       <h2 className="flex items-baseline gap-2 border-b border-[var(--og-line-strong)] pb-2 text-base font-semibold">
         {title}
         <span className="text-sm font-normal tabular-nums text-[var(--og-muted)]">

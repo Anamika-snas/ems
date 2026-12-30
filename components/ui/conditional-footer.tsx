@@ -14,6 +14,7 @@ const SHOWCASE_PREFIXES = [
   "/bookings",
   "/student",
   "/activity",
+  "/certificates",
   "/suggest",
   "/teams",
   "/feedback",

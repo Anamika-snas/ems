@@ -46,7 +46,7 @@ type LiveEvent = {
 const PAGE = 1000;
 
 /** Reads every row of a query in pages (PostgREST caps one reply at 1000). */
-async function all<T>(
+export async function all<T>(
   page: (
     from: number,
     to: number
@@ -77,6 +77,7 @@ async function liveEvents(clubId?: string) {
       .select("id, club_id, start_datetime, end_datetime")
       .eq("status", "approved")
       .or(liveFilter())
+      .is("archived_at", null)
       .not("club_id", "is", null);
     if (clubId) q = q.eq("club_id", clubId);
     return q.order("id").range(from, to);

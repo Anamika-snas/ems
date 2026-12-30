@@ -35,8 +35,8 @@ export function EventCard({
       data-themed={sky ? "true" : undefined}
       style={sky as CSSProperties | undefined}
     >
-      <div className="dz-media aspect-[16/10]">
-        <PosterReveal image={image} aspectRatio="16 / 10" />
+      <div className="dz-media aspect-[16/9]">
+        <PosterReveal image={image} aspectRatio="16 / 9" />
         <span className="dz-chip dz-dark-chip absolute left-2.5 top-2.5 z-10 max-w-[calc(100%-20px)] truncate">
           {category}
         </span>

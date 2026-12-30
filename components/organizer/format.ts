@@ -31,18 +31,26 @@ const dayMonth = new Intl.DateTimeFormat("en-IN", {
   month: "short",
 });
 
-/** "28–30 Nov", "2 Apr", "30 Nov – 2 Dec". */
+/** "28–30 Nov", "2 Apr", "30 Nov – 2 Dec"; adds the year unless it is this
+ *  year ("12–27 Dec 2027"). */
 export function shortRange(
   start: string | null | undefined,
-  end: string | null | undefined
+  end: string | null | undefined,
+  now = new Date()
 ) {
   if (!start) return "Date TBA";
   const s = new Date(start);
   const e = end ? new Date(end) : s;
-  if (s.toDateString() === e.toDateString()) return dayMonth.format(s);
-  if (s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear())
-    return `${s.getDate()}–${dayMonth.format(e)}`;
-  return `${dayMonth.format(s)} – ${dayMonth.format(e)}`;
+  const sameYear = s.getFullYear() === e.getFullYear();
+  const year = (d: Date) =>
+    sameYear && d.getFullYear() === now.getFullYear()
+      ? ""
+      : ` ${d.getFullYear()}`;
+  const last = `${dayMonth.format(e)}${year(e)}`;
+  if (s.toDateString() === e.toDateString()) return last;
+  if (s.getMonth() === e.getMonth() && sameYear)
+    return `${s.getDate()}–${last}`;
+  return `${dayMonth.format(s)}${sameYear ? "" : year(s)} – ${last}`;
 }
 
 const stamp = new Intl.DateTimeFormat("en-IN", {

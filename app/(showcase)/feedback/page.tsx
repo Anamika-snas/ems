@@ -10,7 +10,7 @@ export const metadata = {
 export default function FeedbackPage() {
   return (
     <RoleGate allow={["student"]}>
-      <StudentRailShell title="Feedback">
+      <StudentRailShell title="Feedback" sub="Rate the events you attended.">
         <FeedbackList />
       </StudentRailShell>
     </RoleGate>

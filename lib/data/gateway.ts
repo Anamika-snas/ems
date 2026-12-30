@@ -234,6 +234,9 @@ export async function runDataRequest(
         .from(req.table)
         .select(withColumns(req.columns, policy.readCols));
       q = applyFilters(q, req);
+      // Lists leave out archived events; one asked for by id still opens.
+      if (req.table === "events" && !req.filters.some((f) => f.column === "id"))
+        q = q.is("archived_at", null);
       for (const o of req.order)
         q = q.order(o.column, { ascending: o.ascending });
       if (req.limit) q = q.limit(req.limit);

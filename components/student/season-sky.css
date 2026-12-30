@@ -386,6 +386,127 @@ html:root[data-season-sky] .og .st-block {
   background: color-mix(in srgb, var(--og-glass) 78%, transparent);
 }
 
+/* Frosted glass: cards let the picture through, blurred, with a bright rim and
+   a sheen from the top left. Dark also dims what is behind, so the moon and
+   snow never wash text out. Event pages with their own backdrop keep their
+   own cards. */
+html:root[data-season-sky]:not([data-ambience]) {
+  --glass-fill:
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.17),
+      rgba(255, 255, 255, 0.05) 42%,
+      rgba(255, 255, 255, 0.08)
+    ),
+    rgba(12, 16, 36, 0.2);
+  --glass-filter: blur(12px) saturate(1.8) brightness(0.7);
+  --glass-rim: rgba(255, 255, 255, 0.26);
+  --glass-line: rgba(255, 255, 255, 0.16);
+  --glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 0 24px rgba(255, 255, 255, 0.04),
+    0 18px 44px -18px rgba(0, 0, 0, 0.6);
+}
+html:root[data-season-sky]:not([data-ambience]):not(.dark) {
+  --glass-fill: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.56),
+    rgba(255, 255, 255, 0.26) 45%,
+    rgba(255, 255, 255, 0.36)
+  );
+  --glass-filter: blur(12px) saturate(1.7) brightness(1.12);
+  --glass-rim: rgba(255, 255, 255, 0.85);
+  --glass-line: rgba(20, 24, 50, 0.13);
+  --glass-shadow: inset 0 1px 0 #fff, 0 18px 44px -20px rgba(30, 40, 80, 0.42);
+}
+html:root[data-season-sky]:not([data-ambience])
+  .og
+  :is(.og-paper, .og-glass, .dz-panel, .dz-card) {
+  --og-paper-line: var(--glass-line);
+  --og-paper-2: rgba(255, 255, 255, 0.1);
+  --og-paper-muted: var(--og-muted);
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow:
+    0 0 0 1px var(--glass-rim),
+    var(--glass-shadow);
+}
+html:root[data-season-sky]:not([data-ambience]):not(.dark)
+  .og
+  :is(.og-paper, .og-glass, .dz-panel, .dz-card) {
+  --og-paper-2: rgba(20, 24, 50, 0.06);
+}
+/* The search field, toggles and sidebar are the same glass. */
+html:root[data-season-sky]:not([data-ambience])
+  .og
+  :is(.st-search input, .og-seg) {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+/* The blur lifts the field above its icon; bring the icon back up. */
+html:root[data-season-sky] .og .st-search > svg {
+  z-index: 1;
+}
+@media (min-width: 768px) {
+  html:root[data-season-sky]:not([data-ambience]) .og .og-rail {
+    -webkit-backdrop-filter: blur(14px) saturate(1.5);
+    backdrop-filter: blur(14px) saturate(1.5);
+  }
+}
+/* Glass in glass would blur twice: the inner card is only a tint. */
+html:root[data-season-sky]:not([data-ambience])
+  .og
+  :is(.og-paper, .og-glass, .dz-panel, .dz-card)
+  :is(.og-paper, .og-glass, .dz-panel, .dz-card) {
+  background: var(--og-paper-2);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+/* Fields sit in the glass; quiet header buttons get a pane of their own. */
+html:root.dark[data-season-sky]:not([data-ambience])
+  .og
+  :is(.og-paper, .og-glass)
+  .og-input {
+  background-color: rgba(5, 7, 16, 0.42);
+}
+html:root[data-season-sky]:not([data-ambience]):not(.dark)
+  .og
+  :is(.og-paper, .og-glass)
+  .og-input {
+  background-color: rgba(255, 255, 255, 0.66);
+}
+html:root[data-season-sky] .og .og-app-main header .og-ghost {
+  background: color-mix(in srgb, var(--og-glass) 48%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+html:root[data-season-sky] .og .og-app-main header .og-ghost:hover {
+  background: color-mix(in srgb, var(--og-glass) 68%, transparent);
+}
+/* Solid cards for people who ask for them. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html:root[data-season-sky]:not([data-ambience])
+    .og
+    :is(.og-paper, .og-glass, .dz-panel, .dz-card):not(#_) {
+    background: var(--og-paper);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media print {
+  html:root[data-season-sky]
+    .og
+    :is(.og-paper, .og-glass, .dz-panel, .dz-card):not(#_) {
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+
 /* Admin and faculty: a still navy sheet with faint ruled lines. */
 .st-official {
   --sheet-1: #16233f;

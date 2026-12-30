@@ -99,6 +99,7 @@ function useNewEvents(since: number) {
       .select("id,name,created_at,clubs(name)")
       .eq("status", "approved")
       .or(liveFilter())
+      .is("archived_at", null)
       .gte("created_at", new Date(since).toISOString())
       .order("created_at", { ascending: false })
       .limit(10)

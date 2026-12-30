@@ -6,6 +6,8 @@ import type { MyInvite, MyTeam } from "@/app/api/me/teams/route";
 import type { ExploreEvent } from "@/lib/student/explore";
 import { send, useApi } from "@/components/admin/kit";
 import { shortRange } from "@/components/organizer/format";
+import { CalendarSearch, UsersRound } from "lucide-react";
+import { EmptyCard, Panel } from "@/components/shell/Page";
 import { TeamList } from "./TeamList";
 
 /** Invitations, the student's teams, and team events still open. */
@@ -41,9 +43,9 @@ export function TeamsView() {
   };
 
   return (
-    <div className="space-y-10">
+    <div className="grid items-stretch gap-4 lg:grid-cols-12">
       {(mine.error || error) && (
-        <p role="alert" className="og-note og-note--err">
+        <p role="alert" className="og-note og-note--err lg:col-span-12">
           {mine.error || error}
           {mine.error && (
             <button
@@ -58,10 +60,11 @@ export function TeamsView() {
       )}
 
       {invites.length > 0 && (
-        <section aria-labelledby="invites-h">
-          <h2 id="invites-h" className="og-h2 mb-3 !text-base">
-            Invitations
-          </h2>
+        <Panel
+          title="Invitations"
+          count={invites.length}
+          className="lg:col-span-12"
+        >
           <ul className="divide-y divide-[var(--og-line)]">
             {invites.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-3 py-3">
@@ -87,31 +90,27 @@ export function TeamsView() {
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       )}
 
-      <section aria-labelledby="teams-h">
-        <h2 id="teams-h" className="og-h2 mb-3 !text-base">
-          My teams
-        </h2>
+      <Panel title="My teams" className="lg:col-span-4">
         {!mine.data && !mine.error ? (
           <div className="og-skel h-20" />
         ) : teams.length ? (
           <TeamList teams={teams} />
         ) : (
           !mine.error && (
-            <p className="og-sub">
-              You aren&apos;t in a team yet. Pick a team event below to create
-              one or join with a code.
-            </p>
+            <EmptyCard
+              bare
+              Icon={UsersRound}
+              title="You aren't in a team yet"
+              text="Pick a team event to create one or join with a code."
+            />
           )
         )}
-      </section>
+      </Panel>
 
-      <section aria-labelledby="open-h">
-        <h2 id="open-h" className="og-h2 mb-3 !text-base">
-          Team events open now
-        </h2>
+      <Panel title="Team events open now" className="lg:col-span-8">
         {explore.error ? (
           <p role="alert" className="og-note og-note--err">
             {explore.error}
@@ -150,9 +149,14 @@ export function TeamsView() {
             ))}
           </ul>
         ) : (
-          <p className="og-sub">No team events are taking registrations.</p>
+          <EmptyCard
+            bare
+            Icon={CalendarSearch}
+            title="No open team events"
+            text="No team events are taking registrations."
+          />
         )}
-      </section>
+      </Panel>
     </div>
   );
 }

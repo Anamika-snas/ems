@@ -85,9 +85,14 @@ const FALLBACK_COVERS = [
   "/events/wc.png",
 ];
 
-export function eventCover(e: DiscoverEvent, index: number) {
+export function eventCover(
+  e: DiscoverEvent,
+  index: number,
+  prefer: "16:9" | "21:9" | "1x1" = "16:9"
+) {
   const b = e.banners ?? {};
   return (
+    b[prefer] ||
     b["16:9"] ||
     b["1x1"] ||
     b["21:9"] ||

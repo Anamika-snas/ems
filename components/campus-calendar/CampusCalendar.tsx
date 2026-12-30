@@ -119,7 +119,7 @@ function AgendaItem({
       <span className="relative size-16 shrink-0 overflow-hidden rounded-[var(--cc-r-sm)] bg-[var(--cc-hover)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={eventCover(event, index)}
+          src={eventCover(event, index, "1x1")}
           alt=""
           loading="lazy"
           className="size-full object-cover"
@@ -447,7 +447,7 @@ function EventDialog({
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgba(6,7,25,0.75)] backdrop-blur-sm" />
         {event && (
           <Dialog.Content className="cc fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100%-24px)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[var(--cc-r-lg)] border border-[var(--cc-line-strong)] bg-[var(--cc-surface)] text-[var(--cc-text)] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.7)]">
-            <div className="relative aspect-[16/8] bg-[var(--cc-raised)]">
+            <div className="relative aspect-[16/9] bg-[var(--cc-raised)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={eventCover(event, 0)}

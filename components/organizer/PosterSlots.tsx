@@ -18,6 +18,7 @@ import {
 export function PosterSlots({
   banners,
   busy,
+  waiting = [],
   disabled,
   problem,
   onPick,
@@ -26,6 +27,8 @@ export function PosterSlots({
   banners: Record<string, string> | null | undefined;
   /** The slot being uploaded or removed right now. */
   busy: PosterShape | null;
+  /** Picked, shown from this computer, and uploaded with the next save. */
+  waiting?: PosterShape[];
   disabled?: boolean;
   problem: { shape: PosterShape; text: string } | null;
   onPick: (slot: PosterSlot, file: File) => void;
@@ -107,6 +110,12 @@ export function PosterSlots({
                   <Trash2 className="size-3.5" aria-hidden />
                   Remove
                 </button>
+              )}
+              {waiting.includes(slot.shape) && !working && !err && (
+                <p role="status" className="og-sub mt-1 text-xs">
+                  Not uploaded yet. It uploads when you save the draft, which
+                  needs a name and a start date.
+                </p>
               )}
               {err && (
                 <p

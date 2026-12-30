@@ -99,7 +99,7 @@ export function ClubPageView({
   const cover =
     page.cover_url ||
     page.gallery[0]?.url ||
-    (banner ? eventCover(banner, 0) : "/events/welcome-gate.jpg");
+    (banner ? eventCover(banner, 0, "21:9") : undefined);
   const links = [
     page.links.website && {
       href: page.links.website,

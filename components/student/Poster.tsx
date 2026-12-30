@@ -2,7 +2,8 @@
 
 import { posterHues } from "@/components/organizer/format";
 import type { DiscoverEvent } from "@/components/discover/types";
-import { SafeImg } from "./SafeImg";
+import { useState } from "react";
+import { FitImg } from "./FitImg";
 
 type Ratio = "1x1" | "16:9" | "21:9";
 
@@ -16,34 +17,42 @@ export function bannerFor(
 }
 
 /**
- * Event artwork that fills its parent: the event's banner when it has one,
+ * Event artwork that fills its parent, never cropped (see FitImg): the event's banner when it has one,
  * otherwise a typographic poster in hues seeded from the event id — never
  * another event's artwork.
  */
 export function Poster({
   event,
   prefer = "16:9",
+  phone,
   eager,
 }: {
   event: Pick<DiscoverEvent, "id" | "name" | "banners">;
   prefer?: Ratio;
+  /** Shape for small screens, when the box changes shape there. */
+  phone?: Ratio;
   eager?: boolean;
 }) {
   const [a, b] = posterHues(event.id);
+  const src = bannerFor(event, prefer);
+  const [broken, setBroken] = useState<string | null>(null);
+  if (src && broken !== src)
+    return (
+      <FitImg
+        key={src}
+        src={src}
+        phoneSrc={phone && bannerFor(event, phone)}
+        loading={eager ? "eager" : "lazy"}
+        onError={() => setBroken(src)}
+      />
+    );
   return (
-    <SafeImg
-      src={bannerFor(event, prefer)}
-      alt=""
-      loading={eager ? "eager" : "lazy"}
-      fallback={
-        <span
-          className="og-card-type"
-          aria-hidden
-          style={{ ["--hue-a" as string]: a, ["--hue-b" as string]: b }}
-        >
-          <strong>{event.name}</strong>
-        </span>
-      }
-    />
+    <span
+      className="og-card-type"
+      aria-hidden
+      style={{ ["--hue-a" as string]: a, ["--hue-b" as string]: b }}
+    >
+      <strong>{event.name}</strong>
+    </span>
   );
 }

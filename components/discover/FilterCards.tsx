@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { FitImg } from "@/components/student/FitImg";
 import {
   eventCategory,
   eventCover,
@@ -25,7 +26,7 @@ export function categoryGroups(events: DiscoverEvent[], now: number) {
       ({
         name,
         count: 0,
-        cover: eventCover(e, i),
+        cover: eventCover(e, i, "1x1"),
         clubs: [],
         next: null,
       } satisfies Group);
@@ -54,7 +55,7 @@ function blurb(g: Group) {
 }
 
 /**
- * Tall image cards, one per event category. Hover (or focus) blurs the
+ * Square image cards, one per event category. Hover (or focus) blurs the
  * picture, lifts the card with a glow and reveals a short summary. Clicking
  * filters the list; clicking the active card clears the filter.
  */
@@ -103,8 +104,7 @@ export function FilterCards({
             className="fc-card"
             style={{ animationDelay: `${i * 60}ms` }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={g.cover} alt="" loading="lazy" />
+            <FitImg src={g.cover} />
             <span className="fc-shade" aria-hidden />
             <span className="fc-body">
               <span className="fc-title">{g.name}</span>

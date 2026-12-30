@@ -67,6 +67,7 @@ export default function ClubPage() {
         .eq("club_id", matched.id)
         .eq("status", "approved")
         .or(liveFilter())
+        .is("archived_at", null)
         .order("start_datetime", { ascending: true });
       setFailed(!!eventError);
       setEvents(

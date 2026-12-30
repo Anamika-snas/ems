@@ -9,6 +9,7 @@ import {
   Settings2,
   Share2,
 } from "lucide-react";
+import { FitImg } from "@/components/student/FitImg";
 import type { ClubEvent } from "@/components/club/types";
 import {
   eventPhase,
@@ -59,8 +60,7 @@ export function EventPosterCard({ event }: { event: ClubEvent }) {
         aria-label={`Open ${event.name}`}
       >
         {banner ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={banner} alt="" loading="lazy" />
+          <FitImg src={banner} />
         ) : (
           <div
             className="og-card-type"

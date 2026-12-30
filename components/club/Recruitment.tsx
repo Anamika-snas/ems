@@ -50,8 +50,11 @@ export function Recruitment({ onAccepted }: { onAccepted: () => void }) {
   const list = showAll ? all : waiting;
 
   return (
-    <section aria-labelledby="recruit-h" className="flex flex-col gap-4">
-      <h2 id="recruit-h" className="og-h2">
+    <section
+      aria-labelledby="recruit-h"
+      className="og-paper flex flex-col gap-4 p-5"
+    >
+      <h2 id="recruit-h" className="text-sm font-semibold">
         Recruitment
       </h2>
       <SettingsForm
@@ -134,7 +137,7 @@ function SettingsForm({
   };
 
   return (
-    <form onSubmit={save} className="og-glass space-y-4 p-5">
+    <form onSubmit={save} className="space-y-4">
       <fieldset className="grid gap-3 sm:grid-cols-2">
         <legend className="sr-only">Recruitment</legend>
         {MODES.map(([v, label, hint]) => (

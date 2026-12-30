@@ -13,6 +13,7 @@ import {
   rollFromEmail,
   rollProblem,
   studentDetails,
+  emailFromLogin,
 } from "@/lib/college/roll";
 
 const dec2026 = new Date(2026, 11, 7);
@@ -103,5 +104,16 @@ describe("studentDetails", () => {
       branch: null,
       year_of_study: null,
     });
+  });
+});
+
+describe("emailFromLogin", () => {
+  it("turns a bare roll number into the college email", () => {
+    expect(emailFromLogin(" 24R21A0501 ")).toBe("24r21a0501@mlrit.ac.in");
+    expect(emailFromLogin("24r21a67d2")).toBe("24r21a67d2@mlrit.ac.in");
+  });
+  it("leaves emails and other text alone", () => {
+    expect(emailFromLogin("Club@Example.com ")).toBe("club@example.com");
+    expect(emailFromLogin("someone")).toBe("someone");
   });
 });

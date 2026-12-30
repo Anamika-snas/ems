@@ -1,8 +1,10 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CalendarPlus, Search, X } from "lucide-react";
+import { EmptyCard } from "@/components/shell/Page";
 import { HeroBanner } from "@/components/discover/HeroBanner";
 import { DiscoverEventCard } from "@/components/discover/DiscoverEventCard";
 import { FilterCards } from "@/components/discover/FilterCards";
@@ -154,43 +156,43 @@ function EventsView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <HeroBanner
-        titleAs="h1"
-        image={hero ? eventCover(hero, heroIndex) : "/events/welcome-gate.jpg"}
-        eyebrow={hero && isUpcoming(hero) ? "Coming up next" : "Latest event"}
-        tags={
-          hero
-            ? [eventCategory(hero), formatEventDate(hero.start_datetime)]
-            : []
-        }
-        title={
-          hero?.name ??
-          (status === "error"
-            ? "Events are unavailable"
-            : loaded
-              ? "No events yet"
-              : "Loading events…")
-        }
-        description={
-          hero
-            ? eventBlurb(hero) ||
-              `${hero.club?.name ?? "EMS"} · ${eventLocation(hero) || "Venue TBA"}`
-            : "Workshops, challenges, summits and showcases across campus."
-        }
-        primary={{
-          label: "View event",
-          href: hero ? `/events/${hero.id}` : "/events",
-        }}
-        secondary={{
-          label: "Calendar",
-          href: "/calendar",
-          icon: (
-            <CalendarPlus className="size-3.5" strokeWidth={1.8} aria-hidden />
-          ),
-        }}
-        onPrev={spotlight.length > 1 ? () => step(-1) : undefined}
-        onNext={spotlight.length > 1 ? () => step(1) : undefined}
-      />
+      {hero ? (
+        <HeroBanner
+          titleAs="h1"
+          image={eventCover(hero, heroIndex, "21:9")}
+          phoneImage={eventCover(hero, heroIndex, "1x1")}
+          eyebrow={isUpcoming(hero) ? "Coming up next" : "Latest event"}
+          tags={[eventCategory(hero), formatEventDate(hero.start_datetime)]}
+          title={hero.name}
+          description={
+            eventBlurb(hero) ||
+            `${hero.club?.name ?? "EMS"} · ${eventLocation(hero) || "Venue TBA"}`
+          }
+          primary={{ label: "View event", href: `/events/${hero.id}` }}
+          secondary={{
+            label: "Calendar",
+            href: "/calendar",
+            icon: (
+              <CalendarPlus
+                className="size-3.5"
+                strokeWidth={1.8}
+                aria-hidden
+              />
+            ),
+          }}
+          onPrev={spotlight.length > 1 ? () => step(-1) : undefined}
+          onNext={spotlight.length > 1 ? () => step(1) : undefined}
+        />
+      ) : (
+        <header>
+          <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] sm:text-[28px]">
+            Events
+          </h1>
+          <p className="mt-1.5 text-sm text-[var(--og-muted)]">
+            Workshops, challenges, summits and showcases across campus.
+          </p>
+        </header>
+      )}
 
       {loaded && (
         <FilterCards
@@ -319,19 +321,35 @@ function EventsView() {
             message={api.error ?? "Try again."}
             onRetry={api.reload}
           />
+        ) : events.length === 0 ? (
+          <div className="mt-3">
+            <EmptyCard
+              Icon={CalendarPlus}
+              title="No events yet"
+              text="New events show here as clubs publish them."
+              action={
+                <Link href="/clubs" className="og-btn">
+                  Browse clubs
+                </Link>
+              }
+            />
+          </div>
         ) : visible.length === 0 ? (
           <p className="dz-panel mt-3 p-6 text-ui text-zinc-400">
             No events match. Try another filter or search.
           </p>
         ) : (
           <>
-            <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div
+              className={`mt-3 grid grid-cols-1 gap-4 ${visible.length > 1 ? "lg:grid-cols-2" : ""}`}
+            >
               {visible.slice(0, shown).map((e, i) => (
                 <DiscoverEventCard
                   key={e.id}
                   event={e}
                   index={i}
                   now={now}
+                  wide={visible.length === 1}
                   registration={e}
                 />
               ))}

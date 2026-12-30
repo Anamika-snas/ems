@@ -63,11 +63,11 @@ interface StudentCouncilMember {
   role: string;
   name: string;
   email: string;
-  discipline?: string;
-  semester?: string;
-  stream?: string;
-  year?: number;
-  association_with?: string;
+  discipline?: string | null;
+  semester?: string | null;
+  stream?: string | null;
+  year?: number | null;
+  association_with?: string | null;
 }
 
 interface FacultyCouncilMember {
@@ -77,10 +77,10 @@ interface FacultyCouncilMember {
   name: string;
   phone: string;
   email: string;
-  department?: string;
-  designation?: string;
-  qualification?: string;
-  experience?: number;
+  department?: string | null;
+  designation?: string | null;
+  qualification?: string | null;
+  experience?: number | null;
 }
 
 interface ProfileStats {
@@ -230,25 +230,34 @@ export default function ProfilePage() {
       setIsUpdating(true);
       setUpdateError(null);
 
-      const { error } = await db.from("clubs").upsert({
-        id: sessionUserId,
-        name: editForm.name,
-        about: editForm.about,
-        faculty_coordinator: editForm.faculty_coordinator,
-        faculty_coordinator_designation:
-          editForm.faculty_coordinator_designation,
-        owner_id: sessionUserId,
-      });
+      if (!sessionUserId) throw new Error("Sign in again to save.");
+      const name = editForm.name.trim();
+      if (!name) throw new Error("Give the club a name.");
+
+      // Update, not upsert: the club's row always exists, and an upsert would
+      // need owner_id, which clubs may not send.
+      const { data: saved, error } = await db
+        .from("clubs")
+        .update({
+          name,
+          about: editForm.about,
+          faculty_coordinator: editForm.faculty_coordinator,
+          faculty_coordinator_designation:
+            editForm.faculty_coordinator_designation,
+        })
+        .eq("id", sessionUserId)
+        .select("id");
 
       if (error) {
         setUpdateError(error.message);
         return;
       }
+      if (!saved?.length) throw new Error("Couldn't find your club to update.");
 
       // Update local state
       setProfileData({
         ...profileData,
-        name: editForm.name,
+        name,
         about: editForm.about,
         faculty_coordinator: editForm.faculty_coordinator,
         faculty_coordinator_designation:
@@ -316,11 +325,11 @@ export default function ProfilePage() {
         role: studentForm.role,
         name: studentForm.name,
         email: studentForm.email,
-        discipline: studentForm.discipline || undefined,
-        semester: studentForm.semester || undefined,
-        stream: studentForm.stream || undefined,
-        year: studentForm.year ? parseInt(studentForm.year) : undefined,
-        association_with: studentForm.association_with || undefined,
+        discipline: studentForm.discipline || null,
+        semester: studentForm.semester || null,
+        stream: studentForm.stream || null,
+        year: studentForm.year ? parseInt(studentForm.year) : null,
+        association_with: studentForm.association_with || null,
       };
 
       if (editingStudent) {
@@ -431,12 +440,12 @@ export default function ProfilePage() {
         name: facultyForm.name,
         phone: facultyForm.phone,
         email: facultyForm.email,
-        department: facultyForm.department || undefined,
-        designation: facultyForm.designation || undefined,
-        qualification: facultyForm.qualification || undefined,
+        department: facultyForm.department || null,
+        designation: facultyForm.designation || null,
+        qualification: facultyForm.qualification || null,
         experience: facultyForm.experience
           ? parseInt(facultyForm.experience)
-          : undefined,
+          : null,
       };
 
       if (editingFaculty) {
@@ -611,7 +620,7 @@ export default function ProfilePage() {
   if (isLoading) {
     return (
       <div
-        className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6"
+        className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6"
         role="status"
         aria-label="Loading profile"
       >
@@ -625,7 +634,7 @@ export default function ProfilePage() {
   const clubName = profileData?.name || session?.user?.name || "Club name";
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
           <Avatar className="size-16 shrink-0">

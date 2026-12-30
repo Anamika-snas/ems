@@ -311,11 +311,10 @@ export const POLICIES: Record<string, Policy> = {
   },
 
   clubs: {
-    actions: ["update", "upsert"],
+    // No upsert: owner_id is required on insert and clubs may not send it.
+    actions: ["update"],
     read: () => false,
     write: (ctx, row) => ownsClub(ctx, row.id),
-    prepareInsert: (ctx, row) =>
-      isAdmin(ctx) ? row : without(row, ["is_active", "owner_id"]),
     prepareUpdate: (ctx, values) =>
       isAdmin(ctx) ? values : without(values, ["is_active", "owner_id", "id"]),
   },

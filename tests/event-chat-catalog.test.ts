@@ -20,6 +20,10 @@ vi.mock("@supabase/supabase-js", () => ({
           catalog.filters(filter);
           return query;
         },
+        is: (...args: unknown[]) => {
+          catalog.filters(...args);
+          return query;
+        },
         order: () => query,
         range: () => query,
         abortSignal: async () => ({ data: catalog.data, error: null }),

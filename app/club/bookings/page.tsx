@@ -2,7 +2,8 @@
 
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Building2, CalendarCheck, CalendarX } from "lucide-react";
+import { EmptyCard, Page, Panel } from "@/components/shell/Page";
 import { clubApi } from "@/components/club/clubApi";
 import { RESOURCE_LABEL, type RESOURCE_KINDS } from "@/lib/admin/resources";
 
@@ -152,113 +153,112 @@ export default function ClubBookingsPage() {
   };
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-[-0.02em]">
-          Venues &amp; equipment
-        </h1>
-        <p className="mt-1 text-sm text-[var(--og-muted)]">
-          Ask for a hall, lab or equipment. You&apos;ll see here when the
-          college approves it.
-        </p>
-      </div>
+    <Page
+      title="Venues & equipment"
+      sub="Ask for a hall, lab or equipment. You'll see here when the college approves it."
+    >
       {!res ? (
-        <p className="flex items-center gap-2 text-sm text-[var(--og-muted)]">
-          <Loader2 className="size-4 animate-spin" aria-hidden /> Loading…
-        </p>
+        <div
+          role="status"
+          aria-label="Loading"
+          className="og-skel h-64 rounded-xl"
+        />
       ) : !res.available || res.resources.length === 0 ? (
-        <p className="og-note">
-          No venues or equipment are listed yet. Ask the college admin.
-        </p>
+        <EmptyCard
+          Icon={Building2}
+          title="No venues or equipment listed yet"
+          text="Ask the college admin to add them."
+        />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-          <form
-            onSubmit={submit}
-            className="og-paper grid gap-4 rounded-xl p-5 sm:grid-cols-2"
-          >
-            <label className="sm:col-span-2">
-              <span className="og-label">Venue or equipment</span>
-              <select
-                value={f.resource_id}
-                onChange={(e) => setF({ ...f, resource_id: e.target.value })}
-                className="og-input"
-              >
-                {res.resources.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name} · {RESOURCE_LABEL[r.kind]}
-                    {r.capacity ? ` · ${r.capacity} seats` : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="sm:col-span-2">
-              <span className="og-label">For event (optional)</span>
-              <select
-                value={f.event_id}
-                onChange={(e) => setF({ ...f, event_id: e.target.value })}
-                className="og-input"
-              >
-                <option value="">Not for one event</option>
-                {events.map((ev) => (
-                  <option key={ev.id} value={ev.id}>
-                    {ev.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="sm:col-span-2">
-              <span className="og-label">Purpose</span>
-              <input
-                required
-                minLength={3}
-                maxLength={500}
-                value={f.purpose}
-                onChange={(e) => setF({ ...f, purpose: e.target.value })}
-                className="og-input"
-              />
-            </label>
-            <label>
-              <span className="og-label">From (IST)</span>
-              <input
-                required
-                type="datetime-local"
-                value={f.start}
-                onChange={(e) => setF({ ...f, start: e.target.value })}
-                className="og-input"
-              />
-            </label>
-            <label>
-              <span className="og-label">To (IST)</span>
-              <input
-                required
-                type="datetime-local"
-                value={f.end}
-                onChange={(e) => setF({ ...f, end: e.target.value })}
-                className="og-input"
-              />
-            </label>
-            {msg && (
-              <p
-                role={msg.ok ? "status" : "alert"}
-                className={`text-sm sm:col-span-2 ${msg.ok ? "text-emerald-400" : "text-red-400"}`}
-              >
-                {msg.text}
-              </p>
-            )}
-            <div className="sm:col-span-2">
-              <button type="submit" className="og-btn" disabled={busy}>
-                {busy ? "Sending…" : "Request booking"}
-              </button>
-            </div>
-          </form>
-          <aside className="og-paper rounded-xl p-4">
-            <h2 className="text-sm font-semibold">
-              Already booked (next 60 days)
-            </h2>
+        <div className="grid gap-4 lg:grid-cols-3">
+          <Panel title="New booking" className="lg:col-span-2">
+            <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+              <label className="sm:col-span-2">
+                <span className="og-label">Venue or equipment</span>
+                <select
+                  value={f.resource_id}
+                  onChange={(e) => setF({ ...f, resource_id: e.target.value })}
+                  className="og-input"
+                >
+                  {res.resources.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name} · {RESOURCE_LABEL[r.kind]}
+                      {r.capacity ? ` · ${r.capacity} seats` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="sm:col-span-2">
+                <span className="og-label">For event (optional)</span>
+                <select
+                  value={f.event_id}
+                  onChange={(e) => setF({ ...f, event_id: e.target.value })}
+                  className="og-input"
+                >
+                  <option value="">Not for one event</option>
+                  {events.map((ev) => (
+                    <option key={ev.id} value={ev.id}>
+                      {ev.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="sm:col-span-2">
+                <span className="og-label">Purpose</span>
+                <input
+                  required
+                  minLength={3}
+                  maxLength={500}
+                  value={f.purpose}
+                  onChange={(e) => setF({ ...f, purpose: e.target.value })}
+                  className="og-input"
+                />
+              </label>
+              <label>
+                <span className="og-label">From (IST)</span>
+                <input
+                  required
+                  type="datetime-local"
+                  value={f.start}
+                  onChange={(e) => setF({ ...f, start: e.target.value })}
+                  className="og-input"
+                />
+              </label>
+              <label>
+                <span className="og-label">To (IST)</span>
+                <input
+                  required
+                  type="datetime-local"
+                  value={f.end}
+                  onChange={(e) => setF({ ...f, end: e.target.value })}
+                  className="og-input"
+                />
+              </label>
+              {msg && (
+                <p
+                  role={msg.ok ? "status" : "alert"}
+                  className={`text-sm sm:col-span-2 ${msg.ok ? "text-emerald-400" : "text-red-400"}`}
+                >
+                  {msg.text}
+                </p>
+              )}
+              <div className="sm:col-span-2">
+                <button type="submit" className="og-btn" disabled={busy}>
+                  {busy ? "Sending…" : "Request booking"}
+                </button>
+              </div>
+            </form>
+          </Panel>
+          <Panel title="Already booked (next 60 days)">
             {taken.length === 0 ? (
-              <p className="mt-2 text-sm text-[var(--og-paper-muted)]">Free.</p>
+              <EmptyCard
+                bare
+                Icon={CalendarCheck}
+                title="Free"
+                text="No bookings for this one yet."
+              />
             ) : (
-              <ul className="mt-2 space-y-2 text-sm">
+              <ul className="max-h-80 space-y-3 overflow-y-auto text-sm">
                 {taken.map((b) => (
                   <li key={b.id}>
                     <span className="tabular-nums">{t(b.starts_at)}</span> →{" "}
@@ -270,64 +270,70 @@ export default function ClubBookingsPage() {
                 ))}
               </ul>
             )}
-          </aside>
+          </Panel>
         </div>
       )}
 
-      <section className="flex flex-col gap-3">
-        <h2 className="og-h2">Your bookings</h2>
-        {!mine ? null : mine.length === 0 ? (
-          <p className="text-sm text-[var(--og-muted)]">None yet.</p>
-        ) : (
-          <div className="og-paper overflow-x-auto rounded-xl">
-            <table className="og-table">
-              <thead>
-                <tr>
-                  <th>What</th>
-                  <th>When</th>
-                  <th>Purpose</th>
-                  <th>Status</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {mine.map((b) => (
-                  <tr key={b.id}>
-                    <td>{b.resources?.name}</td>
-                    <td className="whitespace-nowrap text-xs">
-                      {t(b.starts_at)} → {t(b.ends_at)}
-                    </td>
-                    <td className="text-xs">
-                      {b.purpose}
-                      {b.events?.name ? ` · ${b.events.name}` : ""}
-                      {b.remarks && (
-                        <span className="block text-[var(--og-paper-muted)]">
-                          College: {b.remarks}
-                        </span>
-                      )}
-                    </td>
-                    <td>
-                      <span className={PILL[b.status]}>{b.status}</span>
-                    </td>
-                    <td className="text-right">
-                      {(b.status === "pending" || b.status === "approved") &&
-                        new Date(b.starts_at) > new Date() && (
-                          <button
-                            type="button"
-                            className="og-ghost text-xs"
-                            onClick={() => cancel(b)}
-                          >
-                            Cancel
-                          </button>
-                        )}
-                    </td>
+      {mine && (
+        <Panel title="Your bookings" count={mine.length}>
+          {mine.length === 0 ? (
+            <EmptyCard
+              bare
+              Icon={CalendarX}
+              title="No bookings yet"
+              text="Requests you send show here with their status."
+            />
+          ) : (
+            <div className="-mx-5 -mb-5 overflow-x-auto">
+              <table className="og-table">
+                <thead>
+                  <tr>
+                    <th>What</th>
+                    <th>When</th>
+                    <th>Purpose</th>
+                    <th>Status</th>
+                    <th />
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-    </div>
+                </thead>
+                <tbody>
+                  {mine.map((b) => (
+                    <tr key={b.id}>
+                      <td>{b.resources?.name}</td>
+                      <td className="whitespace-nowrap text-xs">
+                        {t(b.starts_at)} → {t(b.ends_at)}
+                      </td>
+                      <td className="text-xs">
+                        {b.purpose}
+                        {b.events?.name ? ` · ${b.events.name}` : ""}
+                        {b.remarks && (
+                          <span className="block text-[var(--og-paper-muted)]">
+                            College: {b.remarks}
+                          </span>
+                        )}
+                      </td>
+                      <td>
+                        <span className={PILL[b.status]}>{b.status}</span>
+                      </td>
+                      <td className="text-right">
+                        {(b.status === "pending" || b.status === "approved") &&
+                          new Date(b.starts_at) > new Date() && (
+                            <button
+                              type="button"
+                              className="og-ghost text-xs"
+                              onClick={() => cancel(b)}
+                            >
+                              Cancel
+                            </button>
+                          )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+      )}
+    </Page>
   );
 }

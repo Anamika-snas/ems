@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, Search, Trash2 } from "lucide-react";
 import { clubApi, shortDate } from "@/components/club/clubApi";
+import { Page } from "@/components/shell/Page";
 import { Recruitment } from "@/components/club/Recruitment";
 
 type Member = {
@@ -154,14 +155,10 @@ export default function ClubMembersPage() {
   };
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em]">Members</h1>
-          <p className="mt-1 text-sm text-[var(--og-muted)]">
-            Students in your club. Members get your club notices.
-          </p>
-        </div>
+    <Page
+      title="Members"
+      sub="Students in your club. Members get your club notices."
+      action={
         <button
           type="button"
           className="og-ghost h-10 px-4"
@@ -171,8 +168,8 @@ export default function ClubMembersPage() {
           <Download className="size-4" aria-hidden />
           Export CSV
         </button>
-      </div>
-
+      }
+    >
       {!available ? (
         <div className="og-note og-note--info p-4 text-sm">
           Membership needs a one-time database update (the{" "}
@@ -182,151 +179,165 @@ export default function ClubMembersPage() {
       ) : (
         <>
           <Recruitment onAccepted={load} />
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="og-search w-full max-w-xs [&_input]:h-10">
-              <span className="sr-only">Search members</span>
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Name, roll number or email"
-              />
-              <Search className="size-3.5" aria-hidden />
-            </label>
-            <label>
-              <span className="sr-only">Branch</span>
-              <select
-                value={branch}
-                onChange={(e) => setBranch(e.target.value)}
-                className="og-input h-10 w-auto"
-              >
-                <option value="all">All branches</option>
-                {branches.map((b) => (
-                  <option key={b}>{b}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="sr-only">Year</span>
-              <select
-                value={year}
-                onChange={(e) => setYear(e.target.value)}
-                className="og-input h-10 w-auto"
-              >
-                <option value="all">All years</option>
-                {years.map((y) => (
-                  <option key={y} value={y}>
-                    Year {y}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="sr-only">Role</span>
-              <select
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-                className="og-input h-10 w-auto"
-              >
-                <option value="all">All roles</option>
-                {Object.entries(ROLE_LABEL).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <span className="ml-auto text-sm text-[var(--og-muted)]">
-              {members ? `${shown.length} of ${members.length}` : ""}
-            </span>
-          </div>
+          <section
+            aria-label="Member list"
+            className="og-paper min-w-0 overflow-hidden"
+          >
+            <div className="flex flex-wrap items-center gap-2 border-b border-[var(--og-paper-line)] p-4">
+              <label className="og-search w-full max-w-xs [&_input]:h-10">
+                <span className="sr-only">Search members</span>
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Name, roll number or email"
+                />
+                <Search className="size-3.5" aria-hidden />
+              </label>
+              <label>
+                <span className="sr-only">Branch</span>
+                <select
+                  value={branch}
+                  onChange={(e) => setBranch(e.target.value)}
+                  className="og-input h-10 w-auto"
+                >
+                  <option value="all">All branches</option>
+                  {branches.map((b) => (
+                    <option key={b}>{b}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span className="sr-only">Year</span>
+                <select
+                  value={year}
+                  onChange={(e) => setYear(e.target.value)}
+                  className="og-input h-10 w-auto"
+                >
+                  <option value="all">All years</option>
+                  {years.map((y) => (
+                    <option key={y} value={y}>
+                      Year {y}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span className="sr-only">Role</span>
+                <select
+                  value={role}
+                  onChange={(e) => setRole(e.target.value)}
+                  className="og-input h-10 w-auto"
+                >
+                  <option value="all">All roles</option>
+                  {Object.entries(ROLE_LABEL).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <span className="ml-auto text-sm text-[var(--og-muted)]">
+                {members ? `${shown.length} of ${members.length}` : ""}
+              </span>
+            </div>
 
-          {error && <p className="text-sm text-red-300">{error}</p>}
+            {error && (
+              <p
+                role="alert"
+                className="px-4 pt-3 text-sm text-[var(--og-bad-text)]"
+              >
+                {error}
+              </p>
+            )}
 
-          <div className="og-paper overflow-x-auto rounded-xl">
-            <table className="og-table w-full min-w-[760px]">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Roll number</th>
-                  <th>Branch</th>
-                  <th>Year</th>
-                  <th>Role</th>
-                  <th>Joined</th>
-                  <th>
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {!members ? (
+            <div className="overflow-x-auto">
+              <table className="og-table w-full min-w-[760px]">
+                <thead>
                   <tr>
-                    <td colSpan={7} className="h-24 animate-pulse" />
+                    <th>Name</th>
+                    <th>Roll number</th>
+                    <th>Branch</th>
+                    <th>Year</th>
+                    <th>Role</th>
+                    <th>Joined</th>
+                    <th>
+                      <span className="sr-only">Actions</span>
+                    </th>
                   </tr>
-                ) : shown.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={7}
-                      className="py-10 text-center text-[var(--og-paper-muted)]"
-                    >
-                      {members.length
-                        ? "No members match."
-                        : "No members yet. Open recruitment so students can apply."}
-                    </td>
-                  </tr>
-                ) : (
-                  shown.map((m) => (
-                    <tr key={m.id}>
-                      <td>
-                        <span className="block font-medium">
-                          {m.name || "—"}
-                        </span>
-                        <span className="block text-xs text-[var(--og-paper-muted)]">
-                          {m.email}
-                        </span>
-                      </td>
-                      <td className="font-mono text-xs">{m.roll_no ?? "—"}</td>
-                      <td>{m.branch ?? "—"}</td>
-                      <td>{m.year_of_study ?? "—"}</td>
-                      <td>
-                        <select
-                          aria-label={`Role of ${m.name || m.email}`}
-                          value={m.role}
-                          disabled={busy === m.id}
-                          onChange={(e) =>
-                            setMemberRole(m, e.target.value as Member["role"])
-                          }
-                          className="og-input h-8 w-auto py-0 text-xs"
-                        >
-                          {Object.entries(ROLE_LABEL).map(([k, v]) => (
-                            <option key={k} value={k}>
-                              {v}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="text-xs text-[var(--og-paper-muted)]">
-                        {shortDate(m.joined_at)}
-                      </td>
-                      <td className="text-right">
-                        <button
-                          type="button"
-                          aria-label={`Remove ${m.name || m.email}`}
-                          disabled={busy === m.id}
-                          onClick={() => remove(m)}
-                          className="grid size-8 place-items-center rounded-md text-[var(--og-paper-muted)] hover:bg-red-500/10 hover:text-red-300"
-                        >
-                          <Trash2 className="size-4" aria-hidden />
-                        </button>
+                </thead>
+                <tbody>
+                  {!members ? (
+                    <tr>
+                      <td colSpan={7} className="h-24 animate-pulse" />
+                    </tr>
+                  ) : shown.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={7}
+                        className="py-10 text-center text-[var(--og-paper-muted)]"
+                      >
+                        {members.length
+                          ? "No members match."
+                          : "No members yet. Open recruitment so students can apply."}
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    shown.map((m) => (
+                      <tr key={m.id}>
+                        <td>
+                          <span className="block font-medium">
+                            {m.name || "—"}
+                          </span>
+                          <span className="block text-xs text-[var(--og-paper-muted)]">
+                            {m.email}
+                          </span>
+                        </td>
+                        <td className="font-mono text-xs">
+                          {m.roll_no ?? "—"}
+                        </td>
+                        <td>{m.branch ?? "—"}</td>
+                        <td>{m.year_of_study ?? "—"}</td>
+                        <td>
+                          <select
+                            aria-label={`Role of ${m.name || m.email}`}
+                            value={m.role}
+                            disabled={busy === m.id}
+                            onChange={(e) =>
+                              setMemberRole(m, e.target.value as Member["role"])
+                            }
+                            className="og-input h-8 w-auto py-0 text-xs"
+                          >
+                            {Object.entries(ROLE_LABEL).map(([k, v]) => (
+                              <option key={k} value={k}>
+                                {v}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="text-xs text-[var(--og-paper-muted)]">
+                          {shortDate(m.joined_at)}
+                        </td>
+                        <td className="text-right">
+                          <button
+                            type="button"
+                            aria-label={`Remove ${m.name || m.email}`}
+                            disabled={busy === m.id}
+                            onClick={() => remove(m)}
+                            className="grid size-8 place-items-center rounded-md text-[var(--og-paper-muted)] hover:bg-red-500/10 hover:text-red-300"
+                          >
+                            <Trash2 className="size-4" aria-hidden />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
         </>
       )}
-    </div>
+    </Page>
   );
 }

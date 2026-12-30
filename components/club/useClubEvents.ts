@@ -48,7 +48,7 @@ export function useClubEvents(sessionUserId: string | null) {
           `id, event_id, club_id, added_at, report_status, reviewer_comment, review_request,
           events (
             id, name, start_datetime, end_datetime, event_type, status,
-            created_at, description, semester, quarter, date_range, hosted
+            created_at, description, semester, quarter, date_range, hosted, archived_at
           )`
         )
         .eq("club_id", sessionUserId)
@@ -83,7 +83,13 @@ export function useClubEvents(sessionUserId: string | null) {
           } as CalendarEvent;
         })
       );
-      setCalendarEvents(enriched);
+      setCalendarEvents(
+        enriched.filter(
+          (c) =>
+            !(c.event as { archived_at?: string | null } | undefined)
+              ?.archived_at
+        )
+      );
     } catch (error) {
       logger.error("Error fetching events:", error);
       setIicEvents([]);

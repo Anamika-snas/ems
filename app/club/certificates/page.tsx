@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { Eye, Loader2, Send, Trash2, Undo2, X } from "lucide-react";
+import { Award, Eye, Loader2, Send, Trash2, Undo2, X } from "lucide-react";
 import { useClubEvents } from "@/components/club/useClubEvents";
 import { clubApi, shortDate } from "@/components/club/clubApi";
+import { EmptyCard, Page } from "@/components/shell/Page";
 import { CertificateSheet } from "@/components/certificates/CertificateSheet";
 import {
   CERT_TEMPLATES,
@@ -162,39 +163,44 @@ export default function ClubCertificatesPage() {
   };
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-[-0.02em]">
-          Certificates
-        </h1>
-        <p className="mt-1 text-sm text-[var(--og-muted)]">
-          Make certificates for an event that has ended, check them, then
-          publish. Students download them from their Certificates page.
-        </p>
+    <Page
+      title="Certificates"
+      sub="Make certificates for an event that has ended, check them, then publish. Students download them from their Certificates page."
+    >
+      <div className="og-paper p-5">
+        <label className="block max-w-xl">
+          <span className="og-label">Event</span>
+          <select
+            value={eventId}
+            onChange={(e) => setEventId(e.target.value)}
+            className="og-input mt-1.5 h-10"
+            disabled={isLoading}
+          >
+            <option value="">
+              {isLoading
+                ? "Loading your events…"
+                : ended.length
+                  ? "Pick an event that has ended"
+                  : "No finished approved events yet"}
+            </option>
+            {ended.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.name} · {shortDate(e.start_datetime)}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
-      <label className="block max-w-md">
-        <span className="og-label">Event</span>
-        <select
-          value={eventId}
-          onChange={(e) => setEventId(e.target.value)}
-          className="og-input mt-1.5 h-10"
-          disabled={isLoading}
-        >
-          <option value="">
-            {isLoading
-              ? "Loading your events…"
-              : ended.length
-                ? "Pick an event that has ended"
-                : "No finished approved events yet"}
-          </option>
-          {ended.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.name} · {shortDate(e.start_datetime)}
-            </option>
-          ))}
-        </select>
-      </label>
+      {!eventId && !isLoading && (
+        <EmptyCard
+          Icon={Award}
+          title={
+            ended.length ? "Pick an event to start" : "No finished events yet"
+          }
+          text="Choose a template, pick who gets one, then review and publish."
+        />
+      )}
 
       {error && <p className="text-sm text-red-300">{error}</p>}
       {notice && <p className="text-sm text-emerald-300">{notice}</p>}
@@ -211,8 +217,8 @@ export default function ClubCertificatesPage() {
       )}
 
       {state?.available && (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="flex min-w-0 flex-col gap-6">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="flex min-w-0 flex-col gap-4">
             {/* 1. Template */}
             <section className="og-paper rounded-xl p-4">
               <h2 className="text-sm font-semibold">1. Template</h2>
@@ -506,7 +512,7 @@ export default function ClubCertificatesPage() {
           </div>
         </div>
       )}
-    </div>
+    </Page>
   );
 }
 

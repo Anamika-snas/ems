@@ -10,7 +10,10 @@ export const metadata = {
 export default function CertificatesPage() {
   return (
     <RoleGate allow={["student"]}>
-      <StudentRailShell title="Certificates">
+      <StudentRailShell
+        title="Certificates"
+        sub="Certificates from events you took part in."
+      >
         <CertificatesView />
       </StudentRailShell>
     </RoleGate>

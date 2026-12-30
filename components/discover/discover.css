@@ -233,7 +233,8 @@
     overflow: hidden;
     background: var(--dz-surface-2);
   }
-  .dz-media > img {
+  .dz-media > img,
+  .dz-media > picture > img {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -241,7 +242,8 @@
     object-fit: cover;
     transition: transform 0.4s ease;
   }
-  .group:hover .dz-media > img {
+  .group:hover .dz-media > img,
+  .group:hover .dz-media > picture > img {
     transform: scale(1.02);
   }
   .dz-media--caption::after {
@@ -389,7 +391,7 @@
 .fc-gallery {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(150px, 1fr);
+  grid-auto-columns: minmax(170px, 300px);
   gap: 16px;
   /* room so the focus ring isn't clipped by the scroller */
   padding: 4px;
@@ -403,8 +405,7 @@
 }
 .fc-card {
   position: relative;
-  aspect-ratio: 3 / 4;
-  max-height: 300px;
+  aspect-ratio: 1;
   border-radius: 10px;
   overflow: hidden;
   text-align: left;

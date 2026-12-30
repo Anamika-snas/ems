@@ -1,38 +1,15 @@
 /*
- * Sign-in and sign-up: the form beside four real event posters, in the
- * landing page's colours and type (public/landing). Redefines the .og tokens
- * for these screens only, so the app's own accent stays as it is.
+ * Sign-in and sign-up: the form in one glass card on the seasonal picture.
+ * Colours are the app's own.
  */
 .og .au {
-  --og-ink: #0b0c0e;
-  --og-ink-2: #17181a;
-  --og-text: #eef0f3;
-  --og-muted: #a3a6ad;
-  --og-dim: #8e8f92;
-  --og-violet: #eef0f3;
-  --au-action: #eef0f3;
-  --au-action-hover: #ffffff;
-  --au-action-ink: #0b0c0e;
-  --og-line-strong: rgba(255, 255, 255, 0.2);
-
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) min(50vw, 80dvh);
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
+  padding: 0 clamp(16px, 4vw, 48px) 48px;
   color: var(--og-text);
   background: var(--og-ink);
   font-family: var(--font-host), ui-sans-serif, system-ui, sans-serif;
-}
-:root:not(.dark) .og .au {
-  --og-ink: #eef0f3;
-  --og-ink-2: #ffffff;
-  --og-text: #0b0c0e;
-  --og-muted: #555c67;
-  --og-dim: #5d6470;
-  --og-violet: #1f2de6;
-  --au-action: #1f2de6;
-  --au-action-hover: #1722b8;
-  --au-action-ink: #ffffff;
-  --og-line-strong: rgba(11, 12, 14, 0.24);
 }
 
 /* Let the seasonal sky show behind the form. */
@@ -40,17 +17,53 @@ html:root[data-season-sky] .og .au {
   background: none;
 }
 
-.og .au-main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 0 clamp(24px, 5vw, 80px) 40px;
+/* Almost clear, unlike the app's cards: there is little text here and the
+   picture is already toned down, so it can show through unblurred. */
+html:root[data-season-sky] .og .au {
+  --glass-fill: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.05),
+    rgba(255, 255, 255, 0) 45%,
+    rgba(255, 255, 255, 0.02)
+  );
+  --glass-filter: none;
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
+html:root[data-season-sky]:not(.dark) .og .au {
+  --glass-fill: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.14),
+    rgba(255, 255, 255, 0.02) 45%,
+    rgba(255, 255, 255, 0.06)
+  );
+  --glass-filter: none;
+  --glass-shadow: inset 0 1px 0 #fff;
+}
+html:root.dark[data-season-sky]:not([data-ambience])
+  .og
+  .au
+  .au-card
+  .og-input {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+html:root[data-season-sky]:not([data-ambience]):not(.dark)
+  .og
+  .au
+  .au-card
+  .og-input {
+  background-color: rgba(255, 255, 255, 0.18);
+}
+
 .og .au-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   height: 72px;
+}
+.og .au-card {
+  width: min(480px, 100%);
+  margin: auto;
+  border-radius: 20px;
 }
 .og .au-bar .og-brand,
 .og .au-bar .og-auth-theme {
@@ -67,25 +80,23 @@ html:root[data-season-sky] .og .au {
   background: none;
 }
 .og .au-form {
-  width: min(400px, 100%);
-  margin: auto;
-  padding: 24px 0;
+  padding: 40px 44px;
 }
 .og .au-form h1 {
-  font-size: clamp(36px, 3.4vw, 48px);
+  font-size: clamp(28px, 3vw, 36px);
   font-weight: 500;
-  line-height: 1.05;
-  letter-spacing: -0.035em;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
 }
 .og .au-lead {
-  margin-top: 12px;
-  font-size: 16px;
+  margin-top: 8px;
+  font-size: 15px;
   color: var(--og-muted);
 }
 .og .au-fields {
   display: grid;
   gap: 20px;
-  margin-top: 32px;
+  margin-top: 28px;
 }
 .og .au .og-label {
   font-size: 14px;
@@ -105,36 +116,33 @@ html:root[data-season-sky] .og .au {
 .og .au .og-input[aria-invalid="true"] {
   border-color: var(--og-bad);
 }
-/* Saved passwords: keep the field's own colours, not the browser's blue. */
+/* Saved passwords: browsers paint these fields a solid colour. Holding that
+   change back for hours keeps the glass showing. */
 .og .au .og-input:-webkit-autofill {
   -webkit-text-fill-color: var(--og-text);
-  box-shadow: inset 0 0 0 48px var(--og-ink-2);
+  caret-color: var(--og-text);
+  border-color: var(--og-line-strong);
+  transition: background-color 99999s;
+}
+.og .au .og-input:-webkit-autofill:focus {
+  border-color: var(--og-violet);
 }
 .og .au-submit {
   width: 100%;
   height: 48px;
   margin-top: 28px;
-  border-radius: 99px;
+  border-radius: 10px;
   font-size: 16px;
-  color: var(--au-action-ink);
-  background: var(--au-action);
-}
-.og .au-submit:hover:not(:disabled) {
-  background: var(--au-action-hover);
 }
 .og .au-submit:active:not(:disabled) {
   transform: scale(0.985);
 }
-.og .au-submit:focus-visible,
 .og .au-link:focus-visible,
 .og .au-bar a:focus-visible,
 .og .au-eye:focus-visible {
   outline: 2px solid var(--og-violet);
   outline-offset: 2px;
   border-radius: 8px;
-}
-.og .au-submit:focus-visible {
-  border-radius: 99px;
 }
 .og .au-link {
   display: inline-flex;
@@ -185,58 +193,12 @@ html:root[data-season-sky] .og .au {
   font-size: 14px;
 }
 
-/* Posters are 4:5. The column is as wide as two rows of them are tall. */
-.og .au-posters {
-  position: sticky;
-  top: 0;
-  align-self: start;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: center;
-  gap: 12px;
-  height: 100dvh;
-  padding: 16px 16px 16px 0;
-}
-.og .au-posters img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
-  border-radius: 12px;
-}
-
-/* Tablets and phones: form first, the posters in one row under it. */
-@media (max-width: 899px) {
-  .og .au {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 1fr auto;
-  }
-  .og .au-main {
-    padding-bottom: 16px;
-  }
-  .og .au-bar {
-    height: 64px;
-  }
-  .og .au-posters {
-    position: static;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    width: min(400px, 100% - 48px);
-    height: auto;
-    margin: 0 auto;
-    /* Room for the chat button, which would sit on the last poster. */
-    padding: 0 0 88px;
-  }
-  .og .au-posters img {
-    border-radius: 8px;
-  }
-}
-/* On phones the chat button floats higher up, over the menu bar's place. */
+/* On phones the chat button floats higher up; leave it room. */
 @media (max-width: 767px) {
-  .og .au-form {
-    padding: 8px 0;
-  }
-  .og .au-posters {
+  .og .au {
     padding-bottom: 140px;
+  }
+  .og .au-form {
+    padding: 28px 24px;
   }
 }

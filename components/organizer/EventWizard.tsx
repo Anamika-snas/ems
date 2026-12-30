@@ -334,6 +334,10 @@ function stepErrors(step: StepId, f: Form): Record<string, string> {
   return e;
 }
 
+type Waiting = Partial<
+  Record<PosterShape, { slot: PosterSlot; file: File; url: string }>
+>;
+
 /**
  * Club event form in steps: details → eligibility → date & venue →
  * registration → rules → review. Saves as a draft at any time; "Submit"
@@ -364,13 +368,22 @@ export function EventWizard({ eventId }: { eventId?: string }) {
   const [dirty, setDirty] = useState(false);
   const [departments, setDepartments] = useState<Dept[]>([]);
   const [clubName, setClubName] = useState<string>("");
-  const [banner, setBanner] = useState<string | null>(null);
   // Which poster slot is uploading, and why the last file was turned down.
   const [posterBusy, setPosterBusy] = useState<PosterShape | null>(null);
   const [posterProblem, setPosterProblem] = useState<{
     shape: PosterShape;
     text: string;
   } | null>(null);
+  // Posters picked but not uploaded yet, with a local preview. The ref is for
+  // reading the latest ones inside a save.
+  const [waiting, setWaiting] = useState<Waiting>({});
+  const waitingRef = useRef<Waiting>({});
+  const keepWaiting = useCallback((next: Waiting) => {
+    for (const [shape, p] of Object.entries(waitingRef.current))
+      if (next[shape as PosterShape]?.url !== p.url) URL.revokeObjectURL(p.url);
+    waitingRef.current = next;
+    setWaiting(next);
+  }, []);
   // The club's colour pick for the event page (a key from sky-themes, or
   // "custom" with its own three colours), and whether it changed since the
   // last save: an unchanged pick is not written.
@@ -427,7 +440,6 @@ export function EventWizard({ eventId }: { eventId?: string }) {
         const r = data as EventRow;
         setRow(r);
         setForm(fromRow(r));
-        setBanner(cardBanner(r.banners as Record<string, string> | null));
         setSky(skyThemeOf(r.theme_colors)?.key ?? null);
         setSkyColors(customColorsOf(r.theme_colors));
       });
@@ -462,6 +474,47 @@ export function EventWizard({ eventId }: { eventId?: string }) {
     row?.status === "under_review" || row?.status === "pending_approval";
   const stepIndex = STEPS.findIndex((s) => s.id === step);
 
+  /**
+   * Uploads the posters picked so far. One that fails stays picked, with the
+   * reason under it, and is tried again on the next save.
+   */
+  const uploadWaiting = useCallback(
+    async (target: string, current: Record<string, string> | null) => {
+      let banners = current;
+      if (Object.keys(waitingRef.current).length) setPosterProblem(null);
+      try {
+        for (const { slot, file } of Object.values(waitingRef.current)) {
+          setPosterBusy(slot.shape);
+          try {
+            banners = await uploadPoster({
+              eventId: target,
+              slot,
+              file,
+              current: banners,
+            });
+          } catch (e) {
+            const text = e instanceof Error ? e.message : "Upload failed.";
+            setPosterProblem({ shape: slot.shape, text });
+            setNote({
+              kind: "err",
+              text: `${slot.title} didn't upload: ${text}`,
+            });
+            return false;
+          }
+          const saved = banners;
+          setRow((r) => (r ? { ...r, banners: saved } : r));
+          const rest = { ...waitingRef.current };
+          delete rest[slot.shape];
+          keepWaiting(rest);
+        }
+        return true;
+      } finally {
+        setPosterBusy(null);
+      }
+    },
+    [keepWaiting]
+  );
+
   const save = useCallback(
     async (quiet = false): Promise<string | null> => {
       if (!form.name.trim()) {
@@ -475,9 +528,7 @@ export function EventWizard({ eventId }: { eventId?: string }) {
         setErrors((e) => ({ ...e, start_date: "Pick the start date." }));
         setNote({
           kind: "err",
-          text: quiet
-            ? "Set the start date under “Date & venue” first, then upload the poster."
-            : "Set the start date under “Date & venue” to save a draft.",
+          text: "Set the start date under “Date & venue” to save a draft.",
         });
         if (!quiet) setStep("schedule");
         return null;
@@ -485,6 +536,8 @@ export function EventWizard({ eventId }: { eventId?: string }) {
       setBusy("save");
       setNote(null);
       const picksAtStart = skyPicks.current;
+      let savedId = id;
+      let banners = (row?.banners ?? null) as Record<string, string> | null;
       try {
         const values: Record<string, unknown> = toRow(form);
         const colours = skyTouched
@@ -504,6 +557,8 @@ export function EventWizard({ eventId }: { eventId?: string }) {
             .single();
           if (error) throw error;
           const created = data as EventRow;
+          savedId = created.id;
+          banners = (created.banners ?? null) as Record<string, string> | null;
           setId(created.id);
           setRow(created);
           window.history.replaceState(
@@ -517,8 +572,13 @@ export function EventWizard({ eventId }: { eventId?: string }) {
         const newerPick = skyPicks.current !== picksAtStart;
         setDirty(newerPick);
         setSkyTouched(newerPick);
+        if (!savedId) return null;
+        if (!(await uploadWaiting(savedId, banners))) {
+          setDirty(true);
+          return null;
+        }
         if (!quiet) setNote({ kind: "ok", text: "Draft saved." });
-        return id ?? (window.location.pathname.split("/")[3] || null);
+        return savedId;
       } catch (e) {
         const err = e as { code?: string; message?: string };
         logger.error("[event-form] save failed:", err?.message);
@@ -536,7 +596,7 @@ export function EventWizard({ eventId }: { eventId?: string }) {
         setBusy(null);
       }
     },
-    [form, id, row, sky, skyColors, skyTouched]
+    [form, id, row, sky, skyColors, skyTouched, uploadWaiting]
   );
 
   const go = (next: StepId) => {
@@ -590,42 +650,45 @@ export function EventWizard({ eventId }: { eventId?: string }) {
     }
   };
 
-  /** Checks a poster against its slot, uploads it, and keeps the others. */
-  const uploadPosterFile = async (slot: PosterSlot, file: File) => {
+  /**
+   * Shows a picked poster at once. It uploads now if there is a draft to put
+   * it on, or else with the first save (a draft needs a name and a date).
+   */
+  const pickPoster = async (slot: PosterSlot, file: File) => {
     setPosterProblem(null);
     const problem = await checkPosterFile(slot, file);
     if (problem) {
       setPosterProblem({ shape: slot.shape, text: problem });
       return;
     }
-    const target = id ?? (await save(true));
-    if (!target) return;
-    setBusy("upload");
-    setPosterBusy(slot.shape);
-    try {
-      const banners = await uploadPoster({
-        eventId: target,
-        slot,
-        file,
-        current: row?.banners as Record<string, string> | null,
-      });
-      setRow((r) => (r ? { ...r, banners } : r));
-      setBanner(cardBanner(banners));
-      setNote({ kind: "ok", text: `${slot.title} uploaded.` });
-    } catch (e) {
-      setNote({
-        kind: "err",
-        text: e instanceof Error ? e.message : "Upload failed.",
-      });
-    } finally {
-      setBusy(null);
-      setPosterBusy(null);
+    keepWaiting({
+      ...waitingRef.current,
+      [slot.shape]: { slot, file, url: URL.createObjectURL(file) },
+    });
+    if (!id) {
+      setDirty(true);
+      if (form.name.trim() && form.start_date) await save(true);
+      return;
     }
+    setBusy("upload");
+    const ok = await uploadWaiting(
+      id,
+      row?.banners as Record<string, string> | null
+    );
+    setBusy(null);
+    if (ok) setNote({ kind: "ok", text: `${slot.title} uploaded.` });
+    else setDirty(true);
   };
 
   const removePosterFile = async (slot: PosterSlot) => {
-    if (!id) return;
     setPosterProblem(null);
+    if (waitingRef.current[slot.shape]) {
+      const rest = { ...waitingRef.current };
+      delete rest[slot.shape];
+      keepWaiting(rest);
+      return;
+    }
+    if (!id) return;
     setBusy("upload");
     setPosterBusy(slot.shape);
     try {
@@ -635,7 +698,6 @@ export function EventWizard({ eventId }: { eventId?: string }) {
         current: row?.banners as Record<string, string> | null,
       });
       setRow((r) => (r ? { ...r, banners } : r));
-      setBanner(cardBanner(banners));
       setNote({ kind: "ok", text: `${slot.title} removed.` });
     } catch (e) {
       setNote({
@@ -792,6 +854,14 @@ export function EventWizard({ eventId }: { eventId?: string }) {
     </fieldset>
   );
 
+  const waitingUrls = Object.fromEntries(
+    Object.entries(waiting).map(([shape, p]) => [shape, p.url])
+  );
+  const shownBanners = {
+    ...((row?.banners ?? {}) as Record<string, string>),
+    ...waitingUrls,
+  };
+  const shownBanner = cardBanner(shownBanners);
   const deptName = (d?: string) =>
     departments.find((x) => x.id === d)?.code ?? "—";
   const fee = Math.max(Number(form.registration_fee) || 0, 0);
@@ -935,11 +1005,12 @@ export function EventWizard({ eventId }: { eventId?: string }) {
             <div className="md:col-span-2">
               <p className="og-label">Event posters</p>
               <PosterSlots
-                banners={row?.banners as Record<string, string> | null}
+                banners={shownBanners}
+                waiting={Object.keys(waiting) as PosterShape[]}
                 busy={posterBusy}
                 disabled={locked}
                 problem={posterProblem}
-                onPick={(slot, file) => void uploadPosterFile(slot, file)}
+                onPick={(slot, file) => void pickPoster(slot, file)}
                 onRemove={(slot) => void removePosterFile(slot)}
               />
             </div>
@@ -949,7 +1020,7 @@ export function EventWizard({ eventId }: { eventId?: string }) {
                 value={sky}
                 disabled={locked}
                 customColors={skyColors}
-                posterUrl={banner}
+                posterUrl={shownBanner}
                 onChange={(key) => {
                   setSky(key);
                   pickedSky();
@@ -965,7 +1036,7 @@ export function EventWizard({ eventId }: { eventId?: string }) {
               </p>
               <SkyPreview
                 theme={resolveSky(sky, skyColors)}
-                posterUrl={banner}
+                posterUrl={shownBanner}
                 seed={id ?? "new-event"}
               />
             </div>
@@ -1456,10 +1527,10 @@ export function EventWizard({ eventId }: { eventId?: string }) {
             <p className="og-sub text-xs uppercase tracking-wider">
               Preview — how students will see it
             </p>
-            {banner && (
+            {shownBanner && (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={banner}
+                src={shownBanner}
                 alt=""
                 className="mt-3 aspect-video w-full rounded-lg object-cover"
               />

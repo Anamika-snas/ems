@@ -4,12 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Award,
+  Bell,
   BellOff,
   CalendarClock,
   CalendarPlus,
   CheckCircle2,
   Clock,
   Lightbulb,
+  Mail,
   Megaphone,
   RefreshCw,
   Star,
@@ -19,7 +21,7 @@ import {
 } from "lucide-react";
 import type { NotificationKind } from "@/lib/notifications";
 import { send, useApi } from "@/components/admin/kit";
-import { EmptyState, ErrorState } from "@/components/discover/LoadStates";
+import { ErrorState } from "@/components/discover/LoadStates";
 import { useAnnouncements } from "@/components/announcements/AnnouncementFeed";
 import { ComputedNotifications } from "./ComputedNotifications";
 
@@ -60,10 +62,10 @@ const ICON: Record<Item["kind"], LucideIcon> = {
 };
 
 const GROUPS = [
-  ["all", "All"],
-  ["unread", "Unread"],
-  ["events", "Events"],
-  ["clubs", "Clubs and notices"],
+  ["all", "All", Bell],
+  ["unread", "Unread", Mail],
+  ["events", "Events", Ticket],
+  ["clubs", "Clubs and notices", Megaphone],
 ] as const;
 type Group = (typeof GROUPS)[number][0];
 const CLUB_KINDS = new Set<Item["kind"]>(["recruitment", "notice"]);
@@ -119,15 +121,17 @@ export function NotificationCentre() {
   }, [api.data, notices.list]);
 
   const unread = items.filter((i) => !i.read);
-  const list = items.filter((i) =>
-    group === "unread"
-      ? !i.read
-      : group === "events"
-        ? !CLUB_KINDS.has(i.kind)
-        : group === "clubs"
-          ? CLUB_KINDS.has(i.kind)
-          : true
-  );
+  const inGroup = (g: Group) =>
+    items.filter((i) =>
+      g === "unread"
+        ? !i.read
+        : g === "events"
+          ? !CLUB_KINDS.has(i.kind)
+          : g === "clubs"
+            ? CLUB_KINDS.has(i.kind)
+            : true
+    );
+  const list = inGroup(group);
 
   const mark = async (which: Item[], read: boolean) => {
     const ids = (from: Item["from"]) =>
@@ -170,13 +174,13 @@ export function NotificationCentre() {
   };
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold leading-tight tracking-[-0.02em] sm:text-[28px]">
             Notifications
           </h1>
-          <p className="mt-1.5 text-sm text-zinc-400" role="status">
+          <p className="mt-1.5 text-sm text-[var(--og-muted)]" role="status">
             {api.data?.available
               ? unread.length
                 ? `${unread.length} unread`
@@ -216,13 +220,14 @@ export function NotificationCentre() {
       ) : !api.data.available ? (
         <ComputedNotifications />
       ) : (
-        <>
+        <div className="grid items-start gap-4 lg:grid-cols-12">
+          {/* A row that scrolls on phones, a side list from `lg` up. */}
           <div
             role="group"
             aria-label="Show"
-            className="og-seg self-start overflow-x-auto"
+            className="og-paper flex min-w-0 gap-1 overflow-x-auto p-2 lg:col-span-3 lg:flex-col"
           >
-            {GROUPS.map(([id, label]) => (
+            {GROUPS.map(([id, label, Icon]) => (
               <button
                 key={id}
                 type="button"
@@ -231,51 +236,70 @@ export function NotificationCentre() {
                   setGroup(id);
                   setShown(PAGE);
                 }}
+                className={`flex h-10 shrink-0 items-center gap-2.5 rounded-lg px-3 text-sm whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--og-violet-2)] ${
+                  group === id
+                    ? "bg-[var(--og-line)] font-semibold"
+                    : "text-[var(--og-muted)] hover:bg-[var(--og-paper-2)]"
+                }`}
               >
+                <Icon
+                  className="size-4 shrink-0 text-[var(--og-violet-2)]"
+                  aria-hidden
+                />
                 {label}
+                <span className="ml-auto pl-1 text-xs tabular-nums">
+                  {inGroup(id).length}
+                </span>
               </button>
             ))}
           </div>
-          {notices.error && !notices.list && (
-            <p role="alert" className="og-note og-note--err">
-              College and club notices didn&apos;t load.
-              <button
-                type="button"
-                onClick={notices.reload}
-                className="ml-auto underline"
-              >
-                Retry
-              </button>
-            </p>
-          )}
-          {list.length === 0 ? (
-            <EmptyState
-              icon={<BellOff className="size-5" aria-hidden />}
-              title={group === "unread" ? "Nothing unread" : "Nothing here yet"}
-              message="Registrations, reminders, event changes and club news show up here."
-              action={
-                <Link href="/events" className="dz-btn dz-btn--ghost">
+          <div className="flex min-w-0 flex-col gap-4 lg:col-span-9">
+            {notices.error && !notices.list && (
+              <p role="alert" className="og-note og-note--err">
+                College and club notices didn&apos;t load.
+                <button
+                  type="button"
+                  onClick={notices.reload}
+                  className="ml-auto underline"
+                >
+                  Retry
+                </button>
+              </p>
+            )}
+            {list.length === 0 ? (
+              <div className="og-paper grid min-h-80 place-content-center justify-items-center gap-2 p-6 text-center lg:min-h-[26rem]">
+                <span className="mb-2 grid size-12 place-items-center rounded-full bg-[var(--og-paper-2)] text-[var(--og-violet-2)]">
+                  <BellOff className="size-5" aria-hidden />
+                </span>
+                <p className="font-semibold">
+                  {group === "unread" ? "Nothing unread" : "Nothing here yet"}
+                </p>
+                <p className="max-w-sm text-sm text-[var(--og-muted)]">
+                  Registrations, reminders, event changes and club news show up
+                  here.
+                </p>
+                <Link href="/events" className="og-btn mt-3">
                   Explore events
                 </Link>
-              }
-            />
-          ) : (
-            <ul className="divide-y divide-[var(--og-line)]">
-              {list.slice(0, shown).map((n) => (
-                <Row key={`${n.from}-${n.id}`} n={n} onMark={mark} />
-              ))}
-            </ul>
-          )}
-          {list.length > shown && (
-            <button
-              type="button"
-              className="dz-btn dz-btn--ghost self-center"
-              onClick={() => setShown(shown + PAGE)}
-            >
-              Show older
-            </button>
-          )}
-        </>
+              </div>
+            ) : (
+              <ul className="og-paper divide-y divide-[var(--og-paper-line)] px-5 py-1.5">
+                {list.slice(0, shown).map((n) => (
+                  <Row key={`${n.from}-${n.id}`} n={n} onMark={mark} />
+                ))}
+              </ul>
+            )}
+            {list.length > shown && (
+              <button
+                type="button"
+                className="dz-btn dz-btn--ghost self-center"
+                onClick={() => setShown(shown + PAGE)}
+              >
+                Show older
+              </button>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
@@ -297,7 +321,7 @@ function Row({
   );
   return (
     <li className="flex items-start gap-3.5 py-3.5">
-      <span className="relative mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-white/[0.06] text-zinc-300">
+      <span className="relative mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-[var(--og-paper-2)] text-[var(--og-violet-2)]">
         <Icon className="size-4" aria-hidden />
         {!n.read && (
           <span
@@ -319,7 +343,7 @@ function Row({
           title
         )}
         {n.body && (
-          <p className="mt-0.5 whitespace-pre-line text-ui text-zinc-400">
+          <p className="mt-0.5 whitespace-pre-line text-ui text-[var(--og-muted)]">
             {n.body}
           </p>
         )}
@@ -331,7 +355,7 @@ function Row({
       {(!n.read || n.from === "stored") && (
         <button
           type="button"
-          className="shrink-0 py-1 text-xs text-zinc-400 hover:text-white"
+          className="shrink-0 py-1 text-xs text-[var(--og-muted)] hover:text-[var(--og-text)]"
           onClick={() => onMark([n], !n.read)}
         >
           {n.read ? "Mark unread" : "Mark read"}

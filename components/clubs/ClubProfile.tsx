@@ -7,6 +7,8 @@ import { toUserRole } from "@/components/discover/useUserRole";
 import { ApplyPanel, FollowButton, type JoinInfo } from "./JoinPanel";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { FitImg } from "@/components/student/FitImg";
+import { clubGradient } from "@/lib/clubs/cover";
 import {
   ArrowLeft,
   CalendarDays,
@@ -187,7 +189,7 @@ export function ClubProfile({
   const cover =
     page.cover_url ||
     page.gallery[0]?.url ||
-    (events[0] ? eventCover(events[0], 0) : "");
+    (events[0] ? eventCover(events[0], 0, "21:9") : "");
   const links = [
     page.links.website && {
       href: page.links.website,
@@ -251,10 +253,17 @@ export function ClubProfile({
 
       {/* ── Header ─────────────────────────────────────────────── */}
       <header className="dz-panel overflow-hidden !p-0">
-        <div className="relative h-36 bg-[var(--dz-surface-2)] sm:h-48">
-          {cover && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={cover} alt="" className="size-full object-cover" />
+        <div
+          className={`relative overflow-hidden bg-[var(--dz-surface-2)] ${cover ? "dz-media aspect-[21/9]" : "h-36 sm:h-48"}`}
+        >
+          {cover ? (
+            <FitImg key={cover} src={cover} loading="eager" />
+          ) : (
+            <div
+              aria-hidden
+              className="size-full"
+              style={{ background: clubGradient(club.name, page.accent) }}
+            />
           )}
           <div
             aria-hidden
@@ -818,8 +827,7 @@ function EventGrid({ events, now }: { events: ClubEvent[]; now: Date }) {
         return (
           <li key={e.id} className="dz-card flex flex-col overflow-hidden">
             <div className="dz-media aspect-[16/9]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={eventCover(e, i)} alt="" loading="lazy" />
+              <FitImg src={eventCover(e, i)} />
               <span
                 className={`dz-chip dz-dark-chip absolute left-3 top-3 z-10 ${toneClass[STAGE_TONE[stage]]}`}
               >

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Star } from "lucide-react";
+import { EmptyCard, Panel } from "@/components/shell/Page";
 import type { MyRegistrationRow } from "@/app/api/me/registrations/route";
 import { useApi } from "@/components/admin/kit";
 import { shortRange } from "@/components/organizer/format";
@@ -40,25 +42,23 @@ export function FeedbackList() {
     {
       id: "todo",
       title: "Waiting for you",
+      none: "Nothing to rate",
       rows: attended.filter((r) => !r.feedback_given),
-      empty:
-        "Nothing to rate. After you attend an event and it ends, it shows up here.",
+      empty: "After you attend an event and it ends, it shows up here.",
     },
     {
       id: "done",
       title: "Sent",
+      none: "Nothing sent yet",
       rows: attended.filter((r) => r.feedback_given),
-      empty: "You haven't sent any feedback yet.",
+      empty: "Feedback you give shows here.",
     },
   ];
 
   return (
-    <div className="space-y-10">
+    <div className="grid gap-4 lg:grid-cols-2">
       {groups.map((g) => (
-        <section key={g.id} aria-labelledby={`${g.id}-h`}>
-          <h2 id={`${g.id}-h`} className="og-h2 mb-3 !text-base">
-            {g.title}
-          </h2>
+        <Panel key={g.id} title={g.title} count={g.rows.length}>
           {g.rows.length ? (
             <ul className="divide-y divide-[var(--og-line)]">
               {g.rows.map((r) => (
@@ -94,9 +94,9 @@ export function FeedbackList() {
               ))}
             </ul>
           ) : (
-            <p className="og-sub">{g.empty}</p>
+            <EmptyCard bare Icon={Star} title={g.none} text={g.empty} />
           )}
-        </section>
+        </Panel>
       ))}
     </div>
   );

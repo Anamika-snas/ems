@@ -61,6 +61,10 @@ function fakeDb() {
         filters.push((r) => v.includes(r[c]));
         return q;
       },
+      is(c: string, v: null) {
+        filters.push((r) => (r[c] ?? null) === v);
+        return q;
+      },
       order() {
         return q;
       },
@@ -181,6 +185,18 @@ describe("select", () => {
     expect((f as { data: Row[] }).data).toHaveLength(4);
     const s = await run(student, { table: "events", action: "select" });
     expect((s as { data: Row[] }).data).toEqual([]);
+  });
+
+  it("lists leave out archived events; one asked for by id still opens", async () => {
+    tables.events.find((e) => e.id === "eA2")!.archived_at = "2026-12-30";
+    const list = await run(clubA, { table: "events", action: "select" });
+    expect((list as { data: Row[] }).data.map((r) => r.id)).toEqual(["eA"]);
+    const one = await run(clubA, {
+      table: "events",
+      action: "select",
+      filters: [{ column: "id", op: "eq", value: "eA2" }],
+    });
+    expect((one as { data: Row[] }).data.map((r) => r.id)).toEqual(["eA2"]);
   });
 
   it("registrations: event's club, or the student's own", async () => {
@@ -448,23 +464,33 @@ describe("child rows", () => {
   });
 
   it("club profile: own row only, no self-unblock", async () => {
-    expect(
-      (
-        await run(clubB, {
-          table: "clubs",
-          action: "upsert",
-          values: { id: "clubA", name: "x" },
-        })
-      ).status
-    ).toBe(403);
+    const save = (actor: Actor) =>
+      run(actor, {
+        table: "clubs",
+        action: "update",
+        values: { name: "New", about: "Hi", is_active: true, owner_id: "z" },
+        filters: [{ op: "eq", column: "id", value: "clubA" }],
+        returning: "*",
+        single: "single",
+      });
+    tables.clubs = [{ id: "clubA", name: "A", owner_id: "clubA" }];
+    expect((await save(clubB)).status).toBe(403);
+    expect(tables.clubs[0].name).toBe("A");
+    expect(((await save(clubA)) as { data: Row }).data).toEqual({
+      id: "clubA",
+      name: "New",
+      about: "Hi",
+      owner_id: "clubA",
+    });
+  });
+
+  it("clubs can't be upserted: the insert half would lack owner_id", async () => {
     const r = await run(clubA, {
       table: "clubs",
       action: "upsert",
-      values: { id: "clubA", name: "A", is_active: true },
-      returning: "*",
-      single: "single",
+      values: { id: "clubA", name: "A" },
     });
-    expect((r as { data: Row }).data).toEqual({ id: "clubA", name: "A" });
+    expect(r.status).not.toBe(200);
   });
 });
 

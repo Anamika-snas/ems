@@ -37,7 +37,8 @@ export const POSTER_SLOTS: readonly PosterSlot[] = [
     width: 1280,
     height: 720,
     minWidth: 960,
-    usedOn: "Event cards on the Events page and on your club page.",
+    usedOn:
+      "Event cards on the Events page, your club page, the calendar and search.",
   },
   {
     shape: "21:9",
@@ -49,7 +50,7 @@ export const POSTER_SLOTS: readonly PosterSlot[] = [
     height: 900,
     minWidth: 1260,
     usedOn:
-      "Top of the registration panel when a student opens your event. Also the home page and the past-events strip.",
+      "The big banner on the home and Events pages, the top of the registration panel, and the past-events strip.",
   },
   {
     shape: "1x1",
@@ -61,7 +62,7 @@ export const POSTER_SLOTS: readonly PosterSlot[] = [
     height: 1080,
     minWidth: 600,
     usedOn:
-      "The full poster in the event's About section, and the tiles on the home page.",
+      "The home page tiles, the big banner on phones, the dashboard, and the event's About section.",
   },
 ];
 

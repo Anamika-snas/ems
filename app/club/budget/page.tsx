@@ -2,7 +2,16 @@
 
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import {
+  CheckCircle2,
+  Hourglass,
+  Landmark,
+  Plus,
+  ReceiptText,
+  Trash2,
+  Wallet,
+} from "lucide-react";
+import { EmptyCard, Page, Panel, StatCards } from "@/components/shell/Page";
 import { clubApi, shortDate } from "@/components/club/clubApi";
 import {
   inr,
@@ -90,92 +99,97 @@ export default function ClubBudgetPage() {
     .reduce((s, r) => s + Number(r.amount_requested), 0);
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em]">Budget</h1>
-          <p className="mt-1 text-sm text-[var(--og-muted)]">
-            Ask the college for money for your events and add the bills
-            afterwards.
-          </p>
+    <Page
+      title="Budget"
+      sub="Ask the college for money for your events and add the bills afterwards."
+      action={
+        <div className="flex flex-wrap gap-2">
+          <select
+            aria-label="Semester"
+            value={semester}
+            onChange={(e) => setSemester(e.target.value)}
+            className="og-input h-10 w-auto"
+          >
+            {semesters().map((s) => (
+              <option key={s.key} value={s.key}>
+                {semesterLabel(s.key)}
+              </option>
+            ))}
+          </select>
+          {data?.available && !form && (
+            <button
+              type="button"
+              className="og-btn h-10 px-4"
+              onClick={() => setForm(true)}
+            >
+              <Plus className="size-4" aria-hidden /> New request
+            </button>
+          )}
         </div>
-        <select
-          aria-label="Semester"
-          value={semester}
-          onChange={(e) => setSemester(e.target.value)}
-          className="og-input h-10 w-auto"
-        >
-          {semesters().map((s) => (
-            <option key={s.key} value={s.key}>
-              {semesterLabel(s.key)}
-            </option>
-          ))}
-        </select>
-      </div>
-
+      }
+    >
       {error && (
         <p role="alert" className="og-note text-[var(--og-bad,#f87171)]">
           {error}
         </p>
       )}
       {!data ? (
-        <p className="flex items-center gap-2 text-sm text-[var(--og-muted)]">
-          <Loader2 className="size-4 animate-spin" aria-hidden /> Loading…
-        </p>
+        <div
+          role="status"
+          aria-label="Loading"
+          className="og-skel h-64 rounded-xl"
+        />
       ) : !data.available ? (
-        <p className="og-note">
-          Budgets are not set up yet. Ask the college admin.
-        </p>
+        <EmptyCard
+          Icon={Wallet}
+          title="Budgets are not set up yet"
+          text="Ask the college admin."
+        />
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--og-line)] bg-[var(--og-line)] sm:grid-cols-4">
-            {[
-              [
-                "Allocated",
-                data.allocation ? inr(data.allocation.allocated) : "Not set",
-              ],
-              ["Approved", inr(approved)],
-              [
-                "Left",
-                data.allocation
+          <StatCards
+            items={[
+              {
+                label: "Allocated",
+                value: data.allocation
+                  ? inr(data.allocation.allocated)
+                  : "Not set",
+                Icon: Landmark,
+              },
+              { label: "Approved", value: inr(approved), Icon: CheckCircle2 },
+              {
+                label: "Left",
+                value: data.allocation
                   ? inr(data.allocation.allocated - approved)
                   : "—",
-              ],
-              ["Waiting", inr(pending)],
-            ].map(([k, v]) => (
-              <div key={k} className="bg-[var(--og-paper)] px-4 py-3">
-                <dt className="text-xs text-[var(--og-paper-muted)]">{k}</dt>
-                <dd className="mt-1 text-xl font-semibold tabular-nums">{v}</dd>
-              </div>
-            ))}
-          </dl>
+                Icon: Wallet,
+              },
+              { label: "Waiting", value: inr(pending), Icon: Hourglass },
+            ]}
+          />
 
-          {form ? (
-            <RequestForm
-              semester={semester}
-              events={events}
-              onCancel={() => setForm(false)}
-              onDone={() => {
-                setForm(false);
-                void load();
-              }}
-            />
-          ) : (
-            <button
-              type="button"
-              className="og-btn w-fit"
-              onClick={() => setForm(true)}
-            >
-              <Plus className="size-4" aria-hidden /> New request
-            </button>
+          {form && (
+            <Panel title="New request">
+              <RequestForm
+                semester={semester}
+                events={events}
+                onCancel={() => setForm(false)}
+                onDone={() => {
+                  setForm(false);
+                  void load();
+                }}
+              />
+            </Panel>
           )}
 
           <section className="flex flex-col gap-3">
             <h2 className="og-h2">Requests · {semesterLabel(semester)}</h2>
             {data.requests.length === 0 ? (
-              <p className="text-sm text-[var(--og-muted)]">
-                No requests this semester.
-              </p>
+              <EmptyCard
+                Icon={ReceiptText}
+                title="No requests this semester"
+                text="Requests you send show here with the college's answer."
+              />
             ) : (
               data.requests.map((r) => (
                 <RequestCard
@@ -189,7 +203,7 @@ export default function ClubBudgetPage() {
           </section>
         </>
       )}
-    </div>
+    </Page>
   );
 }
 
@@ -246,10 +260,7 @@ function RequestForm({
   };
 
   return (
-    <form
-      onSubmit={submit}
-      className="og-paper grid gap-4 rounded-xl p-5 sm:grid-cols-2"
-    >
+    <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
       <label>
         <span className="og-label">Expense type</span>
         <select

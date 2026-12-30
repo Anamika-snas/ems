@@ -5,9 +5,14 @@ import Link from "next/link";
 import {
   Award,
   CalendarClock,
+  CalendarCheck,
   CalendarDays,
   Lightbulb,
+  type LucideIcon,
   MapPin,
+  Megaphone,
+  Sparkles,
+  Ticket,
   UsersRound,
 } from "lucide-react";
 import type { StudentDashboard } from "@/app/api/me/dashboard/route";
@@ -37,7 +42,7 @@ export function DashboardView() {
 
   if (error && !data)
     return (
-      <p role="alert" className="og-note og-note--err mx-auto max-w-5xl">
+      <p role="alert" className="og-note og-note--err mx-auto max-w-7xl">
         {error}
         <button type="button" onClick={reload} className="ml-auto underline">
           Retry
@@ -49,11 +54,11 @@ export function DashboardView() {
       <div
         role="status"
         aria-label="Loading your home"
-        className="mx-auto grid max-w-5xl gap-5"
+        className="mx-auto grid w-full max-w-7xl gap-4"
       >
         <div className="og-skel h-16 w-2/3" />
         <div className="og-skel h-20" />
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="grid gap-4 lg:grid-cols-2">
           <div className="og-skel h-64" />
           <div className="og-skel h-64" />
         </div>
@@ -72,7 +77,7 @@ export function DashboardView() {
   ].filter(Boolean);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="og-h1">{named ? `Hello, ${first}` : "Hello"}</h1>
@@ -111,31 +116,43 @@ export function DashboardView() {
         </p>
       ))}
 
-      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--og-line)] bg-[var(--og-line)] sm:grid-cols-4">
-        {(
-          [
-            ["Registered", data.summary.registered, "/bookings"],
-            ["Attended", data.summary.attended, "/activity"],
-            ["Certificates", data.summary.certificates, "/certificates"],
-            ["Clubs", data.summary.clubs, "/clubs"],
-          ] as const
-        ).map(([label, n, href]) => (
-          <li key={label} className="bg-[var(--og-glass-strong)]">
-            <Link href={href} className="block px-4 py-3 hover:brightness-125">
-              <span className="block text-xs text-[var(--og-muted)]">
-                {label}
-              </span>
-              <span className="mt-1 block text-xl font-semibold tabular-nums">
-                {n ?? <span aria-label="Not available">–</span>}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-
-      {/* On a phone both columns become one list, deadlines near the top. */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="flex min-w-0 flex-col gap-5 max-lg:contents">
+      {/* Uneven on purpose: what you do next is wide, news is a tall side
+          column. On a phone it is one list in this order. */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
+          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {(
+              [
+                ["Registered", data.summary.registered, "/bookings", Ticket],
+                ["Attended", data.summary.attended, "/activity", CalendarCheck],
+                [
+                  "Certificates",
+                  data.summary.certificates,
+                  "/certificates",
+                  Award,
+                ],
+                ["Clubs", data.summary.clubs, "/clubs", UsersRound],
+              ] as const
+            ).map(([label, n, href, Icon]) => (
+              <li key={label}>
+                <Link
+                  href={href}
+                  className="og-paper block h-full p-5 transition-colors hover:border-[var(--og-line-strong)]"
+                >
+                  <span className="flex justify-between gap-2 text-xs text-[var(--og-muted)]">
+                    {label}
+                    <Icon
+                      className="size-4 shrink-0 text-[var(--og-violet-2)]"
+                      aria-hidden
+                    />
+                  </span>
+                  <span className="mt-2 block text-3xl font-semibold tracking-[-0.02em]">
+                    {n ?? <span aria-label="Not available">–</span>}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
           {data.today.length > 0 && (
             <Block title="Today" href="/events?when=today">
               <EventList events={data.today} />
@@ -144,6 +161,7 @@ export function DashboardView() {
           <Block title="Your next events" href="/bookings">
             <EventList
               events={data.registered}
+              EmptyIcon={Ticket}
               empty={
                 goingToday
                   ? "Nothing else after today."
@@ -151,71 +169,66 @@ export function DashboardView() {
               }
             />
           </Block>
-          <Block
-            title="Suggested for you"
-            href="/events"
-            className="max-lg:order-2"
-          >
-            {!data.has_interests && (
-              <p className="og-sub mb-2 text-xs">
-                <Link href="/user/profile#interests" className="underline">
-                  Pick your interests
-                </Link>{" "}
-                for better suggestions.
-              </p>
-            )}
-            <EventList
-              events={data.suggested}
-              empty="Nothing open for registration right now."
-            />
-          </Block>
-          {data.upcoming.length > 0 && (
+          <div className="grid gap-4 md:grid-cols-5">
+            <Block title="Registration closing" className="md:col-span-2">
+              {data.deadlines.length === 0 ? (
+                <Empty Icon={CalendarClock}>
+                  No deadlines in the next 7 days.
+                </Empty>
+              ) : (
+                <ul className="divide-y divide-[var(--og-line)]">
+                  {data.deadlines.map((e) => (
+                    <li key={e.id}>
+                      <Link
+                        href={`/events/${e.id}`}
+                        className="block py-2.5 hover:underline"
+                      >
+                        <span className="block truncate text-sm font-medium">
+                          {e.name}
+                        </span>
+                        <span className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--og-muted)]">
+                          <CalendarClock className="size-3.5" aria-hidden />
+                          {closeFmt.format(new Date(e.closes_at!))}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Block>
             <Block
-              title="More on campus"
+              title="Suggested for you"
               href="/events"
-              className="max-lg:order-2"
+              className="md:col-span-3"
             >
+              {!data.has_interests && (
+                <p className="og-sub mb-2 text-xs">
+                  <Link href="/user/profile#interests" className="underline">
+                    Pick your interests
+                  </Link>{" "}
+                  for better suggestions.
+                </p>
+              )}
+              <EventList
+                events={data.suggested}
+                empty="Nothing open for registration right now."
+              />
+            </Block>
+          </div>
+          {data.upcoming.length > 0 && (
+            <Block title="More on campus" href="/events">
               <EventList events={data.upcoming} />
             </Block>
           )}
         </div>
-
-        <aside className="flex min-w-0 flex-col gap-5 max-lg:contents">
-          <Block title="Registration closing" className="max-lg:order-1">
-            {data.deadlines.length === 0 ? (
-              <p className="og-sub">No deadlines in the next 7 days.</p>
-            ) : (
-              <ul className="divide-y divide-[var(--og-line)]">
-                {data.deadlines.map((e) => (
-                  <li key={e.id}>
-                    <Link
-                      href={`/events/${e.id}`}
-                      className="block py-2.5 hover:underline"
-                    >
-                      <span className="block truncate text-sm font-medium">
-                        {e.name}
-                      </span>
-                      <span className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--og-muted)]">
-                        <CalendarClock className="size-3.5" aria-hidden />
-                        {closeFmt.format(new Date(e.closes_at!))}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Block>
-          <Block
-            title="Announcements"
-            href="/notifications"
-            className="max-lg:order-3"
-          >
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-4">
+          <Block title="Announcements" href="/notifications">
             {notices.error ? (
               <p className="og-sub">Announcements didn&apos;t load.</p>
             ) : !notices.list ? (
               <div className="og-skel h-20" />
             ) : notices.list.length === 0 ? (
-              <p className="og-sub">Nothing new.</p>
+              <Empty Icon={Megaphone}>Nothing new.</Empty>
             ) : (
               <ul className="divide-y divide-[var(--og-line)]">
                 {notices.list.slice(0, 4).map((a) => (
@@ -229,17 +242,13 @@ export function DashboardView() {
               </ul>
             )}
           </Block>
-          <Block
-            title="Certificates"
-            href="/certificates"
-            className="max-lg:order-3"
-          >
+          <Block title="Certificates" href="/certificates">
             {data.certificates.length === 0 ? (
-              <p className="og-sub">
+              <Empty Icon={Award}>
                 {data.summary.certificates === null
                   ? "Certificates didn't load."
-                  : "None yet."}
-              </p>
+                  : "Certificates from events you attend show here."}
+              </Empty>
             ) : (
               <ul className="divide-y divide-[var(--og-line)]">
                 {data.certificates.map((c) => (
@@ -262,7 +271,7 @@ export function DashboardView() {
               </ul>
             )}
           </Block>
-        </aside>
+        </div>
       </div>
     </div>
   );
@@ -280,13 +289,32 @@ function Block({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-label={title} className={`st-block min-w-0 ${className}`}>
+    <section
+      aria-label={title}
+      className={`og-paper flex min-w-0 flex-col p-5 ${className}`}
+    >
       <div className="st-head !mb-2">
         <h2>{title}</h2>
         {href && <Link href={href}>See all</Link>}
       </div>
       {children}
     </section>
+  );
+}
+
+/** Centred in its card, so cards in a row match when one has nothing. */
+function Empty({
+  Icon,
+  children,
+}: {
+  Icon: LucideIcon;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="my-auto flex flex-col items-center gap-2 py-6 text-center text-sm text-[var(--og-muted)]">
+      <Icon className="size-5 text-[var(--og-violet-2)]" aria-hidden />
+      <p>{children}</p>
+    </div>
   );
 }
 
@@ -310,11 +338,13 @@ function DateTile({ iso }: { iso: string | null }) {
 function EventList({
   events,
   empty,
+  EmptyIcon = Sparkles,
 }: {
   events: ExploreEvent[];
   empty?: string;
+  EmptyIcon?: LucideIcon;
 }) {
-  if (!events.length) return <p className="og-sub">{empty}</p>;
+  if (!events.length) return <Empty Icon={EmptyIcon}>{empty}</Empty>;
   return (
     <ul className="divide-y divide-[var(--og-line)]">
       {events.map((e) => (
@@ -323,7 +353,7 @@ function EventList({
             href={`/events/${e.id}`}
             className="group flex items-center gap-3.5 py-3"
           >
-            <span className="relative size-14 shrink-0 overflow-hidden rounded-md bg-white/5">
+            <span className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-[var(--og-paper-2)] [&_img]:size-full [&_img]:object-cover">
               {bannerFor(e, "1x1") ? (
                 <Poster event={e} prefer="1x1" />
               ) : (
@@ -350,9 +380,9 @@ function EventList({
               </span>
             </span>
             {e.registered ? (
-              <span className="og-pill og-pill--ok">Registered</span>
+              <span className="og-pill og-pill--ok shrink-0">Registered</span>
             ) : e.can_register ? (
-              <span className="og-pill">Open</span>
+              <span className="og-pill og-pill--wait shrink-0">Open</span>
             ) : null}
           </Link>
         </li>

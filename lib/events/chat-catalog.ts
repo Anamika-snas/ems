@@ -207,6 +207,7 @@ async function loadCatalog(now: Date) {
       .select(fields)
       .eq("status", "approved")
       .or(liveFilter(now))
+      .is("archived_at", null)
       .order("id")
       .range(offset, offset + pageSize - 1)
       .abortSignal(signal);

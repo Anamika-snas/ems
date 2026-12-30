@@ -55,19 +55,19 @@ export function eventLocation(e: {
   ).join(", ");
 }
 
-// Club logos shipped in /public/clubs (extensionless JPEGs), keyed by the
+// Club logos shipped in /public/club-logos (extensionless JPEGs), keyed by the
 // first word of the club name.
 const CLUB_LOGOS: Record<string, string> = {
-  APEX: "/clubs/apex",
-  AREO: "/clubs/areo",
-  CAME: "/clubs/came",
-  CIE: "/clubs/cie",
-  CODE: "/clubs/code",
-  EWB: "/clubs/EWB",
-  LIT: "/clubs/lit",
-  MUN: "/clubs/mun",
-  NSS: "/clubs/nss",
-  SCOPE: "/clubs/scope",
+  APEX: "/club-logos/apex",
+  AREO: "/club-logos/areo",
+  CAME: "/club-logos/came",
+  CIE: "/club-logos/cie",
+  CODE: "/club-logos/code",
+  EWB: "/club-logos/EWB",
+  LIT: "/club-logos/lit",
+  MUN: "/club-logos/mun",
+  NSS: "/club-logos/nss",
+  SCOPE: "/club-logos/scope",
 };
 
 export function clubLogo(name: string) {

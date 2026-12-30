@@ -7,6 +7,7 @@ import { HeroBanner } from "@/components/discover/HeroBanner";
 import { clubHref, clubLogo } from "@/components/discover/types";
 import { ErrorState } from "@/components/discover/LoadStates";
 import { MyClubs } from "@/components/clubs/MyClubs";
+import { ClubsNetworkBackground } from "@/components/clubs/ClubsNetworkBackground";
 import { SafeImg } from "@/components/student/SafeImg";
 import {
   friendlyError,
@@ -205,8 +206,10 @@ export default function ClubsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-8">
-      <HeroBanner
+    <div className="relative flex flex-col gap-8">
+      <ClubsNetworkBackground />
+      <div className="relative z-10 flex flex-col gap-8">
+        <HeroBanner
         titleAs="h1"
         image="/events/welcome-gate.jpg"
         eyebrow="Campus communities"
@@ -361,6 +364,7 @@ export default function ClubsPage() {
         </Link>
         .
       </p>
+      </div>
     </div>
   );
 }

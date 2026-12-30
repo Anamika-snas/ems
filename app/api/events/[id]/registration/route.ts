@@ -14,7 +14,7 @@
 
 import logger from "@/lib/logger";
 import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth/options";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getActor } from "@/lib/auth/actor";
 import { isLive } from "@/lib/events/visibility";

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import {
   ArrowRight,
   Bell,
@@ -12,24 +13,18 @@ import { StatusBar } from "./parts";
 
 const tiles = [
   {
-    name: "Metaloop",
-    caption: "CODE · Fri 18 Dec",
-    g: "bg-[linear-gradient(160deg,#2b1f4e_0%,#15102a_70%,#0e0e13_100%)]",
+    name: "Equinox",
+    caption: "CIE · E-Summit",
+    poster: "/events/equniox.png",
   },
   {
-    name: "Equinox 2.0",
-    caption: "LIT · Sat 9 Jan",
-    g: "bg-[linear-gradient(160deg,#3d2766_0%,#1b1230_70%,#0e0e13_100%)]",
+    name: "Hustle Mania",
+    caption: "CIE · Competition",
+    poster: "/landing/img/hustle.jpg",
   },
 ];
 
-const clubs = [
-  { name: "APEX", c: "text-[#8b7cf6]" },
-  { name: "CODE", c: "text-[#8b7cf6]" },
-  { name: "CIE", c: "text-[#8b7cf6]" },
-  { name: "LIT", c: "text-[#8b7cf6]" },
-  { name: "SCOPE", c: "text-[#8b7cf6]" },
-];
+const clubs = ["APEX", "CODE", "CIE", "LIT", "SCOPE"];
 
 const nav = [
   { label: "Home", Icon: Home, active: true },
@@ -72,23 +67,12 @@ export function HomeScreen() {
           </span>
         </div>
 
-        {/* hero carousel slide */}
-        <div className="relative mx-[16px] h-[170px] shrink-0 overflow-hidden rounded-2xl border border-white/[0.08] bg-[linear-gradient(135deg,#241a48_0%,#121218_55%,#0e0e13_100%)]">
-          <div className="absolute -right-[28px] -top-[36px] h-[140px] w-[140px] rounded-full bg-[#8b7cf6]/25 blur-[42px]" />
-          <span className="absolute right-[12px] top-[2px] text-[64px] font-bold leading-none text-white/[0.06]">
-            AI
-          </span>
-          <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-[10px] bg-[linear-gradient(to_top,rgba(11,11,15,0.92),transparent)] p-[14px] pt-[30px]">
+        <div className="relative mx-[16px] h-[170px] shrink-0 overflow-hidden rounded-2xl border border-white/[0.08] bg-[url('/landing/img/metaloop.jpg')] bg-cover bg-[center_20%]">
+          <div className="absolute inset-0 flex items-end justify-between gap-[10px] bg-linear-to-t from-black/95 via-black/25 to-transparent p-[14px]">
             <div>
-              <span className="inline-flex items-center gap-[5px] rounded-full bg-[#22c55e]/15 px-[8px] py-[2px] text-[10px] font-semibold text-[#22c55e]">
-                <span className="h-[5px] w-[5px] animate-pulse rounded-full bg-[#22c55e]" />
-                Live now
-              </span>
-              <h2 className="mt-[6px] text-[19px] font-bold leading-tight">
-                AI Workshop
-              </h2>
-              <div className="mt-[2px] text-[11px] text-[#a1a1ad]">
-                CIE · Seminar Hall
+              <h2 className="text-[20px] font-bold leading-tight">Metaloop</h2>
+              <div className="mt-[2px] text-[12px] text-white/80">
+                CODE · Hackathon
               </div>
             </div>
             <span className="flex shrink-0 items-center gap-[5px] rounded-full bg-[#8b7cf6] px-[12px] py-[7px] text-[11px] font-semibold text-[#12062b]">
@@ -99,7 +83,7 @@ export function HomeScreen() {
 
         {/* coming up */}
         <div className="mt-[16px] flex shrink-0 items-center justify-between px-[16px]">
-          <h3 className="text-[15px] font-semibold">Coming Up</h3>
+          <h3 className="text-[15px] font-semibold">Featured events</h3>
           <span className="flex items-center text-[11px] font-medium text-[#8b7cf6]">
             All events <ChevronRight className="h-[12px] w-[12px]" />
           </span>
@@ -107,12 +91,14 @@ export function HomeScreen() {
         <div className="mt-[10px] grid shrink-0 grid-cols-2 gap-[12px] px-[16px]">
           {tiles.map((t) => (
             <div key={t.name} className="flex flex-col gap-[6px]">
-              <div
-                className={`relative aspect-[4/5] overflow-hidden rounded-xl border border-white/[0.08] ${t.g}`}
-              >
-                <span className="absolute inset-0 flex items-center justify-center text-[48px] font-bold text-white/[0.08]">
-                  {t.name.charAt(0)}
-                </span>
+              <div className="relative aspect-[4/5] overflow-hidden rounded-xl border border-white/[0.08]">
+                <Image
+                  src={t.poster}
+                  alt=""
+                  fill
+                  sizes="172px"
+                  className="object-cover"
+                />
               </div>
               <div>
                 <div className="text-[12px] font-semibold leading-tight">
@@ -134,17 +120,20 @@ export function HomeScreen() {
           </span>
         </div>
         <div className="mt-[10px] flex gap-[14px] overflow-hidden px-[16px]">
-          {clubs.map((c) => (
+          {clubs.map((club) => (
             <div
-              key={c.name}
+              key={club}
               className="flex w-[84px] shrink-0 flex-col items-center gap-[6px]"
             >
-              <span
-                className={`flex h-[84px] w-[84px] items-center justify-center rounded-full border border-white/[0.14] bg-[#191920] text-[26px] font-bold ${c.c}`}
-              >
-                {c.name.charAt(0)}
-              </span>
-              <span className="text-[10.5px] text-[#a1a1ad]">{c.name}</span>
+              <Image
+                src={`/landing/img/club-${club.toLowerCase()}.jpg`}
+                alt=""
+                width={84}
+                height={84}
+                unoptimized
+                className="size-[84px] rounded-full border border-white/15 object-cover"
+              />
+              <span className="text-[10.5px] text-[#a1a1ad]">{club}</span>
             </div>
           ))}
         </div>

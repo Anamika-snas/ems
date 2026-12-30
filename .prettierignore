@@ -17,3 +17,8 @@ package-lock.json
 
 # Auto-generated Next.js files
 next-env.d.ts
+
+# Generated camera and screen tracking data
+components/landing/phone-track.json
+cook/blender-hero/cam.json
+cook/blender-hero/track_test.json

@@ -14,7 +14,7 @@ const { getServerSession, maybeSingle, update } = vi.hoisted(() => ({
 }));
 
 vi.mock("next-auth/next", () => ({ getServerSession }));
-vi.mock("@/app/api/auth/[...nextauth]/route", () => ({ authOptions: {} }));
+vi.mock("@/lib/auth/options", () => ({ authOptions: {} }));
 vi.mock("@/lib/logger", () => ({
   default: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));

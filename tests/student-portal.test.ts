@@ -17,7 +17,7 @@ vi.mock("next-auth", () => ({
   getServerSession: async () =>
     session.email ? { user: { email: session.email } } : null,
 }));
-vi.mock("@/app/api/auth/[...nextauth]/route", () => ({ authOptions: {} }));
+vi.mock("@/lib/auth/options", () => ({ authOptions: {} }));
 vi.mock("@/lib/logger", () => ({
   default: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));

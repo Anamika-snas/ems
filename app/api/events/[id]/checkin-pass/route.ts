@@ -7,7 +7,7 @@
  */
 
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth/options";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { eventIdSchema } from "@/lib/api/schemas";
 import { badRequest, notFound, ok, unauthorized } from "@/lib/api/response";

@@ -1,0 +1,454 @@
+/* The season behind the site (see SeasonSky.tsx).
+   Sits inside the frame's stacking context, above its flat backdrop and
+   below the content; an open event page draws its own sky later in the
+   DOM, so that one lies on top. */
+.st-season {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: layout paint style;
+  opacity: 1;
+  transition: opacity 0.6s ease;
+}
+@media (max-width: 760px) {
+  /* Phones: still cover the screen while the address bar slides away. */
+  .st-season {
+    bottom: auto;
+    height: 100lvh;
+  }
+}
+.st-season[data-hidden="true"] {
+  opacity: 0;
+}
+@media print {
+  .st-season {
+    display: none;
+  }
+}
+
+/* The season as a plain picture: a far and a near painting over a tiny soft
+   preview of both. season/pictures.css has them all; here the theme and the
+   shape of the screen pick one. It reaches a little past the edges, exactly as
+   far as the moving version does, so the change-over cannot be seen. */
+.st-still {
+  --wide: var(--day-wide);
+  --wide-old: var(--day-wide-old);
+  --tall: var(--day-tall);
+  --tall-old: var(--day-tall-old);
+  position: absolute;
+  inset: -1.25%;
+  background: center / cover no-repeat;
+  background-image: var(--wide-old);
+}
+html.dark .st-still {
+  --wide: var(--night-wide);
+  --wide-old: var(--night-wide-old);
+  --tall: var(--night-tall);
+  --tall-old: var(--night-tall-old);
+}
+@media (max-aspect-ratio: 4/5) {
+  .st-still {
+    background-image: var(--tall-old);
+  }
+}
+@supports (background-image: image-set(url("a") type("image/avif"))) {
+  .st-still {
+    background-image: var(--wide);
+  }
+  @media (max-aspect-ratio: 4/5) {
+    .st-still {
+      background-image: var(--tall);
+    }
+  }
+}
+/* The picture that is leaving, on top of the new one until it has gone. It
+   keeps its own season and theme. */
+.st-still.st-ghost {
+  transition: opacity 1s ease-in-out;
+}
+html .st-ghost[data-theme="light"] {
+  --wide: var(--day-wide);
+  --wide-old: var(--day-wide-old);
+  --tall: var(--day-tall);
+  --tall-old: var(--day-tall-old);
+}
+html .st-ghost[data-theme="dark"] {
+  --wide: var(--night-wide);
+  --wide-old: var(--night-wide-old);
+  --tall: var(--night-tall);
+  --tall-old: var(--night-tall-old);
+}
+.st-ghost[data-gone] {
+  opacity: 0;
+}
+
+/* The same picture, moving (a canvas drawn in a worker, see stage.ts). */
+.st-live {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.st-live[data-on] {
+  opacity: 1;
+}
+.st-live[hidden] {
+  display: none;
+}
+/* Covered completely: the still one need not be painted. */
+.st-season[data-live] > .st-still:not(.st-ghost) {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-season,
+  .st-ghost,
+  .st-live {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Haze, so that the pages' own text reads well on the painting. It has the
+   colour of the season's light and lies only where text can be, so that the
+   rest of the painting keeps its colours:
+     ::after    a light touch behind the middle of the page and the sidebar
+     ::before   stronger, where text comes close to the busy sides: on both
+                sides of pages that run from wall to wall (data-full), and at
+                the right end of the column all others have, on laptops
+   The strengths are measured, not guessed: grey text keeps a contrast of 4.5
+   to 1 (WCAG AA) all year. The moving picture draws the same haze itself; it
+   reads --air, --side, --middle and --flat from here, and has the shapes of
+   the gradients in season/stage.ts. */
+.st-season[data-season="spring"] {
+  --day: #fcf6f8;
+  --day-side: 0.56;
+  --day-end: 0.35;
+  --night: #0a0e22;
+  --night-side: 0.3;
+  --night-end: 0;
+}
+.st-season[data-season="summer"] {
+  --day: #fbfaf3;
+  --day-side: 0.62;
+  --day-end: 0.25;
+  --night: #120d1a;
+  --night-side: 0.48;
+  --night-end: 0.38;
+}
+.st-season[data-season="autumn"] {
+  --day: #fdf6eb;
+  --day-side: 0.64;
+  --day-end: 0.4;
+  --night: #120d14;
+  --night-side: 0.25;
+  --night-end: 0;
+}
+.st-season[data-season="winter"] {
+  --day: #f4f8fd;
+  --day-side: 0.6;
+  --day-end: 0.45;
+  --night: #0a1228;
+  --night-side: 0.54;
+  --night-end: 0.48;
+}
+.st-season {
+  --air: var(--day);
+  --most: var(--day-side);
+  --end: var(--day-end);
+  --side: 0;
+  --middle: 1;
+  --flat: 0;
+}
+html.dark .st-season {
+  --air: var(--night);
+  --most: var(--night-side);
+  --end: var(--night-end);
+  /* On a wide screen the middle of the night pictures is nearly dark enough. */
+  --middle: 0.2;
+}
+@media (min-width: 761px) and (min-aspect-ratio: 4/5) {
+  .st-season[data-full="true"] {
+    --side: var(--most);
+  }
+}
+@media (min-width: 761px) and (max-width: 1799px) and (min-aspect-ratio: 4/5) {
+  .st-season[data-full="false"] {
+    --side: var(--end);
+  }
+}
+@property --haze {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #fafafc;
+}
+.st-season::before,
+.st-season::after {
+  --haze: var(--air);
+  --half: color-mix(in srgb, var(--haze) 50%, transparent);
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transition:
+    opacity 0.6s ease,
+    --haze 1s ease;
+}
+.st-season::before {
+  background: linear-gradient(
+    90deg,
+    var(--haze) 12%,
+    var(--half) 19%,
+    transparent 26%,
+    transparent 74%,
+    var(--half) 81%,
+    var(--haze) 88%
+  );
+  opacity: var(--side);
+}
+.st-season::after {
+  --touch: color-mix(in srgb, var(--haze) 34%, transparent);
+  background: linear-gradient(
+    90deg,
+    var(--half) 84px,
+    transparent 84px,
+    transparent 10%,
+    var(--touch) 24%,
+    var(--touch) 78%,
+    transparent 92%
+  );
+  opacity: var(--middle);
+}
+/* A page with a column: 1024 pixels in the middle of what the sidebar leaves,
+   so 50% + 42px. The haze keeps to it at any width. */
+@media (min-width: 761px) and (min-aspect-ratio: 4/5) {
+  .st-season[data-full="false"]::before {
+    background: linear-gradient(
+      90deg,
+      transparent calc(50% + 254px),
+      var(--haze) calc(50% + 464px),
+      var(--haze) calc(50% + 574px),
+      transparent calc(64% + 574px)
+    );
+    /* Not at the top: hardly any text gets there, and the moon hangs there. */
+    -webkit-mask-image: linear-gradient(180deg, transparent 20%, #000 36%);
+    mask-image: linear-gradient(180deg, transparent 20%, #000 36%);
+  }
+  .st-season[data-full="false"]::after {
+    background:
+      linear-gradient(90deg, var(--half) 84px, transparent 84px),
+      linear-gradient(
+        90deg,
+        transparent calc(36% - 498px),
+        var(--touch) calc(50% - 498px),
+        var(--touch) calc(50% + 582px),
+        transparent calc(64% + 582px)
+      );
+  }
+}
+/* Upright screens: text runs over the whole width, and the foreground at the
+   foot of the painting is the busiest part. */
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  html.dark .st-season {
+    --middle: 0.5;
+  }
+  .st-season::after {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--haze) 22%, transparent),
+      color-mix(in srgb, var(--haze) 36%, transparent) 45%,
+      color-mix(in srgb, var(--haze) 46%, transparent) 78%
+    );
+  }
+}
+/* Work screens: the picture is only a tint behind forms and tables. */
+.st-season[data-calm="true"] {
+  --side: 0;
+  --middle: 0;
+  --flat: 0.7;
+}
+html.dark .st-season[data-calm="true"] {
+  --middle: 0;
+  --flat: 0.52;
+}
+.st-season[data-calm="true"]::after {
+  background: var(--haze);
+  opacity: var(--flat);
+}
+/* The same for people who ask their device for more contrast. */
+@media (prefers-contrast: more) {
+  html .st-season[data-calm] {
+    --side: 0;
+    --middle: 0;
+    --flat: 0.7;
+  }
+  .st-season[data-calm]::after {
+    background: var(--haze);
+    opacity: var(--flat);
+  }
+}
+/* The moving picture lies on top of all this and has its own haze in it. */
+.st-live {
+  z-index: 2;
+}
+.st-season[data-live]::before,
+.st-season[data-live]::after {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-season::before,
+  .st-season::after {
+    transition: none;
+  }
+}
+
+/* The sky runs under the sidebar and the top bar. The top bar stays frosted
+   because the page scrolls underneath it. */
+html:root[data-season-sky] .og .og-rail {
+  background: rgba(6, 9, 20, 0.3);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+html:root[data-season-sky] .og .st-top {
+  background: rgba(6, 9, 20, 0.55);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+html:root[data-season-sky]:not(.dark) .og .og-rail {
+  background: rgba(255, 255, 255, 0.45);
+  border-color: rgba(20, 20, 30, 0.1);
+}
+html:root[data-season-sky]:not(.dark) .og .st-top {
+  background: rgba(255, 255, 255, 0.65);
+  border-color: rgba(20, 20, 30, 0.1);
+}
+/* Phones: the sidebar is a bottom bar the page scrolls under. */
+@media (max-width: 767px) {
+  html:root[data-season-sky] .og .og-rail {
+    background: rgba(8, 12, 24, 0.94);
+  }
+  html:root[data-season-sky]:not(.dark) .og .og-rail {
+    background: rgba(255, 255, 255, 0.95);
+  }
+}
+html:root[data-season-sky] .og .og-rail-btn {
+  color: var(--og-muted);
+}
+html:root[data-season-sky] .og .og-rail-btn[aria-current="page"] {
+  color: var(--og-text);
+}
+/* The footer's own band would cut the sky off at the sidebar's edge. */
+html:root[data-season-sky] .og .st-footer {
+  background: none;
+  color: var(--og-text);
+}
+html:root[data-season-sky] .og .st-footer::before {
+  opacity: 0;
+}
+html:root[data-season-sky] .og .st-footer .st-footer-word {
+  color: var(--og-text);
+}
+html:root[data-season-sky] .og .st-footer a,
+html:root[data-season-sky] .og .st-footer p {
+  color: var(--og-muted);
+  border-color: var(--og-line-strong);
+}
+html:root[data-season-sky] .og .st-footer a:hover {
+  color: var(--og-text);
+}
+
+/* Text colours over the sky. */
+html:root[data-season-sky]:not(.dark) .og {
+  --og-muted: #3f3f4b;
+  --og-dim: #4a4a5c;
+}
+/* Same for dark: grey text sits on colour now, not on near-black. */
+html:root.dark[data-season-sky] .og {
+  --og-muted: #d3d6e0;
+  --og-dim: #b4b9c8;
+}
+html:root.dark[data-season-sky] .og .dz {
+  --dz-muted: #d3d6e0;
+  --dz-faint: #b4b9c8;
+}
+html:root[data-season-sky]:not(.dark) .og .dz {
+  --dz-muted: #3f3f4b;
+  --dz-faint: #4a4a5c;
+}
+
+/* A block of plain text and lists that would otherwise sit on the picture. */
+html:root[data-season-sky] .og .st-block {
+  padding: 16px 18px;
+  border: 1px solid var(--og-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--og-glass) 78%, transparent);
+}
+
+/* Admin and faculty: a still navy sheet with faint ruled lines. */
+.st-official {
+  --sheet-1: #16233f;
+  --sheet-2: #0c1220;
+  --rule: rgba(160, 185, 235, 0.045);
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--rule) 1px, transparent 1px) 0 0 / 100% 32px,
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px) 0 0 / 32px 100%,
+    linear-gradient(180deg, var(--sheet-1) 0, var(--sheet-2) 420px);
+}
+:root:not(.dark) .st-official {
+  --sheet-1: #dbe4f3;
+  --sheet-2: #f3f5f9;
+  --rule: rgba(30, 55, 110, 0.045);
+}
+/* The bars around the sheet are navy too. */
+html:root .og .st-official ~ .og-rail,
+html:root .og .st-official ~ .og-app .st-top {
+  background: #0f1a30;
+  border-color: rgba(160, 185, 235, 0.14);
+}
+html:root:not(.dark) .og .st-official ~ .og-rail,
+html:root:not(.dark) .og .st-official ~ .og-app .st-top {
+  background: #ffffff;
+  border-color: rgba(30, 55, 110, 0.14);
+}
+
+/* Dev only: season picker (SeasonSky renders it outside production). */
+.st-season-dev {
+  position: fixed;
+  left: 96px;
+  bottom: 14px;
+  z-index: 60;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(10px);
+  font:
+    600 11px system-ui,
+    sans-serif;
+}
+.st-season-dev button {
+  padding: 5px 10px;
+  border-radius: 99px;
+  border: 0;
+  color: #ddd;
+  background: transparent;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+.st-season-dev button[data-active="true"] {
+  color: #111;
+  background: #fff;
+}
+@media (max-width: 760px) {
+  .st-season-dev {
+    left: 8px;
+    bottom: 70px;
+  }
+}

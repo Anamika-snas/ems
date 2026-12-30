@@ -1,7 +1,7 @@
 """Frame IO helpers around the local ffmpeg binary."""
 import subprocess, numpy as np, os
 SP = os.path.dirname(os.path.abspath(__file__))
-FF = os.path.join(SP, "pylib", "imageio_ffmpeg", "binaries", "ffmpeg-win-x86_64-v9.0.2.exe")
+FF = os.environ.get("FFMPEG") or os.path.join(SP, "pylib", "imageio_ffmpeg", "binaries", "ffmpeg-win-x86_64-v9.0.2.exe")
 
 def frames(path, w, h, vf=None, limit=None):
     cmd = [FF, "-hide_banner", "-loglevel", "error", "-i", path]

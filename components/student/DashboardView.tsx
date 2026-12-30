@@ -72,7 +72,7 @@ export function DashboardView() {
   ].filter(Boolean);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="og-h1">{named ? `Hello, ${first}` : "Hello"}</h1>
@@ -134,8 +134,8 @@ export function DashboardView() {
       </ul>
 
       {/* On a phone both columns become one list, deadlines near the top. */}
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="flex min-w-0 flex-col gap-8 max-lg:contents">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="flex min-w-0 flex-col gap-5 max-lg:contents">
           {data.today.length > 0 && (
             <Block title="Today" href="/events?when=today">
               <EventList events={data.today} />
@@ -180,7 +180,7 @@ export function DashboardView() {
           )}
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-8 max-lg:contents">
+        <aside className="flex min-w-0 flex-col gap-5 max-lg:contents">
           <Block title="Registration closing" className="max-lg:order-1">
             {data.deadlines.length === 0 ? (
               <p className="og-sub">No deadlines in the next 7 days.</p>
@@ -280,7 +280,7 @@ function Block({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-label={title} className={`min-w-0 ${className}`}>
+    <section aria-label={title} className={`st-block min-w-0 ${className}`}>
       <div className="st-head !mb-2">
         <h2>{title}</h2>
         {href && <Link href={href}>See all</Link>}

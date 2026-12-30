@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { createPortal } from "react-dom";
 import logger from "@/lib/logger";
 import { ErrorState } from "@/components/discover/LoadStates";
@@ -47,7 +47,7 @@ import {
 import { supabase } from "@/lib/supabase/browserClient";
 import { db } from "@/lib/data/client";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { format, parseISO } from "date-fns";
+import { format, isSameDay, parseISO } from "date-fns";
 
 interface EventData {
   id: string;
@@ -138,20 +138,18 @@ export function EnhancedEventCalendar({
   const [selectedEventForDetails, setSelectedEventForDetails] =
     useState<EventData | null>(null);
 
-  const filteredEvents = events.filter((event) =>
-    event.title.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  // Get events for selected date
-  const selectedDateEvents = selectedDate
-    ? events.filter((event) => {
-        if (!event.start_datetime) return false;
-        const eventDate = parseISO(event.start_datetime);
-        return (
-          format(eventDate, "yyyy-MM-dd") === format(selectedDate, "yyyy-MM-dd")
-        );
-      })
-    : [];
+  const filteredEvents =
+    eventsStatus === "ready"
+      ? events.filter((event) =>
+          event.title.toLowerCase().includes(searchTerm.toLowerCase())
+        )
+      : [];
+  const getEventsForDate = (date: Date) =>
+    filteredEvents.filter(
+      (event) =>
+        event.start_datetime && isSameDay(parseISO(event.start_datetime), date)
+    );
+  const selectedDateEvents = selectedDate ? getEventsForDate(selectedDate) : [];
 
   const handleDeleteEvent = async (eventId: string) => {
     const ok = window.confirm(
@@ -189,15 +187,6 @@ export function EnhancedEventCalendar({
     return "";
   };
 
-  // Get events that fall on specific dates for calendar highlighting
-  const getEventsForDate = (date: Date) => {
-    return events.filter((event) => {
-      if (!event.start_datetime) return false;
-      const eventDate = parseISO(event.start_datetime);
-      return format(eventDate, "yyyy-MM-dd") === format(date, "yyyy-MM-dd");
-    });
-  };
-
   // Custom day renderer for calendar
   const DayContent = ({ date }: { date: Date }) => {
     const dayEvents = getEventsForDate(date);
@@ -222,46 +211,34 @@ export function EnhancedEventCalendar({
     );
   };
 
-  // fetch events from Supabase
-  const fetchEvents = async () => {
-    setEventsStatus("loading");
-    try {
-      const parts = selectedSemester.split("-");
-      const semester = parts.length >= 2 ? `${parts[0]}-${parts[1]}` : "";
-      const quarter = parts.length >= 4 ? `${parts[2]}-${parts[3]}` : "";
+  const [revision, refreshEvents] = useReducer((value: number) => value + 1, 0);
+  useEffect(() => {
+    // Ignore late responses after a filter change, retry, or unmount.
+    let stale = false;
+    async function fetchEvents() {
+      setEventsStatus("loading");
+      try {
+        const parts = selectedSemester.split("-");
+        const semester = parts.length >= 2 ? `${parts[0]}-${parts[1]}` : "";
+        const quarter = parts.length >= 4 ? `${parts[2]}-${parts[3]}` : "";
 
-      let query = db
-        .from("events")
-        .select(
-          `
-          id, 
-          name, 
-          additional_details, 
-          quarter, 
-          semester, 
-          description, 
-          date_range,
-          club_id,
-          start_datetime,
-          end_datetime,
-          venue,
-          status,
-          event_type,
-          clubs(name)
-        `
-        )
-        .eq("hosted", "iic")
-        .order("start_datetime", { ascending: true });
+        let query = db
+          .from("events")
+          .select<EventRow>(
+            "id, name, additional_details, quarter, semester, description, date_range, club_id, start_datetime, end_datetime, venue, status, event_type, clubs(name)"
+          )
+          .eq("hosted", "iic")
+          .order("start_datetime", { ascending: true });
 
-      if (semester) query = query.eq("semester", semester);
-      if (quarter) query = query.eq("quarter", quarter);
-      if (selectedClubId) query = query.eq("club_id", selectedClubId);
+        if (semester) query = query.eq("semester", semester);
+        if (quarter) query = query.eq("quarter", quarter);
+        if (selectedClubId) query = query.eq("club_id", selectedClubId);
 
-      const { data, error } = await query;
-      if (error) throw error;
+        const { data, error } = await query;
+        if (stale) return;
+        if (error) throw error;
 
-      const mapped: EventData[] = ((data || []) as unknown as EventRow[]).map(
-        (e) => ({
+        const mapped: EventData[] = (data ?? []).map((e) => ({
           id: e.id,
           title: e.name,
           quarter: e.quarter || "",
@@ -276,24 +253,23 @@ export function EnhancedEventCalendar({
           status: e.status,
           event_type: e.event_type,
           has_report: false, // Will be updated separately
-        })
-      );
-      setEvents(mapped);
-      setEventsStatus("ready");
-    } catch (e: unknown) {
-      const message = errorMessage(e);
-      logger.error("[calendar] events fetch error:", message);
-      setEvents([]);
-      setEventsError(message);
-      setEventsStatus("error");
+        }));
+        setEvents(mapped);
+        setEventsStatus("ready");
+      } catch (e: unknown) {
+        if (stale) return;
+        const message = errorMessage(e);
+        logger.error("[calendar] events fetch error:", message);
+        setEvents([]);
+        setEventsError(message);
+        setEventsStatus("error");
+      }
     }
-  };
-
-  useEffect(() => {
-    // Loads data on mount / filter change; state is set after the fetch.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchEvents();
-  }, [selectedSemester, selectedClubId]);
+    void fetchEvents();
+    return () => {
+      stale = true;
+    };
+  }, [selectedSemester, selectedClubId, revision]);
 
   // Load clubs
   const fetchClubs = async () => {
@@ -351,6 +327,11 @@ export function EnhancedEventCalendar({
         ? new Date(endDate)
         : new Date(startDateTime.getTime() + 60 * 60 * 1000);
 
+      if (endDateTime <= startDateTime) {
+        setSubmitError("End time must be after start time.");
+        return;
+      }
+
       const payload: Record<string, unknown> = {
         name: title,
         hosted: "iic",
@@ -383,7 +364,7 @@ export function EnhancedEventCalendar({
         startDate: "",
         endDate: "",
       });
-      fetchEvents();
+      refreshEvents();
     } catch (e: unknown) {
       setSubmitError(errorMessage(e) || "Failed to create event");
     } finally {
@@ -509,7 +490,7 @@ export function EnhancedEventCalendar({
         <ErrorState
           title="Calendar events didn't load"
           message={friendlyError(eventsError)}
-          onRetry={fetchEvents}
+          onRetry={refreshEvents}
         />
       ) : null}
 

@@ -51,3 +51,6 @@ next-env.d.ts
 
 # design check output
 .taste-skill/
+
+# Season sky source clips (downloaded stock footage; rebuild with cook/season-footage/make.sh)
+/cook/season-footage/*.mp4

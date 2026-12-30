@@ -4,7 +4,7 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { Outfit } from "next/font/google";
 import "@/components/dashboard/dashboard.css";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth/options";
 import { RoleGate } from "@/components/discover/RoleGate";
 
 export const metadata: Metadata = {

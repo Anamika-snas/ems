@@ -1,6 +1,7 @@
 import type React from "react";
 import Link from "next/link";
 import { ThemeButton } from "@/components/shell/ThemeButton";
+import { SeasonSky } from "@/components/student/SeasonSky";
 import "./login.css";
 
 // Posters of events held at MLRIT (the same files the landing page shows).
@@ -15,6 +16,7 @@ const POSTERS = [
 export function AuthScreen({ children }: { children: React.ReactNode }) {
   return (
     <div className="au">
+      <SeasonSky calm />
       <div className="au-main">
         <div className="au-bar">
           <Link href="/" className="og-brand" aria-label="EMS.MLRIT home">

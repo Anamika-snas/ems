@@ -35,6 +35,11 @@
   --og-line-strong: rgba(11, 12, 14, 0.24);
 }
 
+/* Let the seasonal sky show behind the form. */
+html:root[data-season-sky] .og .au {
+  background: none;
+}
+
 .og .au-main {
   display: flex;
   flex-direction: column;

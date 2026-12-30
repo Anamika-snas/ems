@@ -28,6 +28,7 @@ import { Rail } from "@/components/organizer/Rail";
 import { TopBar } from "@/components/student/TopBar";
 import { EventAmbience } from "@/components/student/EventAmbience";
 import type { UserRole } from "@/components/discover/useUserRole";
+import { PageBackdrop } from "./PageBackdrop";
 import { HOME_OF, PROFILE_OF, useShellRole } from "./useShellRole";
 
 type Item = {
@@ -261,9 +262,16 @@ function ShellRail() {
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname() ?? "";
-  if (OWN_RAIL.test(path)) return <>{children}</>;
+  if (OWN_RAIL.test(path))
+    return (
+      <>
+        <PageBackdrop />
+        {children}
+      </>
+    );
   return (
     <>
+      <PageBackdrop />
       {/* The sky behind an open event page; nothing on other pages. */}
       <EventAmbience />
       {/* useSearchParams needs a Suspense boundary. */}

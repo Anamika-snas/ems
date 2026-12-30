@@ -14,7 +14,7 @@ const rpc = vi.fn();
 vi.mock("next-auth/next", () => ({
   getServerSession: (...args: unknown[]) => getServerSession(...args),
 }));
-vi.mock("@/app/api/auth/[...nextauth]/route", () => ({ authOptions: {} }));
+vi.mock("@/lib/auth/options", () => ({ authOptions: {} }));
 // The event row the rules check reads (open for registration by default),
 // the caller's existing registration (none) and the seat count.
 const LIVE = {

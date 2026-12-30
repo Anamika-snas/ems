@@ -1,12 +1,13 @@
-# Brief: EMS landing hero, immersive iPhone
+# Brief: EMS landing hero rebuilt in Blender
 
-Target: static one-screen EMS landing page (Next.js 15). Unicorn "iPhone Video Mockup (Remix)" scene is the background effect; EMS copy sits in front; the phone shows real EMS screens locked to the glass. Stack: Next.js 15, React 19, Tailwind 4.
-References: Unicorn design yJ7pWsAhI51KxuDzt0Qt (camera path re-timed 8.5s: wide shot, push-in, front hero pose). Recreate closely.
-Bar: screen overlay pixel-locked to glass every frame; no Unicorn page ever visible; every animation 60fps (compulsory); text readable; desktop/tablet/mobile hold.
-Rules: keep EMS violet brand. No scroll. Keep nav/links/auth-aware buttons. Only real EMS features. Phone = Unicorn model, deep-blue colourway, 17 Pro Max aspect EMS screen.
-Time: hard cap 3h. Started: 2026-12-17 ~10:00.
-Hardware: weak GPU assumed. Transform/opacity only.
-Deliverable: working changes in repo + screenshots (throwaway test page deleted). No commit/push/publish.
-Screens (10): Login, Discover, Events, Event detail, Entry pass, Clubs, Calendar, Dashboard, Announcements, Certificates.
-Cleanup: delete PhoneTour.tsx, phone.css, tour.css (my earlier untracked files).
-User's words: "keep every animation at 60fps compulsory"
+Target: render the hero iPhone shot natively in Blender (Cycles) at 1728x1080, 60 fps (and 120 fps), instead of upscaling Unicorn's 720p export. Real geometry, real reflections, real detail. Stack: Blender 5.3.1 headless + Python, existing Next.js page.
+References: current hero frames (cook/landing-bake output) and phone-hero.webp. Same camera move (phone-track.json), same dark violet haze look, deep-blue titanium phone. Match quality, own build, better detail.
+Bar: composition 99, light 95+, colour 98, materials 95+ (bezel, glass, buttons readable), detail near 95+, motion 9/10 (60 fps, no flicker, no banding in dark gradients).
+Calibration offset: none yet.
+Rules: zero external assets (all procedural). Screen glass stays dark: the page draws the live EMS screen. New phone-track.json is exported from the Blender camera so the overlay stays pixel-locked. No Unicorn watermark. Keep EMS violet.
+Extra bans: slop list (glow orbs, particles, purple gradient blobs).
+Time: floor 3h, user wants "more better"; cap 6h. Started: 2026-12-25.
+Usage: about 20% of window per hour, never 100%.
+Hardware: RTX 5050 laptop 8 GB (OptiX), Intel UHD display.
+Deliverable: public/landing/phone-intro.mp4 (60), phone-intro-120.mp4, phone-start.webp, phone-hero.webp, phone-track.json updated in repo. No commit, no push. Final bulk render only after user approves stills.
+User's words: "use blender and make it more better'?"

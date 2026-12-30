@@ -15,7 +15,7 @@ const getServerSession = vi.fn();
 vi.mock("next-auth/next", () => ({
   getServerSession: (...args: unknown[]) => getServerSession(...args),
 }));
-vi.mock("@/app/api/auth/[...nextauth]/route", () => ({ authOptions: {} }));
+vi.mock("@/lib/auth/options", () => ({ authOptions: {} }));
 
 vi.mock("@/lib/supabase/admin", () => ({
   supabaseAdmin: {

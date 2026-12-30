@@ -1,14 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // ✅ Skip ESLint during `next build`
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
-  // ✅ Skip TypeScript type checking during `next build`
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   images: {
     domains: [
       "source.unsplash.com",
@@ -39,6 +31,21 @@ const nextConfig: NextConfig = {
         has: [{ type: "query", key: "tab", value: "my-bookings" }],
         destination: "/bookings",
         permanent: false,
+      },
+    ];
+  },
+  // The season paintings hardly ever change. Kept by the browser for a week,
+  // they are there at once on the next visit instead of being asked for again.
+  async headers() {
+    return [
+      {
+        source: "/season/:file*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=604800, stale-while-revalidate=2592000",
+          },
+        ],
       },
     ];
   },

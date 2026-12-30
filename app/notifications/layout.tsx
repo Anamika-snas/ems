@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { ShowcaseFrame } from "@/components/discover/ShowcaseFrame";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth/options";
 import { RoleGate } from "@/components/discover/RoleGate";
 
 export const metadata: Metadata = {

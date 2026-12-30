@@ -1,13 +1,11 @@
-import type { CSSProperties } from "react";
 import { getActor } from "@/lib/auth/actor";
 import Link from "next/link";
 import { Inter } from "next/font/google";
 import { getServerSession } from "next-auth";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronRight, Menu } from "lucide-react";
 import "@/components/discover/discover.css";
 import "./landing.css";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
-import { StarMark } from "@/components/landing/HeroStar";
+import { authOptions } from "@/lib/auth/options";
 import { PhoneStage, type StageScreen } from "@/components/landing/PhoneStage";
 import { LoginScreen } from "@/components/landing/screens/Login";
 import { HomeScreen } from "@/components/landing/screens/Home";
@@ -24,8 +22,13 @@ import { DashboardScreen } from "@/components/landing/screens/Dashboard";
 // the fallback the .dz stack names for the phone screens.
 const inter = Inter({ subsets: ["latin"], variable: "--font-dz" });
 
-/** Entrance delay for an `.lp-in` element, in ms. */
-const delay = (ms: number) => ({ ["--d" as string]: ms }) as CSSProperties;
+const campusLinks = (
+  <>
+    <Link href="/events">Events</Link>
+    <Link href="/clubs">Clubs</Link>
+    <Link href="/calendar">Calendar</Link>
+  </>
+);
 
 export const metadata = {
   title: "EMS.MLRIT: campus events at MLR Institute of Technology",
@@ -55,131 +58,104 @@ export default async function LandingPage() {
   // Signed out, the button does what it says: the public events feed.
   const go = signedIn ? appHome : "/discover";
 
-  // What the phone shows, in order, with the line beside it.
+  // Start with the public feed, then show how a registration works.
   const screens: StageScreen[] = [
     {
-      key: "login",
-      label: "Sign in",
-      line: "Your college email, then straight into your portal.",
-      node: <LoginScreen />,
-    },
-    {
       key: "home",
-      label: "Discover",
-      line: "What is live now, what is next, and every club in one feed.",
       node: <HomeScreen />,
     },
     {
       key: "events",
-      label: "Events",
-      line: "Browse by type: hackathons, workshops, culturals. Upcoming or past.",
       node: <EventsScreen />,
     },
     {
+      key: "login",
+      node: <LoginScreen />,
+    },
+    {
       key: "register",
-      label: "Register",
-      line: "Date, venue and fee on one card, then a single button to book.",
       node: <EventDetailScreen />,
     },
     {
       key: "pass",
-      label: "Entry pass",
-      line: "Your QR pass for the door. One scan per person.",
       node: <TicketsScreen />,
     },
     {
       key: "clubs",
-      label: "Clubs",
-      line: "Follow a club, join it, and see what it has on.",
       node: <ClubsScreen />,
     },
     {
       key: "calendar",
-      label: "Calendar",
-      line: "Every event on a month view, with Add to Google Calendar.",
       node: <CalendarScreen />,
     },
     {
       key: "home-dash",
-      label: "Your home",
-      line: "Today, your registrations, notices and certificate counts.",
       node: <DashboardScreen />,
     },
     {
       key: "news",
-      label: "Announcements",
-      line: "Club notices and booking updates in one feed.",
       node: <AnnouncementsScreen />,
     },
     {
       key: "certs",
-      label: "Certificates",
-      line: "Participation and winner certificates, each with a serial anyone can verify.",
       node: <CertificatesScreen />,
     },
   ];
 
   return (
-    // One screen only: the page never scrolls.
-    <div className={`${inter.variable} dz dark lp h-[100svh] overflow-hidden`}>
-      {/* Top bar: brand + two actions. Same side edges as the hero below. */}
-      <header className="absolute inset-x-0 top-0 z-20">
-        <div className="lp-bar flex h-16 items-center justify-between">
+    <div className={`${inter.variable} dz dark lp`}>
+      <header className="lp-header">
+        <div className="lp-bar">
           <Link
             href="/"
-            className="flex min-h-11 items-center gap-2.5 text-[15px] font-semibold tracking-tight"
+            className="lp-brand"
+            aria-label="EMS.MLRIT – Event Management System"
           >
-            <StarMark className="size-8" />
-            <span>
-              EMS<span className="text-faint">.MLRIT</span>
-            </span>
+            EMS<span>.MLRIT</span>
           </Link>
-          <nav aria-label="Get started" className="flex items-center gap-2">
-            {signedIn ? (
-              <Link href={appHome} className="dz-btn dz-btn--accent lp-bar-btn">
-                Open app
-              </Link>
-            ) : (
-              <Link href="/login" className="dz-btn dz-btn--ghost lp-bar-btn">
-                Sign in
-              </Link>
-            )}
+          <nav aria-label="Campus" className="lp-nav">
+            {campusLinks}
           </nav>
+          <div className="lp-account">
+            <Link href={signedIn ? appHome : "/login"} className="lp-sign-in">
+              {signedIn ? "Open app" : "Sign in"}
+            </Link>
+            <button
+              type="button"
+              className="lp-menu-button"
+              popoverTarget="lp-menu"
+              aria-label="Campus menu"
+            >
+              <Menu size={21} aria-hidden />
+            </button>
+            <nav id="lp-menu" popover="auto" aria-label="Campus">
+              {campusLinks}
+            </nav>
+          </div>
         </div>
       </header>
 
-      {/* The root layout already renders <main>. */}
-      <section aria-label="EMS at MLRIT" className="relative h-full">
-        <PhoneStage screens={screens}>
-          <h1 className="lp-hero-title">
-            <span className="lp-hero-kicker lp-in" style={delay(120)}>
-              Welcome to
-            </span>{" "}
-            <span className="lp-hero-ems lp-in" style={delay(220)}>
-              EMS
-            </span>{" "}
-            <span className="lp-hero-sub lp-in" style={delay(360)}>
-              Event Management System
-            </span>
-          </h1>
-          <p className="lp-hero-pitch lp-in" style={delay(460)}>
-            <span>Every workshop, hackathon and fest at MLRIT.</span>{" "}
-            <span>Discover, register and walk in with your pass ready.</span>
-          </p>
-          <div className="lp-hero-actions lp-in" style={delay(580)}>
-            <Link href={go} className="lp-cta">
-              <span>{signedIn ? "Open app" : "Browse events"}</span>
-              <ArrowRight className="lp-cta-arrow" aria-hidden />
+      <PhoneStage screens={screens}>
+        <h1 className="lp-title">
+          <span className="lp-ems">EMS</span>{" "}
+          <span className="lp-name">Event Management System for MLRIT</span>
+        </h1>
+        <p className="lp-description">
+          Hackathons, fests, workshops, club events. Pick one, register, and
+          walk in with the QR pass on your phone.
+        </p>
+        <div className="lp-actions">
+          <Link href={go} className="lp-cta">
+            {signedIn ? "Open app" : "See what’s on"}
+            <ArrowRight size={18} aria-hidden />
+          </Link>
+          {!signedIn && (
+            <Link href="/signup/student" className="lp-sign-up">
+              Create an account <ChevronRight size={17} aria-hidden />
             </Link>
-            {!signedIn && (
-              <Link href="/signup/student" className="lp-hero-alt">
-                <span className="lp-hero-alt-lead">New here?&nbsp;</span>
-                Create an account
-              </Link>
-            )}
-          </div>
-        </PhoneStage>
-      </section>
+          )}
+        </div>
+      </PhoneStage>
     </div>
   );
 }

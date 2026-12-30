@@ -4,7 +4,6 @@ import {
   ChevronRight,
   Clock,
   MapPin,
-  Sparkles,
   Ticket,
   User,
   Users,
@@ -27,11 +26,8 @@ export function EventDetailScreen() {
       </div>
 
       {/* 21:9 event poster */}
-      <div className="relative mx-[16px] h-[152px] shrink-0 overflow-hidden rounded-2xl border border-[rgba(255,255,255,0.08)] bg-[linear-gradient(145deg,#1b1631,#2c2461_58%,#3d3487)]">
-        <Sparkles className="absolute left-[16px] top-[16px] h-[22px] w-[22px] text-[rgba(255,255,255,0.75)]" />
-        <div className="absolute bottom-[14px] left-[16px] text-[17px] font-bold tracking-[0.06em] text-[rgba(255,255,255,0.92)]">
-          METALOOP
-        </div>
+      <div className="relative mx-[16px] h-[152px] shrink-0 overflow-hidden rounded-2xl border border-[rgba(255,255,255,0.08)] bg-[url('/landing/img/metaloop.jpg')] bg-cover bg-[center_20%]">
+        <div className="absolute inset-0 bg-linear-to-t from-black/50 to-transparent" />
         <div className="absolute bottom-[14px] right-[16px] rounded-full bg-[rgba(0,0,0,0.35)] px-[8px] py-[3px] text-[10px] font-medium text-[#e1d4ff]">
           24 hours · MLRIT
         </div>
@@ -40,16 +36,13 @@ export function EventDetailScreen() {
       {/* title header */}
       <div className="shrink-0 px-[16px] pt-[14px]">
         <span className="inline-flex items-center gap-[4px] rounded-full bg-[rgba(255,255,255,0.16)] px-[9px] py-[3px] text-[10px] font-semibold uppercase tracking-[0.08em] text-[#e1d4ff]">
-          <Sparkles className="h-[10px] w-[10px]" />
           Hackathon
         </span>
         <h1 className="mt-[8px] text-[22px] font-bold leading-[1.15]">
           Metaloop
         </h1>
         <div className="mt-[7px] flex items-center gap-[7px]">
-          <div className="flex h-[20px] w-[20px] items-center justify-center rounded-full bg-[#191920] text-[10px] font-semibold text-[#8b7cf6] ring-1 ring-[rgba(255,255,255,0.14)]">
-            C
-          </div>
+          <div className="size-[20px] rounded-full bg-[url('/landing/img/club-code.jpg')] bg-cover" />
           <span className="text-[11px] text-[#85858f]">CODE</span>
         </div>
       </div>

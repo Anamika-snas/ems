@@ -5,23 +5,19 @@ import {
   useEffect,
   useRef,
   useState,
-  type CSSProperties,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { Pause, Play } from "lucide-react";
 import track from "./phone-track.json";
 import "./stage.css";
 
 export type StageScreen = {
   key: string;
-  label: string;
-  line: string;
   node: ReactNode;
 };
 
 type Props = {
   screens: StageScreen[];
-  /** Headline, pitch and actions: sits in front of the phone. */
   children: ReactNode;
 };
 
@@ -30,14 +26,27 @@ const REF_W = 1440;
 // The phone screen's natural size (iPhone Pro Max ratio).
 const SW = 390;
 const SH = 844;
-const SLIDE_MS = 3800;
+const SLIDE_MS = 6000;
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
+function subscribeMotion(change: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION);
+  query.addEventListener("change", change);
+  return () => query.removeEventListener("change", change);
+}
+
 // Video time at which the screen wakes.
 const WAKE_S = 1.4;
 // Video time at which the sharp 2x still starts to fade in. The camera has all
 // but settled by then, so the swap reads as the picture coming into focus.
 const HERO_S = 8.1;
-// The baked video runs at 60 fps; the table below has one matrix per frame.
-const VIDEO_FPS = 60;
+// Two bakes of the same camera move, both 1728x1080: 120 fps for screens that
+// refresh at 100 Hz or more, 60 fps for the rest (a 60 Hz screen cannot show
+// the extra frames, and decoding them only costs it dropped frames).
+const SRC_120 = "/landing/phone-intro-120.mp4";
+const SRC_60 = "/landing/phone-intro.mp4";
+// The matrix table has one entry per 1/120 s, so it serves either file.
+const VIDEO_FPS = 120;
 const TRACK_FPS = track.fps;
 const Q = track.q as number[][];
 const Q_LAST = Q.length - 1;
@@ -109,13 +118,38 @@ function matrixAt(t: number): string {
 }
 const FINAL_MATRIX = matrixFor(Q[Q_LAST]);
 
-/**
- * The landing hero. A Unicorn Studio camera move plays behind everything
- * (phone floating in haze, push in, front pose); the live EMS screens are pinned
- * to the phone glass with a per-frame homography so they ride the camera
- * exactly. Text sits in front. Everything that moves is a transform or
- * opacity; nothing follows the pointer.
- */
+/** The display's refresh rate in Hz, read off a dozen animation frames. The
+ *  fast quartile is used so a hitch while the page hydrates cannot hide a
+ *  120 Hz screen. Resolves 60 if the tab is hidden and no frames arrive. */
+function displayHz(cancel: { stop: () => void }): Promise<number> {
+  return new Promise((resolve) => {
+    const dts: number[] = [];
+    let last = 0;
+    let raf = 0;
+    const bail = window.setTimeout(() => {
+      cancelAnimationFrame(raf);
+      resolve(60);
+    }, 800);
+    cancel.stop = () => {
+      window.clearTimeout(bail);
+      cancelAnimationFrame(raf);
+    };
+    const tick = (now: number) => {
+      if (last) dts.push(now - last);
+      last = now;
+      if (dts.length < 12) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
+      window.clearTimeout(bail);
+      dts.sort((a, b) => a - b);
+      resolve(1000 / dts[Math.floor(dts.length / 4)]);
+    };
+    raf = requestAnimationFrame(tick);
+  });
+}
+
+/** The camera track pins the live EMS slides to the rendered phone glass. */
 export function PhoneStage({ screens, children }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -126,8 +160,11 @@ export function PhoneStage({ screens, children }: Props) {
   const [awake, setAwake] = useState(false);
   const [on, setOn] = useState(0);
   const [prev, setPrev] = useState<number | null>(null);
-  const [paused, setPaused] = useState(false);
-  const [reduced, setReduced] = useState(false);
+  const reduced = useSyncExternalStore(
+    subscribeMotion,
+    () => window.matchMedia(REDUCED_MOTION).matches,
+    () => false
+  );
 
   const onRef = useRef(0);
   const prevTimer = useRef(0);
@@ -186,11 +223,10 @@ export function PhoneStage({ screens, children }: Props) {
     const screen = screenRef.current;
     if (!video || !screen) return;
 
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const mq = window.matchMedia(REDUCED_MOTION);
     const conn = (
       navigator as Navigator & { connection?: { saveData?: boolean } }
     ).connection;
-    setReduced(mq.matches);
 
     const showHero = () => {
       screen.style.transform = FINAL_MATRIX;
@@ -207,6 +243,7 @@ export function PhoneStage({ screens, children }: Props) {
     let woke = false;
     let sharp = false;
     let raf = 0;
+    const probe = { stop: () => {} };
     const apply = (t: number) => {
       screen.style.transform = matrixAt(t);
       if (!woke && t >= WAKE_S) {
@@ -226,29 +263,51 @@ export function PhoneStage({ screens, children }: Props) {
       else raf = requestAnimationFrame(() => onFrame(0));
     };
     const finish = () => {
+      if (stopped) return;
       stopped = true;
+      video.pause();
       showHero();
     };
+    // A device that cannot decode the 120 fps file falls back to the 60 fps one
+    // before giving up on the video.
+    let fell = false;
+    const onError = () => {
+      if (!fell && video.currentSrc.endsWith(SRC_120)) {
+        fell = true;
+        video.src = SRC_60;
+        video.play().catch(finish);
+      } else finish();
+    };
     video.addEventListener("ended", finish);
-    video.addEventListener("error", finish);
+    video.addEventListener("error", onError);
+    mq.addEventListener("change", finish);
     // Black glass sits over the render's own screen from the first paint.
     screen.style.transform = matrixAt(0);
     screen.style.opacity = "1";
-    if (withRvfc) video.requestVideoFrameCallback(onFrame);
-    else raf = requestAnimationFrame(() => onFrame(0));
-    video.play().catch(finish);
+    // The poster is the first frame, so choosing the file a moment after the
+    // first paint changes nothing on screen.
+    displayHz(probe).then((hz) => {
+      if (stopped) return;
+      video.src = hz >= 100 ? SRC_120 : SRC_60;
+      video.playbackRate = 1.5;
+      if (withRvfc) video.requestVideoFrameCallback(onFrame);
+      else raf = requestAnimationFrame(() => onFrame(0));
+      video.play().catch(finish);
+    });
 
     return () => {
       stopped = true;
+      probe.stop();
       cancelAnimationFrame(raf);
       video.removeEventListener("ended", finish);
-      video.removeEventListener("error", finish);
+      video.removeEventListener("error", onError);
+      mq.removeEventListener("change", finish);
     };
   }, []);
 
-  // Advance the tour while the screen is awake, visible and not paused.
+  // Advance the tour once the camera has settled.
   useEffect(() => {
-    if (!awake || paused || reduced) return;
+    if (!still || reduced) return;
     let id = 0;
     const arm = () => {
       id = window.setTimeout(() => go((on + 1) % count), SLIDE_MS);
@@ -263,135 +322,61 @@ export function PhoneStage({ screens, children }: Props) {
       window.clearTimeout(id);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [awake, paused, reduced, on, count, go]);
-
-  const toggle = () => setPaused((p) => !p);
-  const pauseLabel = paused ? "Resume the tour" : "Pause the tour";
-  const pauseIcon = paused ? (
-    <Play size={14} fill="currentColor" strokeWidth={1.5} />
-  ) : (
-    <Pause size={14} fill="currentColor" strokeWidth={1.5} />
-  );
-  const index = {
-    ["--i" as string]: on,
-    ["--n" as string]: count,
-  } as CSSProperties;
+  }, [still, reduced, on, count, go]);
 
   return (
-    <div className={`ps${awake ? " is-awake" : ""}`}>
-      <div ref={stageRef} className="ps-stage">
-        <video
-          ref={videoRef}
-          className="ps-video"
-          src="/landing/phone-intro.mp4"
-          poster="/landing/phone-start.webp"
-          muted
-          playsInline
-          preload="auto"
-          aria-hidden
-          tabIndex={-1}
-        />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          className="ps-still"
-          src="/landing/phone-hero.webp"
-          alt=""
-          aria-hidden
-          decoding="async"
-          data-on={still ? "" : undefined}
-        />
-        <div className="ps-ref" aria-hidden>
-          <div ref={screenRef} className="ps-screen">
-            <div className="ps-ui">
-              <div ref={slidesRef} className="ps-slides">
-                {screens.map((s, i) => (
-                  <div
-                    key={s.key}
-                    className="ps-slide"
-                    data-s={i === on ? "on" : i === prev ? "prev" : undefined}
-                  >
-                    {s.node}
+    <section
+      className={`ps${awake ? " is-awake" : ""}`}
+      aria-label="EMS at MLRIT"
+    >
+      <div className="ps-text">{children}</div>
+      <div className="ps-product">
+        <div className="ps-view" aria-hidden>
+          <div ref={stageRef} className="ps-stage">
+            <video
+              ref={videoRef}
+              className="ps-video"
+              poster="/landing/phone-start.webp"
+              muted
+              playsInline
+              preload="auto"
+              aria-hidden
+              tabIndex={-1}
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              className="ps-still"
+              src="/landing/phone-hero.webp"
+              alt=""
+              aria-hidden
+              decoding="async"
+              data-on={still ? "" : undefined}
+            />
+            <div className="ps-ref" aria-hidden>
+              <div ref={screenRef} className="ps-screen">
+                <div className="ps-ui">
+                  <div ref={slidesRef} className="ps-slides">
+                    {screens.map((s, i) => (
+                      <div
+                        key={s.key}
+                        className="ps-slide"
+                        data-s={
+                          i === on ? "on" : i === prev ? "prev" : undefined
+                        }
+                      >
+                        {s.node}
+                      </div>
+                    ))}
                   </div>
-                ))}
+                  <div className="ps-island" />
+                </div>
+                <div className="ps-gloss" />
+                <div className="ps-edge" />
               </div>
-              <div className="ps-island" />
-            </div>
-            <div className="ps-gloss" />
-            <div className="ps-edge" />
-          </div>
-        </div>
-      </div>
-
-      <div className="ps-scrim" aria-hidden />
-
-      <div className="ps-copy">
-        <div className="ps-grid">
-          <div className="ps-text">{children}</div>
-
-          <nav className="ps-index" aria-label="What is inside EMS">
-            <div className="ps-index-rail" style={index}>
-              <ol className="ps-index-list">
-                {screens.map((s, i) => (
-                  <li key={s.key}>
-                    <button
-                      type="button"
-                      className="ps-index-item"
-                      aria-current={i === on ? "true" : undefined}
-                      onClick={() => go(i)}
-                    >
-                      {s.label}
-                    </button>
-                  </li>
-                ))}
-              </ol>
-              <span className="ps-index-mark" aria-hidden />
-            </div>
-            <div className="ps-index-foot">
-              <p className="ps-index-line" key={on}>
-                {screens[on]?.line}
-              </p>
-              <button
-                type="button"
-                className="ps-pause"
-                onClick={toggle}
-                aria-label={pauseLabel}
-              >
-                {pauseIcon}
-                <span>{paused ? "Play" : "Pause"}</span>
-              </button>
-            </div>
-          </nav>
-
-          <div className="ps-cap">
-            <div className="ps-cap-text">
-              <span className="ps-cap-label">{screens[on]?.label}</span>
-              <span className="ps-cap-line" key={on}>
-                {screens[on]?.line}
-              </span>
-            </div>
-            <div className="ps-segs" role="group" aria-label="Screens">
-              {screens.map((s, i) => (
-                <button
-                  key={s.key}
-                  type="button"
-                  aria-current={i === on ? "true" : undefined}
-                  aria-label={s.label}
-                  className="ps-seg"
-                  onClick={() => go(i)}
-                />
-              ))}
-              <button
-                type="button"
-                className="ps-pause ps-pause--cap"
-                onClick={toggle}
-                aria-label={pauseLabel}
-              >
-                {pauseIcon}
-              </button>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

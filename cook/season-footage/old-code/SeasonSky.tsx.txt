@@ -1,0 +1,265 @@
+"use client";
+
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { SEASONS, seasonOf, type Season } from "@/lib/student/season";
+import { useAmbience } from "./event-ambience";
+import { useThemeMode } from "./usePosterPalette";
+import "./season-sky.css";
+
+/** How long one sky takes to give way to the next. */
+const SEASON_FADE_MS = 1500;
+
+const PICK_EVENT = "ems:season-pick";
+
+/** Dev only: four buttons to look at every season (and "today"). */
+function DevSeasonPicker({ current }: { current: Season | null }) {
+  const pick = (value: Season | null) => {
+    if (value) window.localStorage.setItem("ems:season", value);
+    else window.localStorage.removeItem("ems:season");
+    window.dispatchEvent(new Event(PICK_EVENT));
+  };
+  return (
+    <div
+      className="st-season-dev"
+      role="group"
+      aria-label="Preview season (dev only)"
+    >
+      {SEASONS.map((n) => (
+        <button
+          key={n}
+          type="button"
+          data-active={current === n}
+          onClick={() => pick(n)}
+        >
+          {n}
+        </button>
+      ))}
+      <button type="button" onClick={() => pick(null)}>
+        today
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Today's season. A `localStorage["ems:season"]` value wins outside
+ * production, so every sky can be looked at without waiting for the month.
+ */
+function currentSeason(): Season {
+  if (process.env.NODE_ENV !== "production") {
+    try {
+      const forced = window.localStorage.getItem("ems:season");
+      const hit = SEASONS.find((s) => s === forced);
+      if (hit) return hit;
+    } catch {
+      /* storage blocked: use the date */
+    }
+  }
+  return seasonOf();
+}
+
+const watchTab = (notify: () => void) => {
+  document.addEventListener("visibilitychange", notify);
+  return () => document.removeEventListener("visibilitychange", notify);
+};
+const tabHidden = () => document.hidden;
+
+function useMedia(query: string) {
+  return useSyncExternalStore(
+    (notify) => {
+      const media = window.matchMedia(query);
+      media.addEventListener("change", notify);
+      return () => media.removeEventListener("change", notify);
+    },
+    () => window.matchMedia(query).matches,
+    () => false
+  );
+}
+
+/** Season for the client; null until mounted (no server/client mismatch). */
+function useSeason(): Season | null {
+  const [season, setSeason] = useState<Season | null>(null);
+  useEffect(() => {
+    const sync = () => setSeason(currentSeason());
+    sync();
+    window.addEventListener(PICK_EVENT, sync);
+    // A tab left open over midnight, or opened again later, re-checks.
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener(PICK_EVENT, sync);
+    };
+  }, []);
+  return season;
+}
+
+function SkyLayer({
+  name,
+  on,
+  still,
+  paused,
+}: {
+  name: string;
+  on: boolean;
+  still: boolean;
+  paused: boolean;
+}) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+
+  // The file is attached here, not in the markup, so leaving (or React
+  // re-running this effect in development) always lets go of it cleanly.
+  useEffect(() => {
+    const el = video.current;
+    if (!el) return;
+    el.src = `/season/${name}.mp4`;
+    return () => {
+      el.pause();
+      el.removeAttribute("src");
+      el.load();
+    };
+  }, [name, still]);
+
+  // One play/pause rule: the tab is shown, the sky is on, motion is allowed.
+  useEffect(() => {
+    const el = video.current;
+    if (!el) return;
+    if (paused) el.pause();
+    else el.play().catch(() => undefined);
+  }, [paused, still, name]);
+
+  return (
+    <div
+      className="st-season-layer"
+      data-on={on}
+      style={{ backgroundImage: `url(/season/${name}.webp)` }}
+    >
+      {!still && (
+        <video
+          ref={video}
+          className="st-season-video"
+          data-playing={playing}
+          poster={`/season/${name}.webp`}
+          muted
+          loop
+          playsInline
+          autoPlay
+          preload="auto"
+          aria-hidden="true"
+          tabIndex={-1}
+          onPlaying={() => setPlaying(true)}
+        />
+      )}
+    </div>
+  );
+}
+
+type Layer = { name: string; on: boolean };
+
+/**
+ * The seasonal sky behind the student pages: one looping video for today's
+ * season and the light/dark theme, fixed behind the content. It loads only
+ * that one file, crossfades (about 1.5 s) when the season or theme changes,
+ * shows its first frame instead of moving under reduced motion and on phones
+ * (no video download there), and stops while the tab is hidden or an event
+ * page draws its own sky on top.
+ *
+ * `calm` is for screens people work in (club workspace, sign-in): always the
+ * still picture, under a much heavier veil.
+ */
+export function SeasonSky({ calm = false }: { calm?: boolean }) {
+  const season = useSeason();
+  const mode = useThemeMode();
+  const reduced = useMedia("(prefers-reduced-motion: reduce)");
+  const phone = useMedia("(max-width: 760px)");
+  const still = calm || reduced || phone;
+  const hidden = useSyncExternalStore(watchTab, tabHidden, () => false);
+  const eventSky = useAmbience() !== null;
+  const [sky, setSky] = useState<{ wanted: string | null; layers: Layer[] }>({
+    wanted: null,
+    layers: [],
+  });
+
+  const wanted = season ? `${season}-${mode}` : null;
+
+  // A new sky joins the old one, transparent; the old one is told to fade.
+  if (wanted && wanted !== sky.wanted) {
+    setSky({
+      wanted,
+      layers: [
+        ...sky.layers
+          .filter((l) => l.name !== wanted)
+          .map((l) => ({ ...l, on: false })),
+        { name: wanted, on: false },
+      ],
+    });
+  }
+
+  useEffect(() => {
+    if (!wanted) return;
+    // The new layer fades up on the next frame...
+    const frame = requestAnimationFrame(() =>
+      setSky((now) => ({
+        ...now,
+        layers: now.layers.map((l) =>
+          l.name === wanted ? { ...l, on: true } : l
+        ),
+      }))
+    );
+    // ...and the old sky is dropped once it has faded out. The new one always
+    // stays: a tab opened in the background gets no frame until it is shown.
+    const drop = setTimeout(
+      () =>
+        setSky((now) => ({
+          ...now,
+          layers: now.layers.filter((l) => l.on || l.name === wanted),
+        })),
+      SEASON_FADE_MS + 100
+    );
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(drop);
+    };
+  }, [wanted]);
+
+  const layers = sky.layers;
+  // Tells the top bar and sidebar (season-sky.css) to let the sky run under them.
+  const lit = layers.length > 0 && !eventSky;
+  useEffect(() => {
+    const root = document.documentElement;
+    if (lit) root.setAttribute("data-season-sky", "");
+    else root.removeAttribute("data-season-sky");
+    return () => root.removeAttribute("data-season-sky");
+  }, [lit]);
+
+  const picker =
+    process.env.NODE_ENV !== "production" && season ? (
+      <DevSeasonPicker current={season} />
+    ) : null;
+  if (layers.length === 0) return picker;
+  const idle = hidden || eventSky;
+  return (
+    <>
+      {picker}
+      <div
+        className="st-season"
+        data-hidden={eventSky}
+        data-season={season ?? undefined}
+        data-mode={mode}
+        data-calm={calm}
+        aria-hidden="true"
+        style={{ ["--season-fade" as string]: `${SEASON_FADE_MS}ms` }}
+      >
+        {layers.map((l) => (
+          <SkyLayer
+            key={l.name}
+            name={l.name}
+            on={l.on}
+            still={still}
+            paused={idle || !l.on}
+          />
+        ))}
+      </div>
+    </>
+  );
+}

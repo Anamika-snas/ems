@@ -17,14 +17,14 @@ hosting models:
 
 ## Tech Stack
 
-| Layer     | Choice                                                        |
-| --------- | ------------------------------------------------------------- |
-| Frontend  | Next.js 15 (App Router), React 19, TypeScript                 |
-| UI        | Tailwind CSS 4, Radix UI, shadcn/ui                           |
-| Database  | Supabase (PostgreSQL)                                         |
-| Auth      | NextAuth.js v4 (Credentials provider, domain-trust allowlist) |
-| Animation | Motion (Framer Motion successor)                              |
-| Icons     | Lucide React, Tabler Icons                                    |
+| Layer     | Choice                                        |
+| --------- | --------------------------------------------- |
+| Frontend  | Next.js 15 (App Router), React 19, TypeScript |
+| UI        | Tailwind CSS 4, Radix UI, shadcn/ui           |
+| Database  | Supabase (PostgreSQL)                         |
+| Auth      | NextAuth.js v4 (Credentials provider, bcrypt) |
+| Animation | Motion (Framer Motion successor)              |
+| Icons     | Lucide React, Tabler Icons                    |
 
 ---
 
@@ -69,10 +69,10 @@ types/
 
 ### Authentication flow
 
-- NextAuth `CredentialsProvider` with **domain-trust allowlist** (`gmail.com`, `mlrit.ac.in`) verification (see [docs/auth-decision-needed.md](auth-decision-needed.md)).
-- User's UUID is a deterministic `uuidv5` of their email (`lib/utils/id.ts`).
-- `session.user.id` is typed in `types/next-auth.d.ts` — no casts needed.
-- All API routes guard with `getServerSession(authOptions)`.
+- NextAuth uses the credentials provider in `lib/auth/options.ts`. The route exports the GET and POST handlers.
+- Normal sign-in checks the bcrypt hash and active status in `lib/auth/credentials.ts`. See the [authentication decision](auth-decision-needed.md).
+- New student accounts require an `@mlrit.ac.in` email and receive a UUIDv5 derived from it. Existing accounts keep their stored ID.
+- The JWT session exposes `session.user.id` through `types/next-auth.d.ts`. Server-side guards check the current account and role.
 
 ### Authorization model
 

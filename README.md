@@ -47,12 +47,13 @@ environment if those services are needed.
 
 ## Authentication
 
-EMS uses [NextAuth.js v4](https://next-auth.js.org/) with a `CredentialsProvider` configured with a **domain-trust allowlist**:
+EMS uses [NextAuth.js v4](https://next-auth.js.org/) with the credentials provider in
+[lib/auth/options.ts](lib/auth/options.ts). Normal sign-in checks the account's
+bcrypt password hash and active status. Students can create accounts with an
+`@mlrit.ac.in` email. Administrators provision club and staff accounts.
 
-- Email addresses ending in `@gmail.com` or `@mlrit.ac.in` are permitted to authenticate.
-- User IDs are deterministically generated UUIDv5 values derived from the user's email address (`lib/utils/id.ts`), ensuring persistent foreign key relationships in Supabase (`public.users`, `public.clubs`).
-- Passwords are not verified against a stored hash under the current domain-trust model; authentication upserts the user record into Supabase via the admin client.
-- For architectural rationale, security details, and proposed migration options (e.g., implementing full bcrypt verification or Google OAuth), see [docs/auth-decision-needed.md](docs/auth-decision-needed.md).
+See [the authentication decision](docs/auth-decision-needed.md) for the history
+of password sign-in and how to handle legacy accounts.
 
 ## Build, lint & test
 

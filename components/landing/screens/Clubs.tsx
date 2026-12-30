@@ -18,9 +18,7 @@ export function ClubsScreen() {
       </div>
 
       <div className="relative px-[16px]">
-        <span className="-mt-[28px] flex h-[56px] w-[56px] items-center justify-center rounded-2xl border-2 border-[#0b0b0f] bg-[#191920] text-[24px] font-bold text-[#8b7cf6]">
-          C
-        </span>
+        <span className="-mt-[28px] block size-[56px] rounded-2xl border-2 border-[#0b0b0f] bg-[url('/landing/img/club-code.jpg')] bg-cover" />
         <h2 className="mt-[8px] text-[20px] font-bold leading-tight">CODE</h2>
         <p className="text-[11.5px] text-[#85858f]">
           Coding club · MLR Institute of Technology

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import {
   ArrowRight,
   Bell,
@@ -6,7 +7,6 @@ import {
   ChevronRight,
   MapPin,
   Search,
-  Sparkles,
   Users,
 } from "lucide-react";
 import { StatusBar } from "./parts";
@@ -31,7 +31,7 @@ const EVENTS: MiniEvent[] = [
     venue: "Auditorium, MLRIT",
     blurb: "Build, break and ship in 24 hours.",
     upcoming: true,
-    poster: "bg-[linear-gradient(135deg,#4b3fa8,#231a4d)]",
+    poster: "/landing/img/metaloop.jpg",
   },
   {
     title: "Equinox 2.0",
@@ -41,7 +41,7 @@ const EVENTS: MiniEvent[] = [
     venue: "Venue TBA",
     blurb: "Campus-wide culturals, showcases and stage nights.",
     upcoming: true,
-    poster: "bg-[linear-gradient(135deg,#5a3d96,#2a1b4a)]",
+    poster: "/events/equniox.png",
   },
   {
     title: "Hustle Mania",
@@ -51,7 +51,7 @@ const EVENTS: MiniEvent[] = [
     venue: "Online",
     blurb: "Pitch, trade and outsmart the room.",
     upcoming: false,
-    poster: "bg-[linear-gradient(135deg,#3a4a9a,#1c1c40)]",
+    poster: "/landing/img/hustle.jpg",
   },
 ];
 
@@ -97,11 +97,16 @@ export function EventsScreen() {
           </span>
         </div>
         <div className="relative mt-[12px] h-[180px] overflow-hidden rounded-2xl border border-white/[0.08]">
-          <div className="absolute inset-0 bg-[linear-gradient(120deg,#4b3fa8,#2a2060_60%,#17132e)]" />
+          <Image
+            src={EVENTS[0].poster}
+            alt=""
+            fill
+            sizes="356px"
+            className="object-cover object-[center_20%]"
+          />
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,0.75),rgba(0,0,0,0.3)_70%,transparent)]" />
           <div className="relative flex h-full flex-col justify-end gap-[5px] p-[14px]">
             <span className="flex items-center gap-[5px] text-[10px] font-semibold uppercase tracking-[0.14em] text-[#c4bdfb]">
-              <Sparkles size={10} />
               Coming up next
             </span>
             <div className="flex gap-[6px]">
@@ -177,8 +182,14 @@ export function EventsScreen() {
               key={e.title}
               className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#131319]"
             >
-              <div className={`relative h-[118px] w-full ${e.poster}`}>
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_72%_18%,rgba(255,255,255,0.1),transparent_55%)]" />
+              <div className="relative h-[118px] w-full">
+                <Image
+                  src={e.poster}
+                  alt=""
+                  fill
+                  sizes="356px"
+                  className="object-cover object-[center_20%]"
+                />
                 <span className="absolute left-[10px] top-[10px] rounded-full bg-black/55 px-[8px] py-[3px] text-[10px] font-medium">
                   {e.category}
                 </span>

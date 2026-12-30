@@ -192,7 +192,7 @@ export function registrationState(i: StateInput): CardState {
   if (i.blocked) {
     switch (i.blocked.code) {
       case "full":
-        return soldOut(i, "Sold out");
+        return soldOut("Sold out");
       case "closed":
         return {
           key: "closed",
@@ -215,7 +215,7 @@ export function registrationState(i: StateInput): CardState {
     }
   }
 
-  if (i.full) return soldOut(i, "Join waitlist");
+  if (i.full) return soldOut("Join waitlist");
 
   const free = !i.price;
   return {
@@ -286,7 +286,7 @@ function blocked(title: string, pill: string, text: string): CardState {
 }
 
 /** Seats are gone. A waitlist, when offered, is still a real button. */
-function soldOut(i: StateInput, label: string): CardState {
+function soldOut(label: string): CardState {
   const waitlist = label === "Join waitlist";
   return {
     key: "soldout",

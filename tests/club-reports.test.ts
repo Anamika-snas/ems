@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { actor, loadReport } = vi.hoisted(() => ({
-  actor: { current: null as null | { id: string; role: string; email: string } },
+  actor: {
+    current: null as null | { id: string; role: string; email: string },
+  },
   loadReport: vi.fn(async () => ({ summary: {} })),
 }));
 
@@ -34,7 +36,11 @@ describe("GET /api/club/reports", () => {
     actor.current = { id: "club-a", role: "club", email: "c@x" };
     const res = await GET(req("from=2026-01-01&to=2026-06-30&club_id=club-b"));
     expect(res.status).toBe(200);
-    expect(loadReport).toHaveBeenCalledWith("2026-01-01", "2026-06-30", "club-a");
+    expect(loadReport).toHaveBeenCalledWith(
+      "2026-01-01",
+      "2026-06-30",
+      "club-a"
+    );
   });
 
   it("rejects bad dates", async () => {

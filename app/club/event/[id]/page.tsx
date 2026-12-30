@@ -31,6 +31,7 @@ import { LifecycleBanner } from "@/components/organizer/LifecycleBanner";
 import { StageBadge } from "@/components/events/StageBadge";
 import { useEventLedger } from "@/components/organizer/useEventLedger";
 import { eventPhase, PHASE_LABEL } from "@/components/organizer/format";
+import { useSessionLoading, useSessionState } from "@/lib/session-state";
 
 // Only the open tab is rendered, so every tab except the default one loads
 // on demand. Keeps charts, the QR scanner and the big forms out of the first
@@ -105,8 +106,16 @@ export default function EventWorkspace() {
   const router = useRouter();
   const { data: session } = useSession();
   const [section, setSection] = useState<Section>("overview");
-  const [event, setEvent] = useState<WorkspaceEvent | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [event, setEvent] = useSessionState<WorkspaceEvent | null>(
+    `workspace:${eventId}`,
+    null
+  );
+  const [loading, setLoading] = useSessionLoading(
+    `workspace:${eventId}:loading`,
+    true
+  );
+  // Shown from memory until this visit's own load finishes.
+  const [fresh, setFresh] = useState(() => event === null);
   const ledger = useEventLedger(event ? eventId : undefined);
 
   // Section lives in the URL hash so reloads and back/forward keep it.
@@ -134,9 +143,11 @@ export default function EventWorkspace() {
       .eq("id", eventId)
       .maybeSingle();
     if (error) logger.error("[workspace] event load failed:", error.message);
-    setEvent((data as WorkspaceEvent) ?? null);
+    // A failed refresh keeps what is already showing.
+    else setEvent((data as WorkspaceEvent) ?? null);
     setLoading(false);
-  }, [eventId]);
+    setFresh(true);
+  }, [eventId, setEvent, setLoading]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -261,7 +272,11 @@ export default function EventWorkspace() {
           />
         )}
         {active === "event-info" && (
-          <EventEditSection key={event.id} event={event} onSaved={fetchEvent} />
+          <EventEditSection
+            key={`${event.id}:${fresh}`}
+            event={event}
+            onSaved={fetchEvent}
+          />
         )}
         {active === "after-event" && (
           <div className="og-glass overflow-hidden">

@@ -1,6 +1,6 @@
 "use client";
 
-import type { StudentProfile } from "@/lib/college/student-profile";
+import type { StudentProfile } from "@/types/api";
 
 export type DetailsInput = { name: string; section: string; phone: string };
 

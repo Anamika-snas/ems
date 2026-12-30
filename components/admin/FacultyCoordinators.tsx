@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CLUB_STATUS_LABEL, CLUB_STATUS_TONE } from "@/lib/admin/governance";
-import type { AdminClub } from "@/app/api/admin/clubs/route";
+import type { AdminClub } from "@/types/api";
 import {
   Alert,
   Loading,

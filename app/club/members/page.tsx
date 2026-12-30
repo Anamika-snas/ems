@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, Search, Trash2 } from "lucide-react";
 import { clubApi, shortDate } from "@/components/club/clubApi";
 import { Recruitment } from "@/components/club/Recruitment";
+import { useSessionState } from "@/lib/session-state";
 
 type Member = {
   id: string;
@@ -32,8 +33,14 @@ function csvCell(v: unknown) {
 
 /** The club's members (accepted applications and earlier joins). */
 export default function ClubMembersPage() {
-  const [members, setMembers] = useState<Member[] | null>(null);
-  const [available, setAvailable] = useState(true);
+  const [members, setMembers] = useSessionState<Member[] | null>(
+    "club:members",
+    null
+  );
+  const [available, setAvailable] = useSessionState(
+    "club:members:available",
+    true
+  );
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [branch, setBranch] = useState("all");
@@ -49,7 +56,7 @@ export default function ClubMembersPage() {
         setMembers(d.members);
       })
       .catch((e: Error) => setError(e.message));
-  }, []);
+  }, [setAvailable, setMembers]);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(load, [load]);
 

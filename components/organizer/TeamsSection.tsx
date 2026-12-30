@@ -2,11 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Crown, Search } from "lucide-react";
-import type { TeamsInfo } from "@/app/api/events/[id]/teams/route";
+import type { TeamsInfo } from "@/types/api";
+import { useSessionState } from "@/lib/session-state";
 
 /** Club / admin view of every team registered for a team event. */
 export function TeamsSection({ eventId }: { eventId: string }) {
-  const [info, setInfo] = useState<TeamsInfo | null>(null);
+  const [info, setInfo] = useSessionState<TeamsInfo | null>(
+    `event-teams:${eventId}`,
+    null
+  );
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
 
@@ -23,7 +27,7 @@ export function TeamsSection({ eventId }: { eventId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [eventId]);
+  }, [eventId, setInfo]);
 
   const teams = useMemo(() => info?.teams ?? [], [info]);
   const shown = useMemo(() => {

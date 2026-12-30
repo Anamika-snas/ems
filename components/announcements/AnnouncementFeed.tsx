@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Megaphone } from "lucide-react";
 import type { Announcement } from "@/lib/announcements";
+import { useSessionState } from "@/lib/session-state";
 
 type Tone = "dz" | "og";
 
@@ -14,7 +15,10 @@ const fmt = (iso: string) =>
 
 /** Loads /api/announcements (already scoped to the viewer's role). */
 export function useAnnouncements() {
-  const [list, setList] = useState<Announcement[] | null>(null);
+  const [list, setList] = useSessionState<Announcement[] | null>(
+    "announcements",
+    null
+  );
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
     try {
@@ -26,7 +30,7 @@ export function useAnnouncements() {
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, []);
+  }, [setList]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();

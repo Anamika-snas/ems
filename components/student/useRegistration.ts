@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import type { RegistrationInfo } from "@/app/api/events/[id]/registration/route";
+import type { RegistrationInfo } from "@/types/api";
+import { useSessionState } from "@/lib/session-state";
 
 async function readError(res: Response) {
   try {
@@ -35,9 +36,15 @@ export function useRegistration(
   endsAt: string
 ) {
   const { data: session, status: sessionStatus } = useSession();
-  const [info, setInfo] = useState<RegistrationInfo | null>(null);
+  const [info, setInfo] = useSessionState<RegistrationInfo | null>(
+    `registration:${eventId}`,
+    null
+  );
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useSessionState<string | null>(
+    `registration:${eventId}:pass`,
+    null
+  );
   const [busy, setBusy] = useState(false);
   // `busy` while the action is a cancel (the card words it differently).
   const [cancelling, setCancelling] = useState(false);
@@ -46,22 +53,25 @@ export function useRegistration(
 
   const signedIn = sessionStatus === "authenticated" && !!session?.user?.email;
 
-  const apply = useCallback((r: RegistrationInfo | Error) => {
-    if (r instanceof Error) {
-      setLoadError(r.message);
-      return;
-    }
-    setLoadError(null);
-    setInfo(r);
-    setSelected(
-      (cur) =>
-        cur ??
-        r.registration?.ticket_id ??
-        r.passes.find((p) => p.remaining > 0)?.id ??
-        r.passes[0]?.id ??
-        null
-    );
-  }, []);
+  const apply = useCallback(
+    (r: RegistrationInfo | Error) => {
+      if (r instanceof Error) {
+        setLoadError(r.message);
+        return;
+      }
+      setLoadError(null);
+      setInfo(r);
+      setSelected(
+        (cur) =>
+          cur ??
+          r.registration?.ticket_id ??
+          r.passes.find((p) => p.remaining > 0)?.id ??
+          r.passes[0]?.id ??
+          null
+      );
+    },
+    [setInfo, setSelected]
+  );
 
   const load = useCallback(
     () => fetchInfo(eventId).then(apply),

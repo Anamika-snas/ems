@@ -1,10 +1,9 @@
 import type React from "react";
 import type { Metadata } from "next";
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { Outfit } from "next/font/google";
 import "@/components/dashboard/dashboard.css";
-import { authOptions } from "@/lib/auth/options";
+import { getSessionUser } from "@/lib/backend";
 import { RoleGate } from "@/components/discover/RoleGate";
 
 export const metadata: Metadata = {
@@ -29,9 +28,7 @@ export default async function DashboardLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user) {
+  if (!(await getSessionUser())) {
     // Signed-out visitors go to sign-in rather than silently home.
     redirect("/login?callbackUrl=/dashboard");
   }

@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { AlertTriangle, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RESOURCE_KINDS, RESOURCE_LABEL } from "@/lib/admin/resources";
-import type { AdminClub } from "@/app/api/admin/clubs/route";
+import type { AdminClub } from "@/types/api";
 import {
   selectFit,
   Alert,

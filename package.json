@@ -11,7 +11,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "^4.4.0",
@@ -27,7 +28,6 @@
     "@radix-ui/react-switch": "^1.4.1",
     "@radix-ui/react-tabs": "^1.2.1",
     "@supabase/supabase-js": "^2.118.0",
-    "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
@@ -38,7 +38,6 @@
     "lucide-react": "^0.542.0",
     "next": "^15.5.28",
     "next-auth": "^4.24.15",
-    "node-vibrant": "^4.0.4",
     "qrcode": "^1.5.4",
     "react": "19.1.10",
     "react-day-picker": "^10.0.2",
@@ -48,9 +47,7 @@
     "server-only": "^0.0.1",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.7.0",
-    "undici": "^7.30.1",
     "unicornstudio": "^2.6.4",
-    "uuid": "^13.0.0",
     "write-excel-file": "4.1.1",
     "zod": "^4.6.7"
   },

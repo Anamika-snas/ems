@@ -10,8 +10,8 @@ import {
   MapPin,
   UsersRound,
 } from "lucide-react";
-import type { StudentDashboard } from "@/app/api/me/dashboard/route";
-import type { ExploreEvent } from "@/lib/student/explore";
+import type { StudentDashboard } from "@/types/api";
+import type { ExploreEvent } from "@/types/api";
 import { useApi } from "@/components/admin/kit";
 import { useAnnouncements } from "@/components/announcements/AnnouncementFeed";
 import { shortRange } from "@/components/organizer/format";

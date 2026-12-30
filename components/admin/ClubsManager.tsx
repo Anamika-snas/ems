@@ -12,7 +12,7 @@ import {
   type ClubStatus,
 } from "@/lib/admin/governance";
 import { CLUB_CATEGORIES } from "@/lib/clubs/page-settings";
-import type { AdminClub } from "@/app/api/admin/clubs/route";
+import type { AdminClub } from "@/types/api";
 import { AddClubForm } from "./AddClubForm";
 import {
   Alert,

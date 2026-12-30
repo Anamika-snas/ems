@@ -7,6 +7,7 @@ import { db } from "@/lib/data/client";
 import type { DbEvent } from "@/types/database";
 import type { AfterEventReportData } from "@/components/event-report-dialog";
 import type { IICEventData, IICClub, CreateIICEventForm } from "./types";
+import { useSessionState } from "@/lib/session-state";
 
 /** Translate a "semester-1-quarter-1" key to a human-readable date range. */
 export function getDateRange(semesterQuarter: string): string {
@@ -19,11 +20,18 @@ export function getDateRange(semesterQuarter: string): string {
 
 export function useIICEventCalendar() {
   // ── Events ─────────────────────────────────────────────────────────────────
-  const [events, setEvents] = useState<IICEventData[]>([]);
-  const [selectedSemester, setSelectedSemester] = useState(
+  const [selectedSemester, setSelectedSemester] = useSessionState(
+    "iic:semester",
     "semester-1-quarter-1"
   );
-  const [selectedClubId, setSelectedClubId] = useState<string>("");
+  const [selectedClubId, setSelectedClubId] = useSessionState<string>(
+    "iic:club",
+    ""
+  );
+  const [events, setEvents] = useSessionState<IICEventData[]>(
+    `iic:${selectedSemester}:${selectedClubId}`,
+    []
+  );
   const [searchTerm, setSearchTerm] = useState("");
 
   const fetchEvents = useCallback(async () => {
@@ -84,9 +92,8 @@ export function useIICEventCalendar() {
       );
     } catch (e) {
       logger.error("Failed to fetch IIC events", e);
-      setEvents([]);
     }
-  }, [selectedSemester, selectedClubId]);
+  }, [selectedSemester, selectedClubId, setEvents]);
 
   useEffect(() => {
     void (async () => {
@@ -100,7 +107,7 @@ export function useIICEventCalendar() {
   }, [fetchEvents]);
 
   // ── Clubs ──────────────────────────────────────────────────────────────────
-  const [clubs, setClubs] = useState<IICClub[]>([]);
+  const [clubs, setClubs] = useSessionState<IICClub[]>("iic:clubs", []);
   const [isLoadingClubs, setIsLoadingClubs] = useState(false);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
 
@@ -136,7 +143,7 @@ export function useIICEventCalendar() {
     return () => {
       ignore = true;
     };
-  }, [createDialogOpen]);
+  }, [createDialogOpen, setClubs]);
 
   // ── Delete event ───────────────────────────────────────────────────────────
   const handleDeleteEvent = async (eventId: string) => {

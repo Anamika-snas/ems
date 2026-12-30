@@ -1,9 +1,9 @@
 # Authentication Architecture Decision
 
 > **Decided: Option B (full password auth).** Implemented in `lib/auth/credentials.ts`,
-> `lib/auth/password.ts` and `app/api/auth/register/route.ts`. Accounts without a
+> `backend/lib/auth/password.ts` and `backend/app/api/auth/register/route.ts`. Accounts without a
 > `password_hash` cannot sign in until they register again with the same email (claims the
-> row) or an admin runs `node scripts/set-password.mjs <email> <password>`.
+> row) or an admin runs `node backend/scripts/set-password.mjs <email> <password>`.
 > The following section describes the previous implementation.
 
 ## Previous behavior before password verification
@@ -42,9 +42,9 @@ Align the code with the reality that authentication is domain-verified rather th
 Implement standard, secure password-based credential authentication for all users across all domains.
 
 - **Code Changes Implied**:
-  - In the user registration action/route (`app/api/auth/register`), hash the supplied password using `bcryptjs` (e.g. `await bcrypt.hash(password, 10)`).
+  - In the user registration action/route (`backend/app/api/auth/register`), hash the supplied password using `bcryptjs` (e.g. `await bcrypt.hash(password, 10)`).
   - Store the computed hash into the `password_hash` column of the `users` table in Supabase.
-  - In `authorize()` in [`app/api/auth/[...nextauth]/route.ts`](../app/api/auth/[...nextauth]/route.ts):
+  - In `authorize()` in [`backend/app/api/auth/[...nextauth]/route.ts`](../backend/app/api/auth/[...nextauth]/route.ts):
     - Query the `password_hash` column from the database for the given email.
     - Validate using `await bcrypt.compare(credentials.password, user.password_hash)`.
     - Completely remove the domain-allowlist bypass (`ALLOWED_DOMAINS`) so all accounts require a valid password.

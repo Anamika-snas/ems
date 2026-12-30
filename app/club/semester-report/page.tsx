@@ -11,6 +11,7 @@ import {
   type ClubFacts,
 } from "@/lib/admin/governance";
 import { REQUIRED, REVIEW_STATUS_LABEL } from "@/lib/admin/semester-review";
+import { readSessionState, useSessionState } from "@/lib/session-state";
 
 type Review = {
   id: string;
@@ -69,10 +70,21 @@ const FIELDS: { key: keyof Review; label: string; hint: string }[] = [
  * already knows; the club writes the rest, saves drafts, then submits.
  */
 export default function SemesterReportPage() {
-  const [semester, setSemester] = useState(() => semesterOf(new Date()));
-  const [data, setData] = useState<Data | null>(null);
-  const [draft, setDraft] = useState<Record<string, string>>({});
-  const [photos, setPhotos] = useState("");
+  const [semester, setSemester] = useSessionState("club:report:semester", () =>
+    semesterOf(new Date())
+  );
+  const [data, setData] = useSessionState<Data | null>(
+    `club:report:${semester}`,
+    null
+  );
+  const [draft, setDraft] = useSessionState<Record<string, string>>(
+    `club:report:${semester}:draft`,
+    {}
+  );
+  const [photos, setPhotos] = useSessionState(
+    `club:report:${semester}:photos`,
+    ""
+  );
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -81,23 +93,34 @@ export default function SemesterReportPage() {
       const d = await clubApi<Data>(
         `/api/club/semester-review?semester=${semester}`
       );
+      const written = (from: Data) => ({
+        fields: Object.fromEntries(
+          FIELDS.map((f) => [f.key, String(from.review?.[f.key] ?? "")])
+        ),
+        photos: (from.review?.photos ?? []).map((p) => p.url).join("\n"),
+      });
+      // Text typed but not saved yet stays when coming back to this page.
+      const at = `club:report:${semester}`;
+      const before = readSessionState<Data | null>(at);
+      const was = before && written(before);
+      const typed =
+        !!was &&
+        (JSON.stringify(readSessionState(`${at}:draft`)) !==
+          JSON.stringify(was.fields) ||
+          readSessionState(`${at}:photos`) !== was.photos);
       setData(d);
-      setDraft(
-        Object.fromEntries(
-          FIELDS.map((f) => [f.key, String(d.review?.[f.key] ?? "")])
-        )
-      );
-      setPhotos((d.review?.photos ?? []).map((p) => p.url).join("\n"));
+      if (typed) return;
+      setDraft(written(d).fields);
+      setPhotos(written(d).photos);
     } catch (e) {
       setMsg({
         ok: false,
         text: e instanceof Error ? e.message : "Could not load",
       });
     }
-  }, [semester]);
+  }, [semester, setData, setDraft, setPhotos]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setData(null);
     void load();
   }, [load]);
 

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import logger from "@/lib/logger";
+import { useSessionState } from "@/lib/session-state";
 
 export type UserRole = "student" | "club" | "admin" | "faculty";
 export type RoleStatus = "idle" | "loading" | "ready" | "error";
@@ -25,10 +26,30 @@ export function toUserRole(raw: string | null | undefined): UserRole {
  * The signed-in user's users.role, from /api/me (the users table is not
  * readable with the public key).
  */
-export async function fetchMyRole(): Promise<{
-  role: string | null;
-  error: string | null;
-}> {
+export function fetchMyRole(): Promise<RoleResult> {
+  // The rail, top bar and page gate all ask at once: one request serves
+  // them, and a fresh answer is reused for a while. The server checks the
+  // role again on every request, so this only decides what is shown.
+  if (!asked || Date.now() - asked.at > ROLE_FRESH_MS) {
+    const answer = askMyRole().then((r) => {
+      if (r.error || !r.role) asked = null;
+      return r;
+    });
+    asked = { at: Date.now(), answer };
+  }
+  return asked.answer;
+}
+
+/** Ask again next time (someone signed in or out). */
+export function forgetMyRole() {
+  asked = null;
+}
+
+type RoleResult = { role: string | null; error: string | null };
+const ROLE_FRESH_MS = 60_000;
+let asked: { at: number; answer: Promise<RoleResult> } | null = null;
+
+async function askMyRole(): Promise<RoleResult> {
   try {
     const res = await fetch("/api/me", { cache: "no-store" });
     if (res.status === 401) return { role: null, error: null };
@@ -49,11 +70,11 @@ export async function fetchMyRole(): Promise<{
  * page uses), with its load state. `status` is "idle" without an email.
  */
 export function useUserRoleState(email: string | null | undefined) {
-  const [result, setResult] = useState<{
+  const [result, setResult] = useSessionState<{
     email: string;
     role: UserRole | null;
     error: boolean;
-  } | null>(null);
+  } | null>(email ? `role:${email}` : null, null);
 
   useEffect(() => {
     if (!email) return;
@@ -62,7 +83,10 @@ export function useUserRoleState(email: string | null | undefined) {
       if (cancelled) return;
       if (error) {
         logger.warn("[role] lookup failed:", error);
-        setResult({ email, role: null, error: true });
+        // A hiccup while refreshing keeps the role we already know.
+        setResult((known) =>
+          known && !known.error ? known : { email, role: null, error: true }
+        );
         return;
       }
       setResult({ email, role: toUserRole(role), error: false });
@@ -70,7 +94,7 @@ export function useUserRoleState(email: string | null | undefined) {
     return () => {
       cancelled = true;
     };
-  }, [email]);
+  }, [email, setResult]);
 
   if (!email) return { role: null, status: "idle" as RoleStatus };
   if (result?.email !== email)

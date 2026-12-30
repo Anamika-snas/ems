@@ -53,6 +53,11 @@ import {
   type DetailsInput,
 } from "./StudentDetailsForm";
 import { useSession } from "next-auth/react";
+import {
+  hasSessionState,
+  useSessionLoading,
+  useSessionState,
+} from "@/lib/session-state";
 
 type EventDetail = {
   id: string;
@@ -115,20 +120,32 @@ const inr = (n: number) =>
     : `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 
 export function EventPage({ eventId }: { eventId: string }) {
-  const [event, setEvent] = useState<EventDetail | null>(null);
-  const [past, setPast] = useState<DiscoverEvent[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [event, setEvent] = useSessionState<EventDetail | null>(
+    `event:${eventId}`,
+    null
+  );
+  const [past, setPast] = useSessionState<DiscoverEvent[]>(
+    `event:${eventId}:past`,
+    []
+  );
+  const [loading, setLoading] = useSessionLoading(
+    `event:${eventId}:loading`,
+    true
+  );
   const [failed, setFailed] = useState(false);
   // Only students register; clubs, faculty and the admin just view.
   // null until known; guests count as students (they see "Log in").
-  const [viewerIsStudent, setViewerIsStudent] = useState<boolean | null>(null);
+  const [viewerIsStudent, setViewerIsStudent] = useSessionState<boolean | null>(
+    "viewer-is-student",
+    null
+  );
   useEffect(() => {
     fetchMyRole().then(({ role, error }) => {
       setViewerIsStudent(
         error ? false : !role || toUserRole(role) === "student"
       );
     });
-  }, []);
+  }, [setViewerIsStudent]);
 
   useEffect(() => {
     let cancelled = false;
@@ -140,6 +157,8 @@ export function EventPage({ eventId }: { eventId: string }) {
         .maybeSingle();
       if (cancelled) return;
       if (error) logger.error("[event page] load failed:", error.message);
+      // A failed refresh keeps the page that is already showing.
+      if (error && hasSessionState(`event:${eventId}`)) return;
       setFailed(!!error);
       // Approved but not live yet: same as not found for the public.
       setEvent(data && !isScheduled(data) ? (data as EventDetail) : null);
@@ -161,7 +180,7 @@ export function EventPage({ eventId }: { eventId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [eventId]);
+  }, [eventId, setEvent, setLoading, setPast]);
 
   // The colours of the sky and the cards: the club's own pick if it made
   // one, else the poster's (seeded fallback until the poster is read).

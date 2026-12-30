@@ -11,10 +11,14 @@ import {
   sessionState,
   type Session,
 } from "@/lib/events/schedule";
+import { useSessionState } from "@/lib/session-state";
 
 /** Published schedule on the public event page: one tab per day. */
 export function EventSchedule({ eventId }: { eventId: string }) {
-  const [sessions, setSessions] = useState<Session[]>([]);
+  const [sessions, setSessions] = useSessionState<Session[]>(
+    `schedule:${eventId}`,
+    []
+  );
   const [now, setNow] = useState(() => Date.now());
   const [day, setDay] = useState<string | null>(null);
 
@@ -30,7 +34,7 @@ export function EventSchedule({ eventId }: { eventId: string }) {
       off = true;
       clearInterval(t);
     };
-  }, [eventId]);
+  }, [eventId, setSessions]);
 
   const days = useMemo(() => groupByDay(sessions), [sessions]);
   if (!days.length) return null;

@@ -12,6 +12,7 @@ import {
   type ReviewEvent,
 } from "@/components/admin/ReviewDialog";
 import { db } from "@/lib/data/client";
+import { useSessionLoading, useSessionState } from "@/lib/session-state";
 type DBEvent = ReviewEvent & {
   start_datetime: string;
   additional_details?: string | null;
@@ -47,9 +48,18 @@ const FILTERS = [
 type Filter = (typeof FILTERS)[number]["value"];
 
 export function ManageSelfHostedEvents() {
-  const [events, setEvents] = useState<DBEvent[]>([]);
-  const [filter, setFilter] = useState<Filter>("queue");
-  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useSessionState<Filter>(
+    "review-queue:filter",
+    "queue"
+  );
+  const [events, setEvents] = useSessionState<DBEvent[]>(
+    `review-queue:${filter}`,
+    []
+  );
+  const [loading, setLoading] = useSessionLoading(
+    `review-queue:${filter}:loading`,
+    true
+  );
   const [actionError, setActionError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const [selectedEvent, setSelectedEvent] = useState<DBEvent | null>(null);
@@ -71,7 +81,6 @@ export function ManageSelfHostedEvents() {
       setLoading(false);
       if (error) {
         logger.error("Failed to load events:", error.message);
-        setEvents([]);
       } else {
         // Supabase typing sometimes infers related tables as arrays; cast safely
         setEvents(data as unknown as DBEvent[]);
@@ -87,7 +96,7 @@ export function ManageSelfHostedEvents() {
       ignore = true;
       window.removeEventListener("focus", onFocus);
     };
-  }, [filter, reload]);
+  }, [filter, reload, setEvents, setLoading]);
 
   // Review actions go through /api/admin/events/[id]/review (admin only).
   const reviewed = (id: string) => {

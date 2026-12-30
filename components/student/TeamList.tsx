@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Crown } from "lucide-react";
-import type { MyTeam } from "@/app/api/me/teams/route";
+import type { MyTeam } from "@/types/api";
 
 /** The student's teams; each opens the team on its event page. */
 export function TeamList({ teams }: { teams: MyTeam[] }) {

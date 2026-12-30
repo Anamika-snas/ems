@@ -1,7 +1,10 @@
 import { cn } from "@/lib/utils";
+import {
+  toEventCategory,
+  type EventCategory,
+} from "@/lib/events/event-category";
 
-export type EventCategory =
-  "cultural" | "tech" | "sports" | "workshop" | "other";
+export { toEventCategory, type EventCategory };
 
 const CATEGORY_STYLES: Record<EventCategory, string> = {
   cultural: "bg-badge-cultural text-badge-cultural-foreground",
@@ -18,16 +21,6 @@ const CATEGORY_LABELS: Record<EventCategory, string> = {
   workshop: "Workshop",
   other: "Other",
 };
-
-/** Normalizes a free-text event type into one of the known badge categories. */
-export function toEventCategory(value?: string | null): EventCategory {
-  const v = (value ?? "").toLowerCase();
-  if (v.includes("cultur")) return "cultural";
-  if (v.includes("tech") || v.includes("hack")) return "tech";
-  if (v.includes("sport")) return "sports";
-  if (v.includes("workshop")) return "workshop";
-  return "other";
-}
 
 export function CategoryBadge({
   category,

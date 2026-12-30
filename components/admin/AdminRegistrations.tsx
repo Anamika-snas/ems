@@ -4,10 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Download, Loader2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { AdminRegistration } from "@/app/api/admin/registrations/route";
+import type { AdminRegistration } from "@/types/api";
 import { CategoryBadge } from "@/components/events/CategoryBadge";
 import { useCategories } from "@/components/events/useCategories";
 import { formatINR } from "@/components/organizer/format";
+import { useSessionState } from "@/lib/session-state";
 
 const PAGE = 100;
 const STATUS: Record<string, string> = {
@@ -67,7 +68,10 @@ function toCsv(rows: AdminRegistration[]) {
 
 /** Admin: every registration across all clubs, with filters and export. */
 export function AdminRegistrations() {
-  const [list, setList] = useState<AdminRegistration[] | null>(null);
+  const [list, setList] = useSessionState<AdminRegistration[] | null>(
+    "admin:registrations",
+    null
+  );
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
@@ -83,7 +87,7 @@ export function AdminRegistrations() {
         setList(j.data.registrations);
       })
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
-  }, []);
+  }, [setList]);
 
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();

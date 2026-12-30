@@ -17,6 +17,11 @@ import {
   normalizeClubPage,
   type ClubPageSettings,
 } from "@/lib/clubs/page-settings";
+import {
+  hasSessionState,
+  useSessionLoading,
+  useSessionState,
+} from "@/lib/session-state";
 
 type ClubRow = ClubInfo & { page?: unknown };
 
@@ -34,10 +39,22 @@ async function findClub(name: string, cols: string) {
 
 export default function ClubPage() {
   const { clubId } = useParams<{ clubId: string }>();
-  const [club, setClub] = useState<ClubInfo | null>(null);
-  const [page, setPage] = useState<ClubPageSettings>(defaultClubPage);
-  const [events, setEvents] = useState<ClubEvent[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [club, setClub] = useSessionState<ClubInfo | null>(
+    `club:${clubId}`,
+    null
+  );
+  const [page, setPage] = useSessionState<ClubPageSettings>(
+    `club:${clubId}:page`,
+    defaultClubPage
+  );
+  const [events, setEvents] = useSessionState<ClubEvent[]>(
+    `club:${clubId}:events`,
+    []
+  );
+  const [isLoading, setIsLoading] = useSessionLoading(
+    `club:${clubId}:loading`,
+    true
+  );
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -45,7 +62,6 @@ export default function ClubPage() {
     const load = async () => {
       setIsLoading(true);
       setFailed(false);
-      setClub(null);
       const name = decodeURIComponent(clubId);
       let res = await findClub(name, `${BASE_COLS},page`);
       // Before the clubs.page migration runs, fall back to the base columns.
@@ -53,6 +69,9 @@ export default function ClubPage() {
 
       const matched = res.data?.[0] as unknown as ClubRow | undefined;
       if (!matched) {
+        // A failed refresh keeps the page that is already showing.
+        if (res.error && hasSessionState(`club:${clubId}`)) return;
+        setClub(null);
         setFailed(!!res.error);
         setIsLoading(false);
         return;
@@ -68,6 +87,7 @@ export default function ClubPage() {
         .eq("status", "approved")
         .or(liveFilter())
         .order("start_datetime", { ascending: true });
+      if (eventError && hasSessionState(`club:${clubId}:events`)) return;
       setFailed(!!eventError);
       setEvents(
         ((eventData as unknown as Omit<ClubEvent, "club">[]) || []).map(
@@ -80,7 +100,7 @@ export default function ClubPage() {
       setIsLoading(false);
     };
     void load();
-  }, [clubId, attempt]);
+  }, [clubId, attempt, setClub, setEvents, setIsLoading, setPage]);
 
   if (isLoading)
     return (

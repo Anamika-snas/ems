@@ -1,17 +1,17 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
-import { getServerSession } from "next-auth";
-import { getActor } from "@/lib/auth/actor";
+import { getMyRole, getSessionUser } from "@/lib/backend";
 import LandingPage from "@/app/page";
 import { PhoneStage } from "@/components/landing/PhoneStage";
 
 vi.mock("next/font/google", () => ({
   Inter: () => ({ variable: "font-inter" }),
 }));
-vi.mock("next-auth", () => ({ getServerSession: vi.fn(async () => null) }));
-vi.mock("@/lib/auth/options", () => ({ authOptions: {} }));
-vi.mock("@/lib/auth/actor", () => ({ getActor: vi.fn(async () => null) }));
+vi.mock("@/lib/backend", () => ({
+  getSessionUser: vi.fn(async () => null),
+  getMyRole: vi.fn(async () => null),
+}));
 
 async function landing() {
   const html = renderToStaticMarkup(await LandingPage());
@@ -28,7 +28,7 @@ afterEach(() => {
 describe("Landing page", () => {
   it("offers public browsing and account links on desktop and mobile", async () => {
     const page = await landing();
-    expect(getActor).not.toHaveBeenCalled();
+    expect(getMyRole).not.toHaveBeenCalled();
     expect(page.querySelector(".lp-title")?.textContent).toBe(
       "EMS Event Management System for MLRIT"
     );
@@ -57,14 +57,10 @@ describe("Landing page", () => {
     ["admin", "/admin"],
     ["faculty", "/faculty"],
     ["club", "/club"],
-    ["student", "/discover"],
+    ["user", "/discover"],
   ] as const)("opens the %s portal from both actions", async (role, href) => {
-    const email = "member@example.org";
-    vi.mocked(getServerSession).mockResolvedValueOnce({
-      user: { email },
-      expires: "2030-01-01",
-    });
-    vi.mocked(getActor).mockResolvedValueOnce({ id: "1", role, email });
+    vi.mocked(getSessionUser).mockResolvedValueOnce({ id: "1" });
+    vi.mocked(getMyRole).mockResolvedValueOnce(role);
     const page = await landing();
     expect(page.querySelector(".lp-cta")?.getAttribute("href")).toBe(href);
     expect(page.querySelector(".lp-sign-in")?.getAttribute("href")).toBe(href);
@@ -72,13 +68,8 @@ describe("Landing page", () => {
   });
 
   it("keeps discovery available if the portal lookup fails", async () => {
-    vi.mocked(getServerSession).mockResolvedValueOnce({
-      user: { email: "member@example.org" },
-      expires: "2030-01-01",
-    });
-    vi.mocked(getActor).mockRejectedValueOnce(
-      new Error("Database unavailable")
-    );
+    vi.mocked(getSessionUser).mockResolvedValueOnce({ id: "1" });
+    vi.mocked(getMyRole).mockResolvedValueOnce(null); // backend unreachable
     const page = await landing();
     expect(page.querySelector(".lp-cta")?.getAttribute("href")).toBe(
       "/discover"

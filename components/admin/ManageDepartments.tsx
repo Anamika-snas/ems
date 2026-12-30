@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import logger from "@/lib/logger";
-import type { Department } from "@/app/api/admin/departments/route";
+import type { Department } from "@/types/api";
+import { useSessionState } from "@/lib/session-state";
 
 type Draft = { id?: string; code: string; name: string; branches: string };
 const EMPTY: Draft = { code: "", name: "", branches: "" };
@@ -26,8 +27,14 @@ async function call(url: string, init: RequestInit = {}) {
 
 /** Admin: the college's departments. Events pick one as the organiser. */
 export function ManageDepartments() {
-  const [list, setList] = useState<Department[]>([]);
-  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [list, setList] = useSessionState<Department[]>(
+    "admin:departments",
+    []
+  );
+  const [state, setState] = useSessionState<"loading" | "ready" | "error">(
+    "admin:departments:state",
+    "loading"
+  );
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,12 +46,11 @@ export function ManageDepartments() {
       setState("ready");
     } catch (e) {
       logger.error("[admin] departments load failed:", e);
-      setState("error");
+      setState((s) => (s === "ready" ? s : "error"));
     }
-  }, []);
+  }, [setList, setState]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
 

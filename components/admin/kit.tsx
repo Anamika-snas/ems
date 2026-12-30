@@ -10,14 +10,23 @@ import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { semesters, semesterOf } from "@/lib/admin/governance";
+import { readSessionState, useSessionState } from "@/lib/session-state";
 
 // ── Data ───────────────────────────────────────────────────────────────────
 
-/** GET a JSON API ({ data }) and keep it fresh with reload(). */
+/**
+ * GET a JSON API ({ data }) and keep it fresh with reload(). What loaded once
+ * is shown at once on the next visit while it refreshes in the background.
+ */
 export function useApi<T>(url: string | null, opts: { every?: number } = {}) {
-  const [data, setData] = useState<T | null>(null);
+  const key = url ? `api:${url}` : null;
+  const [kept, setData] = useSessionState<T | null>(key, null);
+  // While another url loads for the first time, the previous answer stays.
+  const [last, setLast] = useState<T | null>(null);
+  const data = kept ?? last;
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(!!url);
+  const [busy, setLoading] = useState(!!url);
+  const loading = busy && kept === null;
   const seq = useRef(0);
 
   const load = useCallback(async () => {
@@ -33,13 +42,15 @@ export function useApi<T>(url: string | null, opts: { every?: number } = {}) {
       } else {
         setError(null);
         setData(body.data as T);
+        setLast(body.data as T);
       }
     } catch {
-      if (n === seq.current) setError("Network error. Try again.");
+      if (n === seq.current && !readSessionState(`api:${url}`))
+        setError("Network error. Try again.");
     } finally {
       if (n === seq.current) setLoading(false);
     }
-  }, [url]);
+  }, [url, setData]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

@@ -53,6 +53,11 @@ import {
   FilePick,
   IconBtn,
 } from "@/components/organizer/ClubBlockBuilder";
+import {
+  readSessionState,
+  useSessionLoading,
+  useSessionState,
+} from "@/lib/session-state";
 
 const SELECT =
   "mt-1 h-9 w-full rounded-md border border-neutral-600 bg-transparent px-2 text-sm disabled:opacity-50 [&>option]:bg-neutral-900";
@@ -72,11 +77,26 @@ export function ClubPageEditor({
   clubId: string;
   onSaved?: (v: { about: string; avatar_url: string | null }) => void;
 }) {
-  const [club, setClub] = useState<ClubInfo | null>(null);
-  const [events, setEvents] = useState<DiscoverEvent[]>([]);
-  const [saved, setSaved] = useState<Draft | null>(null);
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [club, setClub] = useSessionState<ClubInfo | null>(
+    `club-page:${clubId}`,
+    null
+  );
+  const [events, setEvents] = useSessionState<DiscoverEvent[]>(
+    `club-page:${clubId}:events`,
+    []
+  );
+  const [saved, setSaved] = useSessionState<Draft | null>(
+    `club-page:${clubId}:saved`,
+    null
+  );
+  const [draft, setDraft] = useSessionState<Draft | null>(
+    `club-page:${clubId}:draft`,
+    null
+  );
+  const [loading, setLoading] = useSessionLoading(
+    `club-page:${clubId}:loading`,
+    true
+  );
   const [noColumn, setNoColumn] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
@@ -125,9 +145,14 @@ export function ClubPageEditor({
       avatar_url: info.avatar_url ?? "",
       page: normalizeClubPage(row?.page),
     };
+    // Coming back with unsaved changes, or a failed refresh: keep the draft.
+    const was = readSessionState<Draft | null>(`club-page:${clubId}:saved`);
+    const typed = readSessionState<Draft | null>(`club-page:${clubId}:draft`);
+    if (res.error && was) return;
     setClub(info);
     setSaved(d);
-    setDraft(d);
+    if (!was || !typed || JSON.stringify(typed) === JSON.stringify(was))
+      setDraft(d);
 
     const { data: ev } = await supabase
       .from("events")
@@ -143,7 +168,7 @@ export function ClubPageEditor({
       }))
     );
     setLoading(false);
-  }, [clubId]);
+  }, [clubId, setClub, setDraft, setEvents, setLoading, setSaved]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

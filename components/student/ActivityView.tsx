@@ -2,7 +2,7 @@
 
 import type React from "react";
 import { Printer } from "lucide-react";
-import type { ActivityProfile } from "@/app/api/me/activity/route";
+import type { ActivityProfile } from "@/types/api";
 import { day, useApi } from "@/components/admin/kit";
 import { positionLabel } from "@/lib/certificates";
 import { categoryLabel } from "@/lib/events/lifecycle";

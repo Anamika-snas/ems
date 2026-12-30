@@ -4,14 +4,18 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { AdminStudent } from "@/app/api/admin/students/route";
+import type { AdminStudent } from "@/types/api";
 import { BRANCH_OPTIONS } from "@/lib/college/roll";
+import { useSessionState } from "@/lib/session-state";
 
 const PAGE = 100;
 
 /** Admin: every student account with college details; block / unblock. */
 export function AdminStudents() {
-  const [list, setList] = useState<AdminStudent[] | null>(null);
+  const [list, setList] = useSessionState<AdminStudent[] | null>(
+    "admin:students",
+    null
+  );
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [branch, setBranch] = useState("");
@@ -24,7 +28,7 @@ export function AdminStudents() {
     const j = await r.json().catch(() => ({}));
     if (!r.ok) setError(j?.error ?? "Couldn't load students.");
     else setList(j.data.students);
-  }, []);
+  }, [setList]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();

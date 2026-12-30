@@ -16,12 +16,6 @@ import { AuthScreen } from "@/components/auth/AuthScreen";
 import { callbackPath } from "@/lib/auth/callback-path";
 import { isCollegeEmail } from "@/lib/college/roll";
 
-/** Dev buttons on the login form. The server still needs DEV_SKIP_LOGIN=true
- * and a non-production build before it honours them. */
-const DEV_SKIP_BUTTONS =
-  process.env.NODE_ENV !== "production" &&
-  process.env.NEXT_PUBLIC_DEV_SKIP_LOGIN === "true";
-
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
 
@@ -159,31 +153,6 @@ export function PortalLogin() {
     }
   };
 
-  /** Dev only: sign in as the first account of a role, no email or password. */
-  const devSkip = async (role: string) => {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await signIn("credentials", {
-        devSkip: "1",
-        devRole: role,
-        redirect: false,
-      });
-      if (res?.error) {
-        setError(`No active ${role} account found (or DEV_SKIP_LOGIN is off).`);
-        return;
-      }
-      setDone(true);
-      await goHome("", callback);
-    } catch (err) {
-      logger.error("[portal-login] dev skip failed:", err);
-      setError("Something went wrong. Please try again.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <AuthScreen>
       <form
@@ -248,26 +217,6 @@ export function PortalLogin() {
           >
             Forgot password?
           </button>
-          {DEV_SKIP_BUTTONS && (
-            <div className="w-full border-t border-dashed border-[var(--og-line)] pt-4">
-              <p className="og-sub mb-2 text-center">
-                Dev only: skip login as the first…
-              </p>
-              <div className="flex flex-wrap justify-center gap-2">
-                {["student", "club", "admin", "faculty"].map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    className="og-btn og-btn--sm"
-                    disabled={busy}
-                    onClick={() => devSkip(r)}
-                  >
-                    {r}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
         {forgot && (
           <p role="status" className="og-note og-note--info mt-2">

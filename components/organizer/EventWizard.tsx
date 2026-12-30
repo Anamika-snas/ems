@@ -54,6 +54,12 @@ import {
   removePoster,
   uploadPoster,
 } from "@/lib/events/poster-upload";
+import {
+  clearSessionState,
+  readSessionState,
+  useSessionState,
+  writeSessionState,
+} from "@/lib/session-state";
 
 type Dept = { id: string; code: string; name: string };
 type Faq = { q: string; a: string };
@@ -96,6 +102,20 @@ type Form = {
 };
 
 type EventRow = Record<string, unknown> & { id: string; status?: string };
+
+/** The form as it was left, so switching pages doesn't lose typed text. */
+type Kept = {
+  row: EventRow | null;
+  form: Form;
+  step: StepId;
+  dirty: boolean;
+  /** Posters picked but not uploaded yet. */
+  waiting: Waiting;
+  sky: string | null;
+  skyColors: string[];
+  skyTouched: boolean;
+};
+const keptKey = (id: string | null) => `event-form:${id ?? "new"}`;
 
 const EMPTY: Form = {
   name: "",
@@ -353,11 +373,14 @@ export function EventWizard({ eventId }: { eventId?: string }) {
   const categories = useCategories();
 
   const [id, setId] = useState<string | null>(eventId ?? null);
-  const [row, setRow] = useState<EventRow | null>(null);
-  const [form, setForm] = useState<Form>(EMPTY);
-  const [loading, setLoading] = useState(!!eventId);
+  const [kept] = useState(() =>
+    readSessionState<Kept>(keptKey(eventId ?? null))
+  );
+  const [row, setRow] = useState<EventRow | null>(kept?.row ?? null);
+  const [form, setForm] = useState<Form>(kept?.form ?? EMPTY);
+  const [loading, setLoading] = useState(!!eventId && !kept);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [step, setStep] = useState<StepId>("basics");
+  const [step, setStep] = useState<StepId>(kept?.step ?? "basics");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<null | "save" | "submit" | "upload">(null);
   const [note, setNote] = useState<{ kind: "ok" | "err"; text: string } | null>(
@@ -365,9 +388,16 @@ export function EventWizard({ eventId }: { eventId?: string }) {
   );
   const [problems, setProblems] = useState<string[]>([]);
   const [preview, setPreview] = useState(false);
-  const [dirty, setDirty] = useState(false);
-  const [departments, setDepartments] = useState<Dept[]>([]);
-  const [clubName, setClubName] = useState<string>("");
+  const [dirty, setDirty] = useState(kept?.dirty ?? false);
+  const unsaved = useRef(dirty);
+  const [departments, setDepartments] = useSessionState<Dept[]>(
+    "departments",
+    []
+  );
+  const [clubName, setClubName] = useSessionState<string>(
+    clubId && `club-name:${clubId}`,
+    ""
+  );
   // Which poster slot is uploading, and why the last file was turned down.
   const [posterBusy, setPosterBusy] = useState<PosterShape | null>(null);
   const [posterProblem, setPosterProblem] = useState<{
@@ -376,8 +406,8 @@ export function EventWizard({ eventId }: { eventId?: string }) {
   } | null>(null);
   // Posters picked but not uploaded yet, with a local preview. The ref is for
   // reading the latest ones inside a save.
-  const [waiting, setWaiting] = useState<Waiting>({});
-  const waitingRef = useRef<Waiting>({});
+  const [waiting, setWaiting] = useState<Waiting>(kept?.waiting ?? {});
+  const waitingRef = useRef<Waiting>(waiting);
   const keepWaiting = useCallback((next: Waiting) => {
     for (const [shape, p] of Object.entries(waitingRef.current))
       if (next[shape as PosterShape]?.url !== p.url) URL.revokeObjectURL(p.url);
@@ -387,11 +417,11 @@ export function EventWizard({ eventId }: { eventId?: string }) {
   // The club's colour pick for the event page (a key from sky-themes, or
   // "custom" with its own three colours), and whether it changed since the
   // last save: an unchanged pick is not written.
-  const [sky, setSky] = useState<string | null>(null);
-  const [skyColors, setSkyColors] = useState<string[]>(() =>
-    customColorsOf(null)
+  const [sky, setSky] = useState<string | null>(kept?.sky ?? null);
+  const [skyColors, setSkyColors] = useState<string[]>(
+    () => kept?.skyColors ?? customColorsOf(null)
   );
-  const [skyTouched, setSkyTouched] = useState(false);
+  const [skyTouched, setSkyTouched] = useState(kept?.skyTouched ?? false);
   // Counts the club's colour picks, so a save can tell whether a newer pick
   // arrived while it was in flight (that one is still unsaved).
   const skyPicks = useRef(0);
@@ -406,8 +436,38 @@ export function EventWizard({ eventId }: { eventId?: string }) {
       .from("departments")
       .select("id, code, name")
       .order("code")
-      .then(({ data }) => setDepartments((data as Dept[]) ?? []));
-  }, []);
+      .then(({ data }) => data && setDepartments(data as Dept[]));
+  }, [setDepartments]);
+
+  // Remember the form for this visit (memory only, see lib/session-state).
+  useEffect(() => {
+    unsaved.current = dirty;
+    if (loading) return;
+    writeSessionState(keptKey(id), {
+      row,
+      form,
+      step,
+      dirty,
+      waiting,
+      sky,
+      skyColors,
+      skyTouched,
+    } satisfies Kept);
+    // Saved as a draft: "Create" starts empty again next time.
+    if (id && !eventId) clearSessionState(keptKey(null));
+  }, [
+    eventId,
+    id,
+    loading,
+    row,
+    form,
+    step,
+    dirty,
+    waiting,
+    sky,
+    skyColors,
+    skyTouched,
+  ]);
 
   useEffect(() => {
     if (!clubId) return;
@@ -416,8 +476,8 @@ export function EventWizard({ eventId }: { eventId?: string }) {
       .select("name")
       .eq("id", clubId)
       .maybeSingle()
-      .then(({ data }) => setClubName((data?.name as string) ?? ""));
-  }, [clubId]);
+      .then(({ data }) => data?.name && setClubName(data.name as string));
+  }, [clubId, setClubName]);
 
   useEffect(() => {
     if (!eventId) return;
@@ -429,6 +489,7 @@ export function EventWizard({ eventId }: { eventId?: string }) {
       .then(({ data, error }) => {
         if (cancelled) return;
         setLoading(false);
+        if (error && kept) return; // keep the form that is already open
         if (error || !data) {
           setLoadError(
             error
@@ -439,6 +500,7 @@ export function EventWizard({ eventId }: { eventId?: string }) {
         }
         const r = data as EventRow;
         setRow(r);
+        if (unsaved.current) return; // don't overwrite typed changes
         setForm(fromRow(r));
         setSky(skyThemeOf(r.theme_colors)?.key ?? null);
         setSkyColors(customColorsOf(r.theme_colors));
@@ -446,7 +508,7 @@ export function EventWizard({ eventId }: { eventId?: string }) {
     return () => {
       cancelled = true;
     };
-  }, [eventId]);
+  }, [eventId, kept]);
 
   // Warn before leaving with unsaved changes.
   useEffect(() => {

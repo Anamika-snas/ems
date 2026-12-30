@@ -11,7 +11,7 @@ import {
   num,
   useApi,
 } from "@/components/admin/kit";
-import type { OversightEvent } from "@/lib/admin/oversight";
+import type { OversightEvent } from "@/types/api";
 
 // Only the open tab renders, so the other four load on demand.
 const tabFallback = () => <div className="min-h-64" aria-busy="true" />;

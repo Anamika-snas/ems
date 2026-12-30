@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ExternalLink, Search, X } from "lucide-react";
 import { STAGE_LABEL } from "@/lib/events/lifecycle";
-import type { OversightEvent } from "@/lib/admin/oversight";
+import type { OversightEvent } from "@/types/api";
 import type { LiveStats, Participant } from "@/lib/events/live-stats";
 import type { Session } from "@/lib/events/schedule";
 import { formatTime } from "@/lib/events/schedule";

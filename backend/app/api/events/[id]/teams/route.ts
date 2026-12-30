@@ -1,0 +1,247 @@
+/**
+ * app/api/events/[id]/teams/route.ts
+ *
+ * Teams for a team event (events.participation = 'team').
+ *   GET  → students: their own team (members, invite code)
+ *          club / admin / faculty managing the event: every team
+ *   POST → { action: "create", name }   start a team, become its leader
+ *          { action: "join", code }     join with the leader's invite code
+ *          { action: "leave" }          leave (a leader only once alone)
+ *          { action: "remove", email }  leader removes a member
+ *
+ * Every member registers from their own student account, so each one is
+ * checked: student role, registration window, year and branch. Size limits
+ * and writes run in Postgres (team_create / team_join / team_leave in
+ * supabase/migrations/20261209000000_event_teams.sql) under a row lock.
+ */
+
+import logger from "@/lib/logger";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { getActor, type Actor } from "@/lib/auth/actor";
+import { cancellationRule } from "@/lib/events/cancellation";
+import { enterTeam, mapTeamError } from "@/lib/events/enter-team";
+import { attendedAt } from "@/lib/student/records";
+import { allowsTeams } from "@/lib/events/lifecycle";
+import { eventIdSchema, teamActionSchema } from "@/lib/api/schemas";
+import { parseRoll, rollFromEmail } from "@/lib/college/roll";
+import {
+  badRequest,
+  conflict,
+  created,
+  forbidden,
+  notFound,
+  ok,
+  serverError,
+  unauthorized,
+  validationError,
+} from "@/lib/api/response";
+import type { Team, TeamsInfo } from "@/types/api";
+
+type RouteContext = { params: Promise<{ id: string }> };
+
+function manages(actor: Actor, ev: { club_id: string | null; hosted: string }) {
+  if (actor.role === "admin") return true;
+  if (actor.role === "club") return ev.club_id === actor.id;
+  if (actor.role === "faculty") return ev.hosted === "iic";
+  return false;
+}
+
+type TeamRow = {
+  id: string;
+  name: string;
+  invite_code: string;
+  leader_email: string;
+};
+type MemberRow = {
+  team_id: string;
+  email: string;
+  name: string | null;
+  role: "leader" | "member";
+  joined_at: string;
+};
+
+function buildTeams(
+  teams: TeamRow[],
+  members: MemberRow[],
+  teamMin: number | null,
+  on: Date
+): Team[] {
+  return teams.map((t) => {
+    const list = members
+      .filter((m) => m.team_id === t.id)
+      .sort((a, b) =>
+        a.role === b.role
+          ? a.joined_at.localeCompare(b.joined_at)
+          : a.role === "leader"
+            ? -1
+            : 1
+      )
+      .map((m) => {
+        const roll = rollFromEmail(m.email);
+        const info = roll ? parseRoll(roll, on) : null;
+        return {
+          name: m.name,
+          email: m.email,
+          role: m.role,
+          roll_no: roll,
+          branch: info?.branch ?? null,
+          year_of_study: info?.yearOfStudy ?? null,
+        };
+      });
+    return { ...t, members: list, complete: list.length >= (teamMin ?? 1) };
+  });
+}
+
+async function readEventId(ctx: RouteContext) {
+  const { id } = await ctx.params;
+  return eventIdSchema.safeParse(id).success ? id : null;
+}
+
+async function loadEvent(id: string) {
+  return supabaseAdmin.from("events").select("*").eq("id", id).maybeSingle();
+}
+
+export async function GET(_req: Request, ctx: RouteContext) {
+  const eventId = await readEventId(ctx);
+  if (!eventId) return badRequest("Invalid event id");
+  const actor = await getActor();
+
+  const { data: ev, error } = await loadEvent(eventId);
+  if (error) {
+    logger.error("[teams] event load error:", error.message);
+    return serverError("Could not load teams");
+  }
+  if (!ev) return notFound("Event not found");
+
+  const info: TeamsInfo = {
+    participation:
+      ev.participation === "team" || ev.participation === "both"
+        ? ev.participation
+        : "individual",
+    team_min: ev.team_min ?? null,
+    team_max: ev.team_max ?? null,
+    mine: null,
+    teams: null,
+  };
+  if (!actor || !allowsTeams(info.participation)) return ok(info);
+
+  const on = new Date(ev.start_datetime ?? Date.now());
+  const isManager = manages(actor, ev);
+
+  let teamIds: string[] | null = null;
+  if (!isManager) {
+    const { data: me, error: meErr } = await supabaseAdmin
+      .from("event_team_members")
+      .select("team_id")
+      .eq("event_id", eventId)
+      .ilike("email", actor.email)
+      .maybeSingle();
+    if (meErr) {
+      logger.error("[teams] member lookup error:", meErr.message);
+      return serverError("Could not load teams");
+    }
+    if (!me) return ok(info);
+    teamIds = [me.team_id];
+  }
+
+  let tq = supabaseAdmin
+    .from("event_teams")
+    .select("id, name, invite_code, leader_email")
+    .eq("event_id", eventId)
+    .order("created_at");
+  let mq = supabaseAdmin
+    .from("event_team_members")
+    .select("team_id, email, name, role, joined_at")
+    .eq("event_id", eventId);
+  if (teamIds) {
+    tq = tq.in("id", teamIds);
+    mq = mq.in("team_id", teamIds);
+  }
+  const [{ data: teams, error: tErr }, { data: members, error: mErr }] =
+    await Promise.all([tq, mq]);
+  if (tErr || mErr) {
+    logger.error("[teams] read error:", (tErr ?? mErr)!.message);
+    return serverError("Could not load teams");
+  }
+
+  const built = buildTeams(
+    (teams ?? []) as TeamRow[],
+    (members ?? []) as MemberRow[],
+    info.team_min,
+    on
+  );
+  if (isManager) info.teams = built;
+  else info.mine = built[0] ?? null;
+  return ok(info);
+}
+
+export async function POST(req: Request, ctx: RouteContext) {
+  const eventId = await readEventId(ctx);
+  if (!eventId) return badRequest("Invalid event id");
+
+  const actor = await getActor();
+  if (!actor) return unauthorized("Sign in to manage your team");
+  if (actor.role !== "student") {
+    return forbidden(
+      "Only students can register. Sign in with a student account."
+    );
+  }
+
+  const body = await req.json().catch(() => null);
+  const parsed = teamActionSchema.safeParse(body ?? {});
+  if (!parsed.success) return validationError(parsed.error.issues);
+  const input = parsed.data;
+
+  const { data: ev, error } = await loadEvent(eventId);
+  if (error) {
+    logger.error("[teams] event load error:", error.message);
+    return serverError("Could not update the team");
+  }
+  if (!ev) return notFound("Event not found");
+  if (!allowsTeams(ev.participation))
+    return conflict("This is not a team event.");
+
+  if (input.action === "create" || input.action === "join") {
+    const entered = await enterTeam(actor, ev, eventId, {
+      details: input.details,
+      ticket_id: input.ticket_id,
+      ...(input.action === "create"
+        ? { create: input.name }
+        : { code: input.code }),
+    });
+    if (entered.error) return entered.error;
+    return created({ team_id: entered.teamId });
+  }
+
+  // Leaving cancels a registration, so the event's cancellation rule and
+  // check-in apply to whoever is leaving.
+  const leaver = input.action === "remove" ? input.email : actor.email;
+  if (input.action === "remove") {
+    const { data: leads } = await supabaseAdmin
+      .from("event_teams")
+      .select("id")
+      .eq("event_id", eventId)
+      .eq("leader_email", actor.email)
+      .maybeSingle();
+    if (!leads) return forbidden("Only the team leader can remove members.");
+  }
+  const rule = cancellationRule(ev, !!(await attendedAt(eventId, leaver)));
+  if (!rule.ok) return conflict(rule.reason ?? "You can't leave now.");
+
+  const { data: done, error: leaveErr } = await supabaseAdmin.rpc(
+    "team_leave",
+    {
+      p_event_id: eventId,
+      p_email: actor.email,
+      p_member: input.action === "remove" ? input.email : null,
+    }
+  );
+  if (leaveErr) {
+    const mapped = mapTeamError(leaveErr.message);
+    if (mapped) return mapped;
+    logger.error("[teams] leave error:", leaveErr.message);
+    return serverError("Could not update the team. Please try again.");
+  }
+  if (!done) return notFound("Not in a team for this event");
+  return ok({ left: true });
+}

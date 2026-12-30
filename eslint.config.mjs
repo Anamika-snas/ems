@@ -90,8 +90,8 @@ export default tseslint.config(
 
   {
     ignores: [
-      "node_modules/**",
-      ".next/**",
+      "**/node_modules/**",
+      "**/.next/**",
       "public/**",
       "out/**",
       "dist/**",
@@ -99,7 +99,7 @@ export default tseslint.config(
       "*.config.js",
       "postcss.config.mjs",
       "tailwind.config.js",
-      "next-env.d.ts",
+      "**/next-env.d.ts",
     ],
   }
 );

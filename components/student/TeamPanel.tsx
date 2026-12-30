@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Crown, LogOut, UserMinus, Users } from "lucide-react";
-import type { TeamsInfo, Team } from "@/app/api/events/[id]/teams/route";
-import type { StudentProfile } from "@/lib/college/student-profile";
+import type { TeamsInfo, Team } from "@/types/api";
+import type { StudentProfile } from "@/types/api";
 import {
   StudentDetailsForm,
   detailsFrom,
@@ -11,6 +11,7 @@ import {
 } from "./StudentDetailsForm";
 import { InviteForm, ReceivedInvites } from "./TeamInvites";
 import { useHashTarget } from "./useHashTarget";
+import { useSessionState } from "@/lib/session-state";
 
 async function send(eventId: string, body: Record<string, unknown>) {
   const res = await fetch(`/api/events/${eventId}/teams`, {
@@ -52,7 +53,10 @@ export function TeamPanel({
   /** The student's college details, to confirm with create / join. */
   profile: StudentProfile | null;
 }) {
-  const [info, setInfo] = useState<TeamsInfo | null>(null);
+  const [info, setInfo] = useSessionState<TeamsInfo | null>(
+    `teams:${eventId}`,
+    null
+  );
   const [mode, setMode] = useState<"create" | "join">("create");
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
@@ -71,10 +75,9 @@ export function TeamPanel({
     } catch {
       // keep the last view; actions report their own errors
     }
-  }, [eventId]);
+  }, [eventId, setInfo]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
 

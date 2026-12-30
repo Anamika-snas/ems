@@ -12,7 +12,7 @@ Welcome to EMS! Please review these guidelines before submitting code or opening
    ```
 2. **Set up local environment variables**:
    ```bash
-   cp .env.example .env.local
+   cp backend/.env.example backend/.env
    ```
    Fill in your Supabase project credentials and NextAuth secret. See [`docs/architecture.md`](docs/architecture.md) for details.
 3. **Start the development server**:

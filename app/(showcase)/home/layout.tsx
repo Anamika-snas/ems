@@ -1,9 +1,7 @@
 import type React from "react";
 import type { Metadata } from "next";
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
-import { authOptions } from "@/lib/auth/options";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { getMyRole, getSessionUser } from "@/lib/backend";
 
 export const metadata: Metadata = {
   title: "Club Event Dashboard",
@@ -16,19 +14,8 @@ export default async function HomeLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await getServerSession(authOptions);
-  const userId = session?.user?.id;
-
-  if (userId) {
-    const { data: club } = await supabaseAdmin
-      .from("clubs")
-      .select("id")
-      .eq("id", userId)
-      .maybeSingle();
-
-    if (club) {
-      redirect("/club");
-    }
+  if ((await getSessionUser()) && (await getMyRole()) === "club") {
+    redirect("/club");
   }
 
   return children;

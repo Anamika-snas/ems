@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Star } from "lucide-react";
 import { EmptyCard, Panel } from "@/components/shell/Page";
-import type { MyRegistrationRow } from "@/app/api/me/registrations/route";
+import type { MyRegistrationRow } from "@/types/api";
 import { useApi } from "@/components/admin/kit";
 import { shortRange } from "@/components/organizer/format";
 

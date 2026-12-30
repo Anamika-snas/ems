@@ -6,6 +6,7 @@ import { Building2, CalendarCheck, CalendarX } from "lucide-react";
 import { EmptyCard, Page, Panel } from "@/components/shell/Page";
 import { clubApi } from "@/components/club/clubApi";
 import { RESOURCE_LABEL, type RESOURCE_KINDS } from "@/lib/admin/resources";
+import { useSessionState } from "@/lib/session-state";
 
 type Resource = {
   id: string;
@@ -53,14 +54,20 @@ const t = (iso: string) =>
 
 /** Book halls, labs and equipment. The admin approves; no double booking. */
 export default function ClubBookingsPage() {
-  const [res, setRes] = useState<{
+  const [res, setRes] = useSessionState<{
     available: boolean;
     resources: Resource[];
     busy: Busy[];
-  } | null>(null);
-  const [mine, setMine] = useState<Booking[] | null>(null);
-  const [events, setEvents] = useState<EventOpt[]>([]);
-  const [f, setF] = useState({
+  } | null>("club:bookings:resources", null);
+  const [mine, setMine] = useSessionState<Booking[] | null>(
+    "club:bookings",
+    null
+  );
+  const [events, setEvents] = useSessionState<EventOpt[]>(
+    "club:event-options",
+    []
+  );
+  const [f, setF] = useSessionState("club:bookings:form", {
     resource_id: "",
     event_id: "",
     purpose: "",
@@ -91,14 +98,14 @@ export default function ClubBookingsPage() {
         text: e instanceof Error ? e.message : "Could not load",
       });
     }
-  }, []);
+  }, [setF, setMine, setRes]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
     clubApi<{ events: EventOpt[] }>("/api/club/activity")
       .then((d) => setEvents(d.events ?? []))
-      .catch(() => setEvents([]));
-  }, [load]);
+      .catch(() => {});
+  }, [load, setEvents]);
 
   const taken = useMemo(
     () => (res?.busy ?? []).filter((b) => b.resource_id === f.resource_id),

@@ -5,7 +5,7 @@
  * can be tested. `type` import only: no server code reaches the browser.
  */
 
-import type { ExploreEvent } from "@/lib/student/explore";
+import type { ExploreEvent } from "@/types/api";
 
 export type ExploreFilters = {
   q: string;

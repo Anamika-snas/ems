@@ -1,11 +1,9 @@
-import { getActor } from "@/lib/auth/actor";
 import Link from "next/link";
 import { Inter } from "next/font/google";
-import { getServerSession } from "next-auth";
 import { ArrowRight, ChevronRight, Menu } from "lucide-react";
 import "@/components/discover/discover.css";
 import "./landing.css";
-import { authOptions } from "@/lib/auth/options";
+import { getMyRole, getSessionUser } from "@/lib/backend";
 import { PhoneStage, type StageScreen } from "@/components/landing/PhoneStage";
 import { LoginScreen } from "@/components/landing/screens/Login";
 import { HomeScreen } from "@/components/landing/screens/Home";
@@ -43,16 +41,15 @@ export const metadata = {
 };
 
 export default async function LandingPage() {
-  const session = await getServerSession(authOptions);
-  const signedIn = !!session?.user;
+  const signedIn = !!(await getSessionUser());
   // Each role opens its own portal.
-  const actor = signedIn ? await getActor().catch(() => null) : null;
+  const role = signedIn ? await getMyRole() : null;
   const appHome =
-    actor?.role === "club"
+    role === "club"
       ? "/club"
-      : actor?.role === "admin"
+      : role === "admin"
         ? "/admin"
-        : actor?.role === "faculty"
+        : role === "faculty"
           ? "/faculty"
           : "/discover";
   // Signed out, the button does what it says: the public events feed.

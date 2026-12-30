@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Award, ExternalLink } from "lucide-react";
-import type { MyRegistrationRow } from "@/app/api/me/registrations/route";
+import type { MyRegistrationRow } from "@/types/api";
 import { useApi } from "@/components/admin/kit";
 import { shortRange } from "@/components/organizer/format";
 import { EmptyCard, Panel } from "@/components/shell/Page";

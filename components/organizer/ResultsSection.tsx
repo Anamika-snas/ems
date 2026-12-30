@@ -17,8 +17,8 @@ import {
 } from "lucide-react";
 import logger from "@/lib/logger";
 import type { EventLedger } from "./useEventLedger";
-import type { Winner } from "@/app/api/events/[id]/winners/route";
-import type { Attendee } from "@/app/api/events/[id]/attendance/route";
+import type { Winner } from "@/types/api";
+import type { Attendee } from "@/types/api";
 import {
   downloadResultsTemplate,
   readResultsFile,

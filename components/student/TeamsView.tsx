@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { MyInvite, MyTeam } from "@/app/api/me/teams/route";
-import type { ExploreEvent } from "@/lib/student/explore";
+import type { MyInvite, MyTeam } from "@/types/api";
+import type { ExploreEvent } from "@/types/api";
 import { send, useApi } from "@/components/admin/kit";
 import { shortRange } from "@/components/organizer/format";
 import { CalendarSearch, UsersRound } from "lucide-react";

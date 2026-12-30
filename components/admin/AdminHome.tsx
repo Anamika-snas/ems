@@ -9,7 +9,7 @@ import {
   type ClubStatus,
 } from "@/lib/admin/governance";
 import { STAGE_LABEL } from "@/lib/events/lifecycle";
-import type { OversightEvent } from "@/lib/admin/oversight";
+import type { OversightEvent } from "@/types/api";
 import { Alert, Loading, Pill, Section, Stats, num, useApi, when } from "./kit";
 
 type Overview = {

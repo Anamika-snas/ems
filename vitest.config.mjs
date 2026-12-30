@@ -14,7 +14,10 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./tests/setup.ts"],
     include: ["tests/**/*.test.{ts,tsx}", "**/__tests__/**/*.{ts,tsx}"],
-    exclude: ["node_modules", ".next", "dist"],
+    exclude: ["node_modules", ".next", "dist", "backend"],
+    // Newer Node versions have their own localStorage, which hides the one of
+    // the test browser.
+    execArgv: ["--no-experimental-webstorage"],
     testTimeout: 30000,
     hookTimeout: 30000,
   },

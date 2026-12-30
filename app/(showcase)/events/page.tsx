@@ -13,7 +13,7 @@ import {
   EventGridSkeleton,
 } from "@/components/discover/LoadStates";
 import { useApi } from "@/components/admin/kit";
-import type { ExploreEvent } from "@/lib/student/explore";
+import type { ExploreEvent } from "@/types/api";
 import {
   filterEvents,
   NO_FILTERS,

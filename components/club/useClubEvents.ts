@@ -1,15 +1,29 @@
 "use client";
 import logger from "@/lib/logger";
 
-import { useState, useEffect, useCallback } from "react";
+import { useEffect, useCallback } from "react";
 import { db } from "@/lib/data/client";
 import type { ClubEvent, CalendarEvent } from "./types";
+import { useSessionLoading, useSessionState } from "@/lib/session-state";
 
 export function useClubEvents(sessionUserId: string | null) {
-  const [iicEvents, setIicEvents] = useState<ClubEvent[]>([]);
-  const [selfEvents, setSelfEvents] = useState<ClubEvent[]>([]);
-  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const key = sessionUserId && `club-events:${sessionUserId}`;
+  const [iicEvents, setIicEvents] = useSessionState<ClubEvent[]>(
+    key && `${key}:iic`,
+    []
+  );
+  const [selfEvents, setSelfEvents] = useSessionState<ClubEvent[]>(
+    key && `${key}:self`,
+    []
+  );
+  const [calendarEvents, setCalendarEvents] = useSessionState<CalendarEvent[]>(
+    key && `${key}:calendar`,
+    []
+  );
+  const [isLoading, setIsLoading] = useSessionLoading(
+    key && `${key}:loading`,
+    true
+  );
 
   const fetchEvents = useCallback(async () => {
     if (!sessionUserId) return;
@@ -27,7 +41,7 @@ export function useClubEvents(sessionUserId: string | null) {
         .eq("status", "approved")
         .order("created_at", { ascending: false });
       if (iicErr) logger.error("IIC error:", iicErr.message);
-      setIicEvents((iicData || []) as ClubEvent[]);
+      else setIicEvents((iicData || []) as ClubEvent[]);
 
       // Self-hosted events
       const { data: selfData, error: selfErr } = await db
@@ -39,7 +53,7 @@ export function useClubEvents(sessionUserId: string | null) {
         .eq("club_id", sessionUserId)
         .order("created_at", { ascending: false });
       if (selfErr) logger.error("Self-hosted error:", selfErr.message);
-      setSelfEvents((selfData || []) as ClubEvent[]);
+      else setSelfEvents((selfData || []) as ClubEvent[]);
 
       // Calendar events with nested event data
       const { data: calendarData, error: calendarErr } = await db
@@ -83,33 +97,36 @@ export function useClubEvents(sessionUserId: string | null) {
           } as CalendarEvent;
         })
       );
-      setCalendarEvents(
-        enriched.filter(
-          (c) =>
-            !(c.event as { archived_at?: string | null } | undefined)
-              ?.archived_at
-        )
-      );
+      if (!calendarErr)
+        setCalendarEvents(
+          enriched.filter(
+            (c) =>
+              !(c.event as { archived_at?: string | null } | undefined)
+                ?.archived_at
+          )
+        );
     } catch (error) {
       logger.error("Error fetching events:", error);
-      setIicEvents([]);
-      setSelfEvents([]);
-      setCalendarEvents([]);
     } finally {
       setIsLoading(false);
     }
-  }, [sessionUserId]);
+  }, [
+    sessionUserId,
+    setCalendarEvents,
+    setIicEvents,
+    setIsLoading,
+    setSelfEvents,
+  ]);
 
   // Initial fetch + re-fetch when auth resolves
   useEffect(() => {
     if (!sessionUserId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsLoading(false);
       return;
     }
 
     fetchEvents();
-  }, [sessionUserId, fetchEvents]);
+  }, [sessionUserId, fetchEvents, setIsLoading]);
 
   // Re-fetch when window regains focus
   useEffect(() => {

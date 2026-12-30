@@ -13,7 +13,7 @@ import {
   type AnnouncementKind,
   type Audience,
 } from "@/lib/announcements";
-import type { AdminClub } from "@/app/api/admin/clubs/route";
+import type { AdminClub } from "@/types/api";
 import {
   Alert,
   Field,

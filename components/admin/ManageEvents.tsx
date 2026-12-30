@@ -28,16 +28,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import logger from "@/lib/logger";
-import type { AdminEvent } from "@/app/api/admin/events/route";
-import type { AdminClub } from "@/app/api/admin/clubs/route";
-import type { Winner } from "@/app/api/events/[id]/winners/route";
-import type { Attendee } from "@/app/api/events/[id]/attendance/route";
+import type { AdminEvent } from "@/types/api";
+import type { AdminClub } from "@/types/api";
+import type { Winner } from "@/types/api";
+import type { Attendee } from "@/types/api";
 import { downloadResults } from "@/lib/excel/results-workbook";
 import { isScheduled } from "@/lib/events/visibility";
 import { StageBadge } from "@/components/events/StageBadge";
 import { CategoryBadge } from "@/components/events/CategoryBadge";
 import { useCategories } from "@/components/events/useCategories";
 import { hasEnded } from "@/lib/events/lifecycle";
+import { useSessionState } from "@/lib/session-state";
 
 const FILTERS = [
   { value: "all", label: "All" },
@@ -85,9 +86,13 @@ async function call(url: string, init: RequestInit) {
  * event, approve or hide it, and delete events nobody has registered for.
  */
 export function ManageEvents() {
-  const [events, setEvents] = useState<AdminEvent[]>([]);
-  const [clubs, setClubs] = useState<AdminClub[]>([]);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">(
+  const [events, setEvents] = useSessionState<AdminEvent[]>("admin:events", []);
+  const [clubs, setClubs] = useSessionState<AdminClub[]>(
+    "admin:events:clubs",
+    []
+  );
+  const [status, setStatus] = useSessionState<"loading" | "ready" | "error">(
+    "admin:events:status",
     "loading"
   );
   const [filter, setFilter] = useState<Filter>("all");
@@ -112,13 +117,13 @@ export function ManageEvents() {
       setStatus("ready");
     } catch (e) {
       logger.error("[admin] events load failed:", e);
-      setStatus("error");
+      setStatus((s) => (s === "ready" ? s : "error"));
     }
-  }, []);
+  }, [setClubs, setEvents, setStatus]);
 
   useEffect(() => {
     // Loads once on mount; state is set after the fetch.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+
     void load();
   }, [load]);
 

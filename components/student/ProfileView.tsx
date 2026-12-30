@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import logger from "@/lib/logger";
 import { InterestsForm, PhotoButtons } from "./ProfileExtras";
+import { readSessionState, useSessionState } from "@/lib/session-state";
 
 type Profile = {
   first_name: string;
@@ -52,22 +53,27 @@ function NoteLine({ note }: { note: Note }) {
 export function ProfileView() {
   const { data: session } = useSession();
   const ids = useId();
-  const [p, setP] = useState<Profile>({
+  const [p, setP] = useSessionState<Profile>("profile", {
     first_name: "",
     last_name: "",
     email: "",
     phone_number: "",
     avatar_url: null,
   });
-  const [college, setCollege] = useState<College | null>(null);
-  const [section, setSection] = useState("");
-  const [loaded, setLoaded] = useState(false);
+  const [college, setCollege] = useSessionState<College | null>(
+    "profile:college",
+    null
+  );
+  const [section, setSection] = useSessionState("profile:section", "");
+  const [loaded, setLoaded] = useSessionState("profile:loaded", false);
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState<Note>(null);
 
   useEffect(() => {
     let alive = true;
+    const before = readSessionState("profile");
+    const sectionBefore = readSessionState("profile:section");
     (async () => {
       try {
         const res = await fetch("/api/me", { cache: "no-store" });
@@ -77,6 +83,12 @@ export function ProfileView() {
         if (!alive) return;
         if (!res.ok) {
           setNote({ kind: "err", text: "Couldn't load your profile." });
+        } else if (
+          before &&
+          (readSessionState("profile") !== before ||
+            readSessionState("profile:section") !== sectionBefore)
+        ) {
+          // Typing started while this refreshed: don't overwrite it.
         } else if (u) {
           // A new account is named after its roll number: not a real name.
           const c: College | null = body?.data?.college ?? null;
@@ -105,7 +117,7 @@ export function ProfileView() {
     return () => {
       alive = false;
     };
-  }, [attempt]);
+  }, [attempt, setCollege, setLoaded, setP, setSection]);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();

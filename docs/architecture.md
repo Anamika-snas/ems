@@ -17,44 +17,81 @@ hosting models:
 
 ## Tech Stack
 
-| Layer     | Choice                                        |
-| --------- | --------------------------------------------- |
-| Frontend  | Next.js 15 (App Router), React 19, TypeScript |
-| UI        | Tailwind CSS 4, Radix UI, shadcn/ui           |
-| Database  | Supabase (PostgreSQL)                         |
-| Auth      | NextAuth.js v4 (Credentials provider, bcrypt) |
-| Animation | Motion (Framer Motion successor)              |
-| Icons     | Lucide React, Tabler Icons                    |
+| Layer     | Choice                                                  |
+| --------- | ------------------------------------------------------- |
+| Frontend  | Next.js 15 (App Router), React 19, TypeScript           |
+| UI        | Tailwind CSS 4, Radix UI, shadcn/ui                     |
+| Database  | Supabase (PostgreSQL)                                   |
+| Auth      | NextAuth.js v4 (Credentials provider, bcrypt passwords) |
+| Animation | Motion (Framer Motion successor)                        |
+| Icons     | Lucide React, Tabler Icons                              |
 
 ---
 
-## Directory Structure
+## Two apps
 
 ```
-app/                   Next.js App Router pages
-├── club/              Club dashboard + event management
-├── admin/             IIC admin panel
-├── home/              Public landing page
-├── user/              User profile
-└── api/               API routes (auth, events, storage, me, partner)
-
-components/            Reusable React components
-├── ui/                shadcn/ui base components
-├── club/              Club-specific sub-components + hooks
-├── after-event/       After-event stepper sub-components
-├── event-info/        Event info tab sub-components
-├── iic-calendar/      IIC calendar sub-components
-└── tickets/           Ticket display components
-
-lib/
-├── api/               Shared API helpers (response.ts, schemas.ts)
-├── supabase/          Supabase clients (browserClient, server, admin)
-└── logger.ts          Centralised logging shim (LOG_LEVEL-aware)
-
-types/
-├── database.ts        Hand-written DB types (run supabase gen types to replace)
-└── next-auth.d.ts     Session type augmentation (session.user.id)
+browser ──► frontend :3000 ──► load balancer :4000 ──► backend process 1
+            (pages only)       (npm start)        ├──► backend process 2 …
+                                                  │         │
+                                                  └ cache   └──► Supabase
 ```
+
+```
+./                     Frontend (Next.js)
+├── app/               Pages
+├── components/        React components
+├── lib/               Browser code and rules shared with the backend
+│   ├── backend.ts        How server-rendered pages ask who is signed in
+│   └── session-state.ts  Keeps loaded pages in memory until a hard refresh
+├── types/             Types (types/api.ts = shape of API replies)
+└── backend/           Backend (Next.js, API only)
+    ├── app/api/          API routes
+    ├── app/sb/           Read-only door to public Supabase data
+    ├── lib/              Database, auth and business rules
+    ├── lib/security/     Login limit, cross-site check, public-read rules
+    ├── middleware.ts     Runs before every request
+    ├── server/           Load balancer, cache, rate limit
+    ├── scripts/          Load test, set-password
+    ├── supabase/         Migrations and seed
+    └── .env              The only place with keys
+```
+
+Some rules (event stages, form checks, types) are needed by both apps and exist
+in both. After changing one, copy it to the other;
+`tests/shared-files.test.ts` fails when they differ.
+
+## Security
+
+- **Keys** exist only in `backend/.env`. The browser never gets a Supabase
+  address or key.
+- **/sb** forwards reads of a short list of public tables and files, nothing
+  else (`lib/security/public-read.ts`).
+- **Roles** are read from the database on every API request, never trusted from
+  the browser.
+- **Passwords**: bcrypt; 8 wrong tries per account and address pause sign-in
+  for 15 minutes.
+- **Cross-site requests** that change something are refused in `middleware.ts`,
+  on top of SameSite cookies.
+- **Uploads**: 5 MB, images, PDFs and similar only; never run as a page.
+- **Headers**: content security policy, no framing, HSTS (`next.config.ts`).
+- The backend listens on 127.0.0.1. Put only the frontend on the internet,
+  behind HTTPS.
+
+Known gap: sign-up does not check that the person owns the email address.
+
+## Load and speed
+
+- `npm start` in `backend/` runs the load balancer. It starts several processes
+  (`BACKEND_WORKERS`), sends each request to the least busy one, replaces any
+  that crash or hang, and limits floods.
+- Public lists are kept for `PUBLIC_CACHE_SECONDS` (10) and dropped as soon as
+  anything changes through the backend. Changes made directly in Supabase show
+  after those seconds.
+- `http://127.0.0.1:4000/lb-status` shows each process.
+- One load balancer runs on one computer. For several computers, run it on each
+  behind the hosting service's own balancer; the login limit and cache are then
+  counted per computer.
 
 ---
 
@@ -69,10 +106,10 @@ types/
 
 ### Authentication flow
 
-- NextAuth uses the credentials provider in `lib/auth/options.ts`. The route exports the GET and POST handlers.
-- Normal sign-in checks the bcrypt hash and active status in `lib/auth/credentials.ts`. See the [authentication decision](auth-decision-needed.md).
-- New student accounts require an `@mlrit.ac.in` email and receive a UUIDv5 derived from it. Existing accounts keep their stored ID.
-- The JWT session exposes `session.user.id` through `types/next-auth.d.ts`. Server-side guards check the current account and role.
+- NextAuth `CredentialsProvider` with bcrypt passwords (`backend/lib/auth`).
+- User's UUID is a deterministic `uuidv5` of their email (`lib/utils/id.ts`).
+- `session.user.id` is typed in `types/next-auth.d.ts` — no casts needed.
+- All API routes guard with `getServerSession(authOptions)`.
 
 ### Authorization model
 
@@ -82,14 +119,10 @@ types/
 
 ### Supabase clients
 
-| Client                  | File                            | Key                             |
-| ----------------------- | ------------------------------- | ------------------------------- |
-| Browser (anon)          | `lib/supabase/browserClient.ts` | `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
-| Server (anon + cookies) | `lib/supabase/server.ts`        | `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
-| Admin (service role)    | `lib/supabase/admin.ts`         | `SUPABASE_SERVICE_ROLE_KEY`     |
-
-Both `lib/supabase/admin.ts` and `lib/api/response.ts` throw at startup if
-required env vars are missing — there are no silent fallbacks.
+| Client               | File                            | Key                                     |
+| -------------------- | ------------------------------- | --------------------------------------- |
+| Browser (public)     | `lib/supabase/browserClient.ts` | None: goes through `/sb`, which adds it |
+| Admin (service role) | `backend/lib/supabase/admin.ts` | `SUPABASE_SERVICE_ROLE_KEY`             |
 
 ---
 
@@ -111,36 +144,20 @@ Zod schemas from `lib/api/schemas.ts`.
 
 ## Environment Variables
 
-Add these to `.env.local` (never commit real values):
-
-```
-NEXTAUTH_SECRET=          # openssl rand -base64 32
-NEXTAUTH_URL=             # http://localhost:3000
-
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
-
-LOG_LEVEL=debug           # debug | info | warn | error | silent
-NEXT_PUBLIC_LOG_LEVEL=debug # debug | info | warn | error | silent
-```
+See `backend/.env.example`. The frontend has only optional, non-secret settings
+(`.env.example`).
 
 ---
 
 ## Common Dev Commands
 
-```powershell
-npm run dev       # dev server (Turbopack)
-npm run build     # production build (Turbopack)
-npm run lint      # ESLint
-npm test          # Unit tests (Vitest)
-```
+See the [README](../README.md#quick-start).
 
 ---
 
 ## Database Migrations
 
-Migration files live in `supabase/migrations/`. Run them in the Supabase SQL
+Migration files live in `backend/supabase/migrations/`. Run them in the Supabase SQL
 Editor or via the Supabase CLI:
 
 ```bash

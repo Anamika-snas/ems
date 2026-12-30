@@ -10,6 +10,7 @@ import {
   type DiscoverEvent,
 } from "@/components/discover/types";
 import type { LoadStatus } from "@/components/discover/useEvents";
+import { useSessionState } from "@/lib/session-state";
 
 type Registration = {
   id: string;
@@ -25,17 +26,17 @@ export type Booking = Registration & { event: DiscoverEvent };
  * email) joined with their events. Pass null while the session is unknown.
  */
 export function useMyBookings(email: string | null) {
-  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [bookings, setBookings] = useSessionState<Booking[]>(
+    email && `bookings:${email}`,
+    []
+  );
   const [attempt, setAttempt] = useState(0);
-  // The result belongs to one email + attempt; anything else is loading.
-  const [result, setResult] = useState<{
-    key: string;
+  const [result, setResult] = useSessionState<{
     status: Exclude<LoadStatus, "loading">;
     error: string | null;
-  } | null>(null);
+  } | null>(email && `bookings:${email}:result`, null);
 
-  const key = `${email}|${attempt}`;
-  const status: LoadStatus = result?.key === key ? result.status : "loading";
+  const status: LoadStatus = result?.status ?? "loading";
 
   useEffect(() => {
     if (!email) return;
@@ -43,7 +44,12 @@ export function useMyBookings(email: string | null) {
     const load = async () => {
       const fail = (message: string) => {
         logger.error("[bookings] fetch error:", message);
-        if (!cancelled) setResult({ key, status: "error", error: message });
+        if (!cancelled) {
+          // Keep showing what loaded earlier if a refresh fails.
+          setResult((r) =>
+            r?.status === "ready" ? r : { status: "error", error: message }
+          );
+        }
       };
 
       const { data: rows, error } = await db
@@ -74,15 +80,18 @@ export function useMyBookings(email: string | null) {
           return event ? [{ ...r, event }] : [];
         })
       );
-      setResult({ key, status: "ready", error: null });
+      setResult({ status: "ready", error: null });
     };
     load();
     return () => {
       cancelled = true;
     };
-  }, [email, key]);
+  }, [email, attempt, setBookings, setResult]);
 
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  const retry = useCallback(() => {
+    setResult((r) => (r?.status === "ready" ? r : null));
+    setAttempt((n) => n + 1);
+  }, [setResult]);
 
   return { bookings, status, error: result?.error ?? null, retry };
 }

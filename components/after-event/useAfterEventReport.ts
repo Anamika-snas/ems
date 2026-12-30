@@ -4,7 +4,6 @@ import logger from "@/lib/logger";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Upload, FileText, Share2 } from "lucide-react";
-import { canonicalStorageUrl } from "@/lib/supabase/browserClient";
 import { db } from "@/lib/data/client";
 import type { DbAfterEventReport } from "@/types/database";
 import { toast } from "sonner";
@@ -328,7 +327,7 @@ export function useAfterEventReport(eventId: string) {
     if (!res.ok) throw new Error(body?.error ?? "Upload failed");
     const publicUrl = body?.data?.publicUrl;
     if (!publicUrl) throw new Error("Failed to get public URL");
-    return canonicalStorageUrl(publicUrl);
+    return publicUrl;
   };
 
   // ── Upsert report row ──────────────────────────────────────────────────────

@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
-import type { AdminClub } from "@/app/api/admin/clubs/route";
+import type { AdminClub } from "@/types/api";
 import {
   selectFit,
   Alert,

@@ -19,6 +19,7 @@ import { friendlyError } from "@/components/discover/useEvents";
 import { useMyBookings } from "@/components/discover/useMyBookings";
 import { formatEventTime } from "@/components/discover/types";
 import { AnnouncementFeed } from "@/components/announcements/AnnouncementFeed";
+import { useSessionState } from "@/lib/session-state";
 
 type NotificationKind =
   "confirmed" | "pending" | "waitlist" | "rejected" | "reminder" | "new";
@@ -86,10 +87,10 @@ type NewEvent = {
 
 /** Recently published events, for "new event" items. */
 function useNewEvents(since: number) {
-  const [state, setState] = useState<{
+  const [state, setState] = useSessionState<{
     status: "loading" | "error" | "ready";
     events: NewEvent[];
-  }>({ status: "loading", events: [] });
+  }>("new-events", { status: "loading", events: [] });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -107,7 +108,9 @@ function useNewEvents(since: number) {
         if (cancelled) return;
         if (error) {
           logger.error("[notifications] new events error:", error.message);
-          setState({ status: "error", events: [] });
+          setState((s) =>
+            s.status === "ready" ? s : { status: "error", events: [] }
+          );
           return;
         }
         setState({ status: "ready", events: (data as NewEvent[]) ?? [] });
@@ -115,7 +118,7 @@ function useNewEvents(since: number) {
     return () => {
       cancelled = true;
     };
-  }, [since, attempt]);
+  }, [since, attempt, setState]);
 
   const retry = () => {
     setState({ status: "loading", events: [] });

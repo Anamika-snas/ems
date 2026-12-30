@@ -8,6 +8,7 @@ import {
   OverviewBoard,
   type OverviewData,
 } from "@/components/club/overview/OverviewBoard";
+import { useSessionState } from "@/lib/session-state";
 
 function Skeleton() {
   return (
@@ -27,7 +28,10 @@ function Skeleton() {
 
 /** Club dashboard home: widgets counted from the club's own records. */
 export default function ClubOverviewPage() {
-  const [data, setData] = useState<OverviewData | null>(null);
+  const [data, setData] = useSessionState<OverviewData | null>(
+    "club:overview",
+    null
+  );
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -35,7 +39,7 @@ export default function ClubOverviewPage() {
     clubApi<OverviewData>("/api/club/overview")
       .then(setData)
       .catch((e: Error) => setError(e.message));
-  }, []);
+  }, [setData]);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(load, [load]);
 

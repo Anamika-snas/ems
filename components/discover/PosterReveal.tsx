@@ -4,6 +4,9 @@ import { useState } from "react";
 import { FitImg } from "@/components/student/FitImg";
 import { RefineFrame } from "@/components/ui/refine-frame";
 
+/** Posters already shown this visit: they appear at once next time. */
+const shown = new Set<string>();
+
 /**
  * Poster image that reveals through RefineFrame. It shows the blurred,
  * working look until the image loads, then sharpens into place.
@@ -18,9 +21,11 @@ export function PosterReveal({
 }) {
   // Keep the src with the result, so a new image starts over as "generating".
   const [done, setDone] = useState<{ src: string; ok: boolean } | null>(null);
+  const [seen] = useState(() => (shown.has(image) ? image : null));
   const [loose, setLoose] = useState<string | null>(null);
   /** A poster of another shape skips the frame, which would crop it. */
   const loaded = (el: HTMLImageElement) => {
+    shown.add(image);
     const [w, h] = aspectRatio.split("/").map(Number);
     if (Math.abs(el.naturalWidth / el.naturalHeight / (w / h) - 1) > 0.06)
       setLoose(image);
@@ -29,7 +34,8 @@ export function PosterReveal({
   const status =
     done?.src === image ? (done.ok ? "complete" : "error") : "generating";
 
-  if (loose === image) return <FitImg src={image} />;
+  // FitImg shows any shape whole, and at once.
+  if (loose === image || seen === image) return <FitImg src={image} />;
   return (
     <RefineFrame
       status={status}

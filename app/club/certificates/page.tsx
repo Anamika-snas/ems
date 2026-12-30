@@ -14,6 +14,7 @@ import {
   type CertTemplate,
   type Certificate,
 } from "@/lib/certificates";
+import { useSessionState } from "@/lib/session-state";
 
 type EventInfo = {
   id: string;
@@ -50,8 +51,11 @@ export default function ClubCertificatesPage() {
     [selfEvents, now]
   );
 
-  const [eventId, setEventId] = useState("");
-  const [state, setState] = useState<State | null>(null);
+  const [eventId, setEventId] = useSessionState("club:certificates:event", "");
+  const [state, setState] = useSessionState<State | null>(
+    eventId ? `club:certificates:${eventId}` : null,
+    null
+  );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [template, setTemplate] = useState<CertTemplate>("classic");
@@ -60,19 +64,21 @@ export default function ClubCertificatesPage() {
   const [preview, setPreview] = useState<Certificate | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const load = useCallback((id: string) => {
-    setState(null);
-    setError(null);
-    setNotice(null);
-    if (!id) return;
-    clubApi<State>(`/api/club/certificates?eventId=${id}`)
-      .then((s) => {
-        setState(s);
-        const t = s.certificates[0]?.template;
-        if (t) setTemplate(t);
-      })
-      .catch((e: Error) => setError(e.message));
-  }, []);
+  const load = useCallback(
+    (id: string) => {
+      setError(null);
+      setNotice(null);
+      if (!id) return;
+      clubApi<State>(`/api/club/certificates?eventId=${id}`)
+        .then((s) => {
+          setState(s);
+          const t = s.certificates[0]?.template;
+          if (t) setTemplate(t);
+        })
+        .catch((e: Error) => setError(e.message));
+    },
+    [setState]
+  );
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => load(eventId), [eventId, load]);
 

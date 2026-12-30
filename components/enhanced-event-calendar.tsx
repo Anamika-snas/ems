@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useReducer, useState } from "react";
 import { createPortal } from "react-dom";
 import logger from "@/lib/logger";
 import { ErrorState } from "@/components/discover/LoadStates";
@@ -48,6 +48,7 @@ import { supabase } from "@/lib/supabase/browserClient";
 import { db } from "@/lib/data/client";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { format, isSameDay, parseISO } from "date-fns";
+import { useSessionLoading, useSessionState } from "@/lib/session-state";
 
 interface EventData {
   id: string;
@@ -99,14 +100,20 @@ export function EnhancedEventCalendar({
   canCreate?: boolean;
 } = {}) {
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedSemester, setSelectedSemester] = useState(
+  const [selectedSemester, setSelectedSemester] = useSessionState(
+    "iic-manage:semester",
     "semester-1-quarter-1"
   );
-  const [events, setEvents] = useState<EventData[]>([]);
+  const [selectedClubId, setSelectedClubId] = useSessionState<string>(
+    "iic-manage:club",
+    ""
+  );
+  const key = `iic-manage:${selectedSemester}:${selectedClubId}`;
+  const [events, setEvents] = useSessionState<EventData[]>(`${key}:events`, []);
   // Keep a failed fetch apart from "no events" so the page can say so.
-  const [eventsStatus, setEventsStatus] = useState<
+  const [eventsStatus, setEventsStatus] = useSessionState<
     "loading" | "error" | "ready"
-  >("loading");
+  >(`${key}:status`, "loading");
   const [eventsError, setEventsError] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(
     new Date()
@@ -116,10 +123,12 @@ export function EnhancedEventCalendar({
 
   // Dialog state
   const [open, setOpen] = useState(false);
-  const [clubs, setClubs] = useState<Club[]>([]);
-  const [isLoadingClubs, setIsLoadingClubs] = useState(false);
+  const [clubs, setClubs] = useSessionState<Club[]>("iic-manage:clubs", []);
+  const [isLoadingClubs, setIsLoadingClubs] = useSessionLoading(
+    "iic-manage:clubs:loading",
+    false
+  );
   const [clubsFailed, setClubsFailed] = useState(false);
-  const [selectedClubId, setSelectedClubId] = useState<string>("");
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -216,7 +225,7 @@ export function EnhancedEventCalendar({
     // Ignore late responses after a filter change, retry, or unmount.
     let stale = false;
     async function fetchEvents() {
-      setEventsStatus("loading");
+      setEventsStatus((s) => (s === "ready" ? s : "loading"));
       try {
         const parts = selectedSemester.split("-");
         const semester = parts.length >= 2 ? `${parts[0]}-${parts[1]}` : "";
@@ -260,19 +269,19 @@ export function EnhancedEventCalendar({
         if (stale) return;
         const message = errorMessage(e);
         logger.error("[calendar] events fetch error:", message);
-        setEvents([]);
         setEventsError(message);
-        setEventsStatus("error");
+        // Keep showing what loaded earlier if a refresh fails.
+        setEventsStatus((s) => (s === "ready" ? s : "error"));
       }
     }
     void fetchEvents();
     return () => {
       stale = true;
     };
-  }, [selectedSemester, selectedClubId, revision]);
+  }, [selectedSemester, selectedClubId, revision, setEvents, setEventsStatus]);
 
   // Load clubs
-  const fetchClubs = async () => {
+  const fetchClubs = useCallback(async () => {
     try {
       setIsLoadingClubs(true);
       setClubsFailed(false);
@@ -290,13 +299,13 @@ export function EnhancedEventCalendar({
     } finally {
       setIsLoadingClubs(false);
     }
-  };
+  }, [setClubs, setIsLoadingClubs]);
 
   useEffect(() => {
     // Loads data on mount / filter change; state is set after the fetch.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchClubs();
-  }, []);
+  }, [fetchClubs]);
 
   const handleSubmit = async () => {
     setSubmitError(null);

@@ -19,6 +19,7 @@ import {
   normalizeClubPage,
   type ClubPageSettings,
 } from "@/lib/clubs/page-settings";
+import { useSessionState } from "@/lib/session-state";
 
 type Stats = { members: number | null; upcoming: number; last: string | null };
 type Club = ClubRow & {
@@ -41,7 +42,10 @@ type Activity = "all" | "active" | "inactive";
 
 /** Per-club counts from /api/clubs/summary; null while loading or failed. */
 function useDirectoryStats() {
-  const [stats, setStats] = useState<Record<string, Stats> | null>(null);
+  const [stats, setStats] = useSessionState<Record<string, Stats> | null>(
+    "clubs:summary",
+    null
+  );
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let cancelled = false;
@@ -56,8 +60,8 @@ function useDirectoryStats() {
     return () => {
       cancelled = true;
     };
-  }, []);
-  return { stats, failed };
+  }, [setStats]);
+  return { stats, failed: failed && !stats };
 }
 
 /** A club keeps its height, so the wall does not jump when filtered. */

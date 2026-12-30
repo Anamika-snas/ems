@@ -2,7 +2,7 @@
 
 import type React from "react";
 import { useState } from "react";
-import type { TeamInvite } from "@/app/api/events/[id]/invites/route";
+import type { TeamInvite } from "@/types/api";
 import { send, useApi } from "@/components/admin/kit";
 
 type State = {

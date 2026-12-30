@@ -24,6 +24,7 @@ import {
   type ActivityCategory,
   type ActivityMedia,
 } from "@/lib/clubs/activity";
+import { useSessionState } from "@/lib/session-state";
 
 type EventOpt = { id: string; name: string; start_datetime: string | null };
 type Draft = {
@@ -72,11 +73,23 @@ const fmt = (iso: string) =>
 export default function ClubActivityPage() {
   const { data: session } = useSession();
   const clubId = session?.user?.id ?? null;
-  const [posts, setPosts] = useState<Activity[] | null>(null);
-  const [events, setEvents] = useState<EventOpt[]>([]);
-  const [available, setAvailable] = useState(true);
+  const [posts, setPosts] = useSessionState<Activity[] | null>(
+    "club:activity",
+    null
+  );
+  const [events, setEvents] = useSessionState<EventOpt[]>(
+    "club:event-options",
+    []
+  );
+  const [available, setAvailable] = useSessionState(
+    "club:activity:available",
+    true
+  );
   const [error, setError] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [draft, setDraft] = useSessionState<Draft | null>(
+    "club:activity:draft",
+    null
+  );
   const [busy, setBusy] = useState<string | null>(null);
   const [view, setView] = useState<View>("all");
   const [now, setNow] = useState(() => Date.now());
@@ -93,7 +106,7 @@ export default function ClubActivityPage() {
         setNow(Date.now());
       })
       .catch((e: Error) => setError(e.message));
-  }, []);
+  }, [setAvailable, setEvents, setPosts]);
 
   useEffect(load, [load]);
 

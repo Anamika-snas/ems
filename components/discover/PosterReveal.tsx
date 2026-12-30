@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { RefineFrame } from "@/components/ui/refine-frame";
 
+/** Posters already shown this visit: they appear at once next time. */
+const shown = new Set<string>();
+
 /**
  * Poster image that reveals through RefineFrame. It shows the blurred,
  * working look until the image loads, then sharpens into place.
@@ -17,8 +20,20 @@ export function PosterReveal({
 }) {
   // Keep the src with the result, so a new image starts over as "generating".
   const [done, setDone] = useState<{ src: string; ok: boolean } | null>(null);
+  const [seen] = useState(() => (shown.has(image) ? image : null));
   const status =
     done?.src === image ? (done.ok ? "complete" : "error") : "generating";
+
+  if (seen === image)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={image}
+        alt=""
+        className="block w-full object-cover"
+        style={{ aspectRatio, background: "#18181b" }}
+      />
+    );
 
   return (
     <RefineFrame
@@ -38,12 +53,17 @@ export function PosterReveal({
         // SSR images can finish loading before hydration, so React never sees
         // their onLoad. Check on mount. Returning prev keeps this from looping.
         ref={(el) => {
-          if (el?.complete && el.naturalWidth > 0)
+          if (el?.complete && el.naturalWidth > 0) {
+            shown.add(image);
             setDone((prev) =>
               prev?.src === image ? prev : { src: image, ok: true }
             );
+          }
         }}
-        onLoad={() => setDone({ src: image, ok: true })}
+        onLoad={() => {
+          shown.add(image);
+          setDone({ src: image, ok: true });
+        }}
         onError={() => setDone({ src: image, ok: false })}
       />
     </RefineFrame>

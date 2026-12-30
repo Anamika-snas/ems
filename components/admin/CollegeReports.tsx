@@ -17,6 +17,7 @@ import {
   downloadCollegeReport,
   reportDate,
 } from "@/lib/excel/college-report-workbook";
+import { useSessionLoading, useSessionState } from "@/lib/session-state";
 
 const CUSTOM = "custom";
 
@@ -42,8 +43,14 @@ export function CollegeReports({
       ? { key: CUSTOM, label: `${custom.from} to ${custom.to}`, ...custom }
       : presets.find((p) => p.key === choice)!;
 
-  const [report, setReport] = useState<CollegeReport | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [report, setReport] = useSessionState<CollegeReport | null>(
+    `report:${endpoint}:${period.from}:${period.to}`,
+    null
+  );
+  const [loading, setLoading] = useSessionLoading(
+    `report:${endpoint}:${period.from}:${period.to}:loading`,
+    true
+  );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -69,12 +76,11 @@ export function CollegeReports({
       } catch (e) {
         if (run !== latest.current) return;
         setError(e instanceof Error ? e.message : "Could not load report");
-        setReport(null);
       } finally {
         if (run === latest.current) setLoading(false);
       }
     },
-    [endpoint]
+    [endpoint, setLoading, setReport]
   );
 
   useEffect(() => {

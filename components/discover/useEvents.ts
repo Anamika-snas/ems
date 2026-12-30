@@ -4,6 +4,7 @@ import { liveFilter } from "@/lib/events/visibility";
 import { useCallback, useEffect, useState } from "react";
 import logger from "@/lib/logger";
 import { supabase } from "@/lib/supabase/browserClient";
+import { useSessionState } from "@/lib/session-state";
 import {
   EVENT_FIELDS,
   toDiscoverEvents,
@@ -21,15 +22,19 @@ export function useEvents({
   approvedOnly = false,
   ascending = false,
 }: { approvedOnly?: boolean; ascending?: boolean } = {}) {
-  const [events, setEvents] = useState<DiscoverEvent[]>([]);
-  const [status, setStatus] = useState<LoadStatus>("loading");
+  const key = `events:${approvedOnly}:${ascending}`;
+  const [events, setEvents] = useSessionState<DiscoverEvent[]>(key, []);
+  const [status, setStatus] = useSessionState<LoadStatus>(
+    `${key}:status`,
+    "loading"
+  );
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      setStatus("loading");
+      setStatus((s) => (s === "ready" ? s : "loading"));
       let query = supabase.from("events").select(EVENT_FIELDS);
       // Public lists: approved and past their go-live time.
       if (approvedOnly) {
@@ -42,7 +47,8 @@ export function useEvents({
       if (error) {
         logger.error("[events] fetch error:", error.message);
         setError(error.message);
-        setStatus("error");
+        // Keep showing what loaded earlier if a refresh fails.
+        setStatus((s) => (s === "ready" ? s : "error"));
         return;
       }
       setEvents(toDiscoverEvents(data));
@@ -53,7 +59,7 @@ export function useEvents({
     return () => {
       cancelled = true;
     };
-  }, [approvedOnly, ascending, attempt]);
+  }, [approvedOnly, ascending, attempt, setEvents, setStatus]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
@@ -71,15 +77,19 @@ export type ClubRow = {
 
 /** Same contract as useEvents, for the clubs table. */
 export function useClubs() {
-  const [clubs, setClubs] = useState<ClubRow[]>([]);
-  const [status, setStatus] = useState<LoadStatus>("loading");
+  const key = "clubs";
+  const [clubs, setClubs] = useSessionState<ClubRow[]>(key, []);
+  const [status, setStatus] = useSessionState<LoadStatus>(
+    `${key}:status`,
+    "loading"
+  );
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      setStatus("loading");
+      setStatus((s) => (s === "ready" ? s : "loading"));
       // Clubs the admin removed stay in the table but are hidden.
       const query = (cols: string) =>
         supabase
@@ -94,7 +104,8 @@ export function useClubs() {
       if (error) {
         logger.error("[clubs] fetch error:", error.message);
         setError(error.message);
-        setStatus("error");
+        // Keep showing what loaded earlier if a refresh fails.
+        setStatus((s) => (s === "ready" ? s : "error"));
         return;
       }
       setClubs((data as unknown as ClubRow[]) ?? []);
@@ -105,7 +116,7 @@ export function useClubs() {
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
+  }, [attempt, setClubs, setStatus]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 

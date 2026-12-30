@@ -9,6 +9,7 @@ import {
   type Activity,
   type ActivityMedia,
 } from "@/lib/clubs/activity";
+import { useSessionState } from "@/lib/session-state";
 
 type Feed = { available: boolean; pinned: Activity[]; rest: Activity[] };
 
@@ -25,7 +26,10 @@ const monthKey = (iso: string) =>
 
 /** Fetches a club's public feed. `limit` trims it (for the Overview). */
 export function useClubActivity(clubId: string) {
-  const [feed, setFeed] = useState<Feed | null>(null);
+  const [feed, setFeed] = useSessionState<Feed | null>(
+    `club-feed:${clubId}`,
+    null
+  );
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let off = false;
@@ -36,8 +40,8 @@ export function useClubActivity(clubId: string) {
     return () => {
       off = true;
     };
-  }, [clubId]);
-  return { feed, failed };
+  }, [clubId, setFeed]);
+  return { feed, failed: failed && !feed };
 }
 
 /** The club's timeline: pinned posts on top, then newest first by month. */

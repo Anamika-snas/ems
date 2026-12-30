@@ -48,6 +48,7 @@ import {
 import { ClubPageView, type ClubInfo } from "@/components/clubs/ClubPageView";
 import { ActivityFeed, useClubActivity } from "@/components/clubs/ActivityFeed";
 import { categoryLabel } from "@/lib/clubs/activity";
+import { useSessionState } from "@/lib/session-state";
 
 export type ClubEvent = DiscoverEvent & LifecycleEvent;
 
@@ -133,9 +134,15 @@ export function ClubProfile({
   const pathname = usePathname();
   const [now] = useState(() => new Date());
   const [tab, setTab] = useState<Tab>("overview");
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [notices, setNotices] = useState<Notice[] | null>(null);
-  const [me, setMe] = useState<Me>(null);
+  const [stats, setStats] = useSessionState<Stats | null>(
+    `club-stats:${club.id}`,
+    null
+  );
+  const [notices, setNotices] = useSessionState<Notice[] | null>(
+    `club-notices:${club.id}`,
+    null
+  );
+  const [me, setMe] = useSessionState<Me>("me", null);
   const activity = useClubActivity(club.id);
   const [photo, setPhoto] = useState<{ url: string; caption: string } | null>(
     null
@@ -155,15 +162,15 @@ export function ClubProfile({
   useEffect(() => {
     json<{ stats: Stats }>(`/api/clubs/${club.id}/stats`)
       .then((d) => setStats(d.stats))
-      .catch(() => setStats(null));
+      .catch(() => {});
     json<{ announcements: Notice[] }>(`/api/clubs/${club.id}/announcements`)
       .then((d) => setNotices(d.announcements))
-      .catch(() => setNotices([]));
+      .catch(() => setNotices((n) => n ?? []));
     json<{ user: { id: string; role: string } }>("/api/me")
       // users.role stores students as "user".
       .then((d) => setMe({ id: d.user.id, role: toUserRole(d.user.role) }))
       .catch(() => setMe(null));
-  }, [club.id]);
+  }, [club.id, setMe, setNotices, setStats]);
 
   const grouped = useMemo(() => {
     const g = {

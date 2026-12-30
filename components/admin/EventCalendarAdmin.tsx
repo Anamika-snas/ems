@@ -5,7 +5,7 @@ import { AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { db } from "@/lib/data/client";
 import { STAGE_LABEL, categoryLabel, type Stage } from "@/lib/events/lifecycle";
-import type { OversightEvent } from "@/lib/admin/oversight";
+import type { OversightEvent } from "@/types/api";
 import type { Clash } from "@/lib/admin/governance";
 import { ReviewDialog, type ReviewEvent } from "./ReviewDialog";
 import {

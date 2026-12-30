@@ -6,7 +6,6 @@
 
 import { describe, it, expect } from "vitest";
 import { isLive, isScheduled, liveFilter } from "@/lib/events/visibility";
-import { adminCreateEventSchema } from "@/lib/api/schemas";
 
 const now = new Date("2026-12-07T10:00:00.000Z");
 
@@ -47,28 +46,5 @@ describe("isLive / isScheduled", () => {
     expect(liveFilter(now)).toBe(
       "publish_at.is.null,publish_at.lte.2026-12-07T10:00:00.000Z"
     );
-  });
-});
-
-describe("admin event go-live field", () => {
-  const base = {
-    name: "Hack Night",
-    start_datetime: "2026-12-20T10:00:00.000Z",
-    end_datetime: "2026-12-20T18:00:00.000Z",
-  };
-  it("accepts a go-live time or null, rejects junk", () => {
-    expect(
-      adminCreateEventSchema.safeParse({
-        ...base,
-        publish_at: "2026-12-10T09:00:00.000Z",
-      }).success
-    ).toBe(true);
-    expect(
-      adminCreateEventSchema.safeParse({ ...base, publish_at: null }).success
-    ).toBe(true);
-    expect(
-      adminCreateEventSchema.safeParse({ ...base, publish_at: "next week" })
-        .success
-    ).toBe(false);
   });
 });

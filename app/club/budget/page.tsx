@@ -15,6 +15,7 @@ import {
   EXPENSE_CATEGORIES,
   EXPENSE_LABEL,
 } from "@/lib/admin/budget";
+import { useSessionState } from "@/lib/session-state";
 
 type Req = {
   id: string;
@@ -57,9 +58,17 @@ const PILL: Record<string, string> = {
 
 /** The club's budget for a semester: allocation, requests and bills. */
 export default function ClubBudgetPage() {
-  const [semester, setSemester] = useState(() => semesterOf(new Date()));
-  const [data, setData] = useState<Data | null>(null);
-  const [events, setEvents] = useState<EventOpt[]>([]);
+  const [semester, setSemester] = useSessionState("club:budget:semester", () =>
+    semesterOf(new Date())
+  );
+  const [data, setData] = useSessionState<Data | null>(
+    `club:budget:${semester}`,
+    null
+  );
+  const [events, setEvents] = useSessionState<EventOpt[]>(
+    "club:event-options",
+    []
+  );
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState(false);
 
@@ -70,7 +79,7 @@ export default function ClubBudgetPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load");
     }
-  }, [semester]);
+  }, [semester, setData]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
@@ -79,8 +88,8 @@ export default function ClubBudgetPage() {
     // The activity route already lists the club's own events.
     clubApi<{ events: EventOpt[] }>("/api/club/activity")
       .then((d) => setEvents(d.events ?? []))
-      .catch(() => setEvents([]));
-  }, []);
+      .catch(() => {});
+  }, [setEvents]);
 
   const approved = (data?.requests ?? [])
     .filter((r) => r.status === "approved" || r.status === "partial")

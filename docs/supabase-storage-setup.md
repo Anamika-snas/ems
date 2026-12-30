@@ -24,7 +24,7 @@ Set **Public bucket = ON** for all of them.
 
 ## Database Schema Changes
 
-Run these migrations if you haven't already (or add them to `supabase/migrations/`):
+Run these migrations if you haven't already (or add them to `backend/supabase/migrations/`):
 
 ```sql
 -- Add permission_letter and video_url columns to after_event_reports

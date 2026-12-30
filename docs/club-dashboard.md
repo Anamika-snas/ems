@@ -95,7 +95,7 @@ CREATE TABLE public.club_event_calendar (
 );
 ```
 
-See `supabase/migrations/create_club_event_calendar.sql` for the full
+See `backend/supabase/migrations/create_club_event_calendar.sql` for the full
 migration including indexes and RLS policies.
 
 ---

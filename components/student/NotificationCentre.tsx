@@ -17,7 +17,7 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
-import type { NotificationKind } from "@/lib/notifications";
+import type { NotificationKind } from "@/types/api";
 import { send, useApi } from "@/components/admin/kit";
 import { EmptyState, ErrorState } from "@/components/discover/LoadStates";
 import { useAnnouncements } from "@/components/announcements/AnnouncementFeed";

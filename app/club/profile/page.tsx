@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/dialog";
 import * as Tabs from "@radix-ui/react-tabs";
 import Autoplay from "embla-carousel-autoplay";
+import { useSessionLoading, useSessionState } from "@/lib/session-state";
 
 // Dialogs render outside the app frame, so they carry the theme themselves.
 const DIALOG =
@@ -91,13 +92,24 @@ interface ProfileStats {
 
 export default function ProfilePage() {
   const { data: session } = useSession();
-  const [profileData, setProfileData] = useState<ClubData | null>(null);
-  const [stats, setStats] = useState<ProfileStats>({
-    selfDrivenCount: 0,
-    iicEventsCount: 0,
-    banners: [],
-  });
-  const [isLoading, setIsLoading] = useState(true);
+  const sessionUserId = session?.user?.id ?? null;
+  const key = sessionUserId && `club-profile:${sessionUserId}`;
+  const [profileData, setProfileData] = useSessionState<ClubData | null>(
+    key,
+    null
+  );
+  const [stats, setStats] = useSessionState<ProfileStats>(
+    key && `${key}:stats`,
+    {
+      selfDrivenCount: 0,
+      iicEventsCount: 0,
+      banners: [],
+    }
+  );
+  const [isLoading, setIsLoading] = useSessionLoading(
+    key && `${key}:loading`,
+    true
+  );
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editForm, setEditForm] = useState({
     name: "",
@@ -109,9 +121,9 @@ export default function ProfilePage() {
   const [updateError, setUpdateError] = useState<string | null>(null);
 
   // Student Council state
-  const [studentCouncil, setStudentCouncil] = useState<StudentCouncilMember[]>(
-    []
-  );
+  const [studentCouncil, setStudentCouncil] = useSessionState<
+    StudentCouncilMember[]
+  >(key && `${key}:students`, []);
   const [isStudentModalOpen, setIsStudentModalOpen] = useState(false);
   const [editingStudent, setEditingStudent] =
     useState<StudentCouncilMember | null>(null);
@@ -127,9 +139,9 @@ export default function ProfilePage() {
   });
 
   // Faculty Council state
-  const [facultyCouncil, setFacultyCouncil] = useState<FacultyCouncilMember[]>(
-    []
-  );
+  const [facultyCouncil, setFacultyCouncil] = useSessionState<
+    FacultyCouncilMember[]
+  >(key && `${key}:faculty`, []);
   const [isFacultyModalOpen, setIsFacultyModalOpen] = useState(false);
   const [editingFaculty, setEditingFaculty] =
     useState<FacultyCouncilMember | null>(null);
@@ -148,8 +160,6 @@ export default function ProfilePage() {
     () => [Autoplay({ delay: 4000, stopOnInteraction: true })],
     []
   );
-
-  const sessionUserId = session?.user?.id ?? null;
 
   const fetchProfileData = useCallback(async () => {
     try {
@@ -212,7 +222,7 @@ export default function ProfilePage() {
     } finally {
       setIsLoading(false);
     }
-  }, [sessionUserId]);
+  }, [sessionUserId, setIsLoading, setProfileData, setStats]);
 
   const openEditModal = () => {
     setEditForm({
@@ -277,7 +287,7 @@ export default function ProfilePage() {
     } else {
       setStudentCouncil(data || []);
     }
-  }, [sessionUserId]);
+  }, [sessionUserId, setStudentCouncil]);
 
   const openStudentModal = (member?: StudentCouncilMember) => {
     if (member) {
@@ -376,11 +386,11 @@ export default function ProfilePage() {
     } else {
       setFacultyCouncil(data || []);
     }
-  }, [sessionUserId]);
+  }, [sessionUserId, setFacultyCouncil]);
 
   useEffect(() => {
     if (!sessionUserId) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+
     fetchProfileData();
 
     fetchStudentCouncil();

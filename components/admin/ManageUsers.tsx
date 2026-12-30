@@ -5,7 +5,8 @@ import { Ban, Loader2, Search, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import logger from "@/lib/logger";
-import type { AdminUserRow } from "@/app/api/admin/users/route";
+import type { AdminUserRow } from "@/types/api";
+import { useSessionState } from "@/lib/session-state";
 
 const ROLE_LABEL: Record<string, string> = {
   user: "Student",
@@ -21,9 +22,10 @@ const ROLE_CHOICES = ["user", "faculty", "admin"] as const;
 
 /** Admin: every account; block/unblock sign-in and change roles. */
 export function ManageUsers() {
-  const [users, setUsers] = useState<AdminUserRow[]>([]);
-  const [me, setMe] = useState<string | null>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">(
+  const [users, setUsers] = useSessionState<AdminUserRow[]>("admin:users", []);
+  const [me, setMe] = useSessionState<string | null>("admin:users:me", null);
+  const [status, setStatus] = useSessionState<"loading" | "ready" | "error">(
+    "admin:users:status",
     "loading"
   );
   const [query, setQuery] = useState("");
@@ -40,13 +42,13 @@ export function ManageUsers() {
       setStatus("ready");
     } catch (e) {
       logger.error("[admin] users load failed:", e);
-      setStatus("error");
+      setStatus((s) => (s === "ready" ? s : "error"));
     }
-  }, []);
+  }, [setMe, setStatus, setUsers]);
 
   useEffect(() => {
     // Loads once on mount; state is set after the fetch.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+
     void load();
   }, [load]);
 

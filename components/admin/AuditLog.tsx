@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Download, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { AuditRow } from "@/app/api/admin/audit/route";
+import type { AuditRow } from "@/types/api";
 import { Alert, Loading, inputCls, selectCls, when } from "./kit";
+import { useSessionState } from "@/lib/session-state";
 
 type Change = { before: unknown; after: unknown };
 
@@ -42,11 +43,14 @@ const ENTITIES = [
  * Read only: the database refuses edits and deletes of log entries.
  */
 export function AuditLog() {
-  const [rows, setRows] = useState<AuditRow[] | null>(null);
+  const [rows, setRows] = useSessionState<AuditRow[] | null>(
+    "admin:audit",
+    null
+  );
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [f, setF] = useState({
+  const [f, setF] = useSessionState("admin:audit:filter", {
     entity: "",
     action: "",
     actor: "",

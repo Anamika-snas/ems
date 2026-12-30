@@ -30,6 +30,7 @@ import {
   removePoster,
   uploadPoster,
 } from "@/lib/events/poster-upload";
+import { useSessionState } from "@/lib/session-state";
 
 export type WorkspaceEvent = InfoEvent & {
   description?: string | null;
@@ -266,7 +267,10 @@ export function EventEditSection({
     customColorsOf(event.theme_colors)
   );
   const info = useEventInfoData(event, onSaved);
-  const [departments, setDepartments] = useState<Department[]>([]);
+  const [departments, setDepartments] = useSessionState<Department[]>(
+    "departments",
+    []
+  );
   const categories = useCategories();
   // While the admin reviews the event, the club can't change it.
   const locked = event.status === "under_review";
@@ -277,7 +281,7 @@ export function EventEditSection({
       .select("id, code, name")
       .order("code")
       .then(({ data }) => setDepartments((data as Department[]) ?? []));
-  }, []);
+  }, [setDepartments]);
 
   // Keyed by event id in the workspace: a different event gets a fresh
   // form; after a save the form already holds what was stored.

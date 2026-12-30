@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
-import type { AdminDashboard as Data } from "@/app/api/admin/dashboard/route";
+import type { AdminDashboard as Data } from "@/types/api";
 import { STAGE_LABEL, categoryLabel, type Stage } from "@/lib/events/lifecycle";
 import { StageBadge } from "@/components/events/StageBadge";
 import { CategoryBadge } from "@/components/events/CategoryBadge";
 import { formatINR } from "@/components/organizer/format";
+import { useSessionState } from "@/lib/session-state";
 
 const STAGE_ORDER: Stage[] = [
   "draft",
@@ -25,7 +26,7 @@ const STAGE_ORDER: Stage[] = [
 
 /** College-wide numbers and what needs the admin's attention. */
 export function AdminDashboard() {
-  const [data, setData] = useState<Data | null>(null);
+  const [data, setData] = useSessionState<Data | null>("admin:dashboard", null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -36,9 +37,9 @@ export function AdminDashboard() {
         setData(j.data as Data);
       })
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
-  }, []);
+  }, [setData]);
 
-  if (error)
+  if (error && !data)
     return (
       <p role="alert" className="text-sm text-[var(--dz-err)]">
         {error}

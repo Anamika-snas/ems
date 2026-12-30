@@ -6,39 +6,46 @@ on:
   pull_request:
     branches: ["main"]
 
+env:
+  LOG_LEVEL: silent
+
 jobs:
-  ci:
-    name: Lint, Test & Build
+  frontend:
+    name: Frontend
     runs-on: ubuntu-latest
-
-    env:
-      # Dummy environment variables required for Next.js build-time evaluation
-      NEXTAUTH_SECRET: ci-dummy-nextauth-secret-at-least-32-chars-long
-      NEXTAUTH_URL: http://localhost:3000
-      NEXT_PUBLIC_SUPABASE_URL: https://dummy-project.supabase.co
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: dummy-anon-key
-      SUPABASE_SERVICE_ROLE_KEY: dummy-service-role-key
-      LOG_LEVEL: silent
-      NEXT_PUBLIC_LOG_LEVEL: silent
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: "npm"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run linter
-        run: npm run lint
-
-      - name: Run unit tests
-        run: npm test
-
-      - name: Build application
-        run: npm run build
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Dummy values: the build only checks that they are set.
+      NEXTAUTH_SECRET: ci-dummy-nextauth-secret-at-least-32-chars-long
+      NEXTAUTH_URL: http://localhost:3000
+      SUPABASE_URL: https://dummy-project.supabase.co
+      SUPABASE_ANON_KEY: dummy-anon-key
+      SUPABASE_SERVICE_ROLE_KEY: dummy-service-role-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

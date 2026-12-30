@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import logger from "@/lib/logger";
 import { db } from "@/lib/data/client";
+import { useSessionLoading, useSessionState } from "@/lib/session-state";
 
 export type Registration = {
   id: string;
@@ -42,9 +43,18 @@ const dayKey = (d: Date) => d.toISOString().slice(0, 10);
  * paid registrations stay pending until the club confirms payment.
  */
 export function useEventLedger(eventId: string | undefined) {
-  const [registrations, setRegistrations] = useState<Registration[]>([]);
-  const [tickets, setTickets] = useState<LedgerTicket[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [registrations, setRegistrations] = useSessionState<Registration[]>(
+    eventId ? `ledger:${eventId}` : null,
+    []
+  );
+  const [tickets, setTickets] = useSessionState<LedgerTicket[]>(
+    eventId ? `ledger:${eventId}:tickets` : null,
+    []
+  );
+  const [loading, setLoading] = useSessionLoading(
+    eventId ? `ledger:${eventId}:loading` : null,
+    true
+  );
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -73,6 +83,9 @@ export function useEventLedger(eventId: string | undefined) {
         regs.error?.message ?? tix.error?.message
       );
       setError("Couldn't load registrations. Try again.");
+      // Keep the list that loaded earlier.
+      setLoading(false);
+      return;
     }
     const tList = (tix.data ?? []) as LedgerTicket[];
     const byId = new Map(tList.map((t) => [t.id, t]));
@@ -88,7 +101,7 @@ export function useEventLedger(eventId: string | undefined) {
       })
     );
     setLoading(false);
-  }, [eventId]);
+  }, [eventId, setLoading, setRegistrations, setTickets]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -118,7 +131,7 @@ export function useEventLedger(eventId: string | undefined) {
       }
       return true;
     },
-    [registrations]
+    [registrations, setRegistrations]
   );
 
   const stats = useMemo(() => {

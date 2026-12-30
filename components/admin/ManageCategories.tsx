@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { AdminCategory } from "@/app/api/admin/categories/route";
+import type { AdminCategory } from "@/types/api";
+import { useSessionState } from "@/lib/session-state";
 
 async function call(url: string, method: string, body: unknown) {
   const r = await fetch(url, {
@@ -19,7 +20,10 @@ async function call(url: string, method: string, body: unknown) {
 
 /** Admin: event categories clubs pick from. Add, rename, reorder, hide. */
 export function ManageCategories() {
-  const [list, setList] = useState<AdminCategory[] | null>(null);
+  const [list, setList] = useSessionState<AdminCategory[] | null>(
+    "admin:categories",
+    null
+  );
   const [error, setError] = useState<string | null>(null);
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -36,7 +40,7 @@ export function ManageCategories() {
         setList(j.data.categories);
       })
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
-  }, []);
+  }, [setList]);
 
   const run = async (key: string, fn: () => Promise<void>) => {
     setBusy(key);

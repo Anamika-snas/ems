@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Trophy } from "lucide-react";
-import type { Winner } from "@/app/api/events/[id]/winners/route";
+import type { Winner } from "@/types/api";
+import { useSessionState } from "@/lib/session-state";
 
 const PLACE = ["1st", "2nd", "3rd"];
 const placeLabel = (p: number) => PLACE[p - 1] ?? `${p}th`;
@@ -13,7 +14,10 @@ const placeLabel = (p: number) => PLACE[p - 1] ?? `${p}th`;
  * until there are winners.
  */
 export function EventWinners({ eventId }: { eventId: string }) {
-  const [winners, setWinners] = useState<Winner[]>([]);
+  const [winners, setWinners] = useSessionState<Winner[]>(
+    `winners:${eventId}`,
+    []
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -26,7 +30,7 @@ export function EventWinners({ eventId }: { eventId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [eventId]);
+  }, [eventId, setWinners]);
 
   if (!winners.length) return null;
 

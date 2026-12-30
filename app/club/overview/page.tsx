@@ -10,6 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import { clubApi, shortDate } from "@/components/club/clubApi";
+import { useSessionState } from "@/lib/session-state";
 
 type Overview = {
   events: {
@@ -52,7 +53,10 @@ const REG: Record<string, [string, string]> = {
 
 /** Club dashboard home: counts from records, latest activity, shortcuts. */
 export default function ClubOverviewPage() {
-  const [data, setData] = useState<Overview | null>(null);
+  const [data, setData] = useSessionState<Overview | null>(
+    "club:overview",
+    null
+  );
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -60,7 +64,7 @@ export default function ClubOverviewPage() {
     clubApi<Overview>("/api/club/overview")
       .then(setData)
       .catch((e: Error) => setError(e.message));
-  }, []);
+  }, [setData]);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(load, [load]);
 

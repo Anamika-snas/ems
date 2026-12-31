@@ -8,8 +8,8 @@
  *
  * Seat checks and writes happen inside the Postgres functions
  * register_for_event / cancel_event_registration
- * (supabase/migrations/20261123010000_event_registration.sql), which lock the
- * event row so the last seat cannot be sold twice.
+ * (supabase/migrations/20261231010000_seat_limit_and_statuses.sql), which
+ * lock the event row so the last seat cannot be sold twice.
  */
 
 import logger from "@/lib/logger";
@@ -49,6 +49,7 @@ function mapDbError(message: string) {
   if (message.includes("EVENT_NOT_FOUND")) return notFound("Event not found");
   if (message.includes("EVENT_NOT_OPEN"))
     return conflict("Registration is not open for this event");
+  if (message.includes("EVENT_FULL")) return conflict("This event is full.");
   if (message.includes("EVENT_ENDED")) return conflict("This event has ended");
   if (message.includes("TICKET_REQUIRED"))
     return badRequest("Choose a pass to register");

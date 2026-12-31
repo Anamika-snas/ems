@@ -8,6 +8,7 @@
 
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAll } from "@/lib/supabase/read-all";
 import { buildReport } from "@/lib/reports/college-report";
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
@@ -48,16 +49,19 @@ async function rowsFor<T>(table: string, columns: string, ids: string[]) {
 }
 
 export async function loadReport(from: string, to: string, clubId?: string) {
-  let query = supabaseAdmin
-    .from("events")
-    .select("id, name, start_datetime, venue, hosted, clubs(name)")
-    .eq("status", "approved");
-  if (clubId) query = query.eq("club_id", clubId);
-  const { data: rows, error } = await query
-    .gte("start_datetime", `${from}T00:00:00${IST}`)
-    .lte("start_datetime", `${to}T23:59:59.999${IST}`)
-    .order("start_datetime", { ascending: true })
-    .limit(5000);
+  const { data: rows, error } = await readAll((a, b) => {
+    let query = supabaseAdmin
+      .from("events")
+      .select("id, name, start_datetime, venue, hosted, clubs(name)")
+      .eq("status", "approved");
+    if (clubId) query = query.eq("club_id", clubId);
+    return query
+      .gte("start_datetime", `${from}T00:00:00${IST}`)
+      .lte("start_datetime", `${to}T23:59:59.999${IST}`)
+      .order("start_datetime", { ascending: true })
+      .order("id")
+      .range(a, b);
+  });
   if (error) throw new Error(`events: ${error.message}`);
 
   const events = (rows ?? []).map((e) => {

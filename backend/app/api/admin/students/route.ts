@@ -8,7 +8,9 @@
 
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { STAFF_ROLES } from "@/lib/auth/roles";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAll } from "@/lib/supabase/read-all";
 import { parseRoll, rollFromEmail } from "@/lib/college/roll";
 import { ok, serverError } from "@/lib/api/response";
 import type { AdminStudent } from "@/types/api";
@@ -19,13 +21,22 @@ export async function GET() {
 
   const [{ data: users, error }, { data: regs, error: rErr }] =
     await Promise.all([
-      supabaseAdmin
-        .from("users")
-        .select("*")
-        .in("role", ["user", "student"])
-        .order("created_at", { ascending: false })
-        .limit(5000),
-      supabaseAdmin.from("event_participants").select("email").limit(50000),
+      readAll((from, to) =>
+        supabaseAdmin
+          .from("users")
+          .select("*")
+          .not("role", "in", STAFF_ROLES)
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, to)
+      ),
+      readAll((from, to) =>
+        supabaseAdmin
+          .from("event_participants")
+          .select("email")
+          .order("id")
+          .range(from, to)
+      ),
     ]);
   if (error || rErr) {
     logger.error("[admin/students] read error:", (error ?? rErr)!.message);

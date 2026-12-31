@@ -17,6 +17,7 @@ import logger from "@/lib/logger";
 import { requireStaff } from "@/lib/auth/require-staff";
 import { factsFor } from "@/lib/admin/club-facts";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAll, readAllIn } from "@/lib/supabase/read-all";
 import { studentDetails, rollFromEmail } from "@/lib/college/roll";
 import { semesterOf } from "@/lib/admin/governance";
 import { badRequest, ok, serverError } from "@/lib/api/response";
@@ -55,17 +56,23 @@ export async function GET(req: Request) {
   >();
   if (cur.eventIds.length) {
     const [{ data: regs }, { data: att }] = await Promise.all([
-      supabaseAdmin
-        .from("event_participants")
-        .select("id, email, registration_status")
-        .in("event_id", cur.eventIds)
-        .neq("registration_status", "rejected")
-        .limit(50000),
-      supabaseAdmin
-        .from("event_attendance")
-        .select("participant_id")
-        .in("event_id", cur.eventIds)
-        .limit(50000),
+      readAllIn(cur.eventIds, (part, from, to) =>
+        supabaseAdmin
+          .from("event_participants")
+          .select("id, email, registration_status")
+          .in("event_id", part)
+          .neq("registration_status", "rejected")
+          .order("id")
+          .range(from, to)
+      ),
+      readAllIn(cur.eventIds, (part, from, to) =>
+        supabaseAdmin
+          .from("event_attendance")
+          .select("participant_id")
+          .in("event_id", part)
+          .order("id")
+          .range(from, to)
+      ),
     ]);
     const came = new Set((att ?? []).map((a) => a.participant_id as string));
     for (const r of regs ?? []) {
@@ -80,14 +87,17 @@ export async function GET(req: Request) {
 
   // Twelve-month trend, by event start month (IST).
   const since = new Date(Date.now() - 365 * 864e5).toISOString();
-  let tq = supabaseAdmin
-    .from("events")
-    .select("id, start_datetime, end_datetime, club_id")
-    .eq("status", "approved")
-    .gte("start_datetime", since)
-    .lte("start_datetime", new Date().toISOString());
-  if (guard.staff.clubIds) tq = tq.in("club_id", guard.staff.clubIds);
-  const { data: tEvents } = await tq;
+  const until = new Date().toISOString();
+  const { data: tEvents } = await readAll((from, to) => {
+    let tq = supabaseAdmin
+      .from("events")
+      .select("id, start_datetime, end_datetime, club_id")
+      .eq("status", "approved")
+      .gte("start_datetime", since)
+      .lte("start_datetime", until);
+    if (guard.staff.clubIds) tq = tq.in("club_id", guard.staff.clubIds);
+    return tq.order("id").range(from, to);
+  });
   const tIds = (tEvents ?? []).map((e) => e.id as string);
   const monthOf = new Map(
     (tEvents ?? []).map((e) => [
@@ -114,16 +124,22 @@ export async function GET(req: Request) {
   for (const m of monthOf.values()) row(m).events++;
   if (tIds.length) {
     const [{ data: r }, { data: a }] = await Promise.all([
-      supabaseAdmin
-        .from("event_participants")
-        .select("event_id, registration_status, pass_type")
-        .in("event_id", tIds)
-        .limit(50000),
-      supabaseAdmin
-        .from("event_attendance")
-        .select("event_id")
-        .in("event_id", tIds)
-        .limit(50000),
+      readAllIn(tIds, (part, from, to) =>
+        supabaseAdmin
+          .from("event_participants")
+          .select("event_id, registration_status, pass_type")
+          .in("event_id", part)
+          .order("id")
+          .range(from, to)
+      ),
+      readAllIn(tIds, (part, from, to) =>
+        supabaseAdmin
+          .from("event_attendance")
+          .select("event_id")
+          .in("event_id", part)
+          .order("id")
+          .range(from, to)
+      ),
     ]);
     for (const x of r ?? [])
       if (x.registration_status === "approved" && x.pass_type !== "waitlist")

@@ -29,6 +29,7 @@ function fakeDb() {
     const filters: ((r: Row) => boolean)[] = [];
     let returning = false;
     let limitN: number | undefined;
+    let span: [number, number] | undefined;
     const q = {
       select() {
         if (action !== "select") returning = true;
@@ -72,10 +73,19 @@ function fakeDb() {
         limitN = n;
         return q;
       },
+      range(a: number, b: number) {
+        span = [a, b];
+        return q;
+      },
       then(ok: (v: { data: Row[] | null; error: null }) => unknown) {
         const match = (r: Row) => filters.every((f) => f(r));
         let data: Row[] = [];
-        if (action === "select") data = rows().filter(match).slice(0, limitN);
+        if (action === "select") {
+          data = rows().filter(match);
+          if (span) data = data.slice(span[0], span[1] + 1);
+          // Like the real API: never more than 1000 rows in one reply.
+          data = data.slice(0, Math.min(limitN ?? 1000, 1000));
+        }
         if (action === "insert") {
           data = payload.map((r) => ({ id: `n${++seq}`, ...r }));
           rows().push(...data);
@@ -224,6 +234,54 @@ describe("select", () => {
   it("refuses tables that are not open", async () => {
     const r = await run(admin, { table: "users", action: "select" });
     expect(r.status).toBe(403);
+  });
+});
+
+describe("long lists and names", () => {
+  it("reads past the 1000-row cap", async () => {
+    tables.event_participants = Array.from({ length: 2345 }, (_, i) => ({
+      id: `p${i}`,
+      event_id: "eA",
+      email: `s${i}@mlrit.ac.in`,
+    }));
+    const all = await run(clubA, {
+      table: "event_participants",
+      action: "select",
+      filters: [{ op: "eq", column: "event_id", value: "eA" }],
+    });
+    expect(all.status === 200 && (all.data as Row[]).length).toBe(2345);
+    const some = await run(clubA, {
+      table: "event_participants",
+      action: "select",
+      limit: 1500,
+    });
+    expect(some.status === 200 && (some.data as Row[]).length).toBe(1500);
+  });
+
+  it("limits the length of an event name on create and edit", async () => {
+    const name = "x".repeat(5000);
+    for (const actor of [admin, clubA]) {
+      expect(
+        (
+          await run(actor, {
+            table: "events",
+            action: "insert",
+            values: { name },
+          })
+        ).status
+      ).toBe(400);
+      expect(
+        (
+          await run(actor, {
+            table: "events",
+            action: "update",
+            values: { name },
+            filters: [{ op: "eq", column: "id", value: "eA2" }],
+          })
+        ).status
+      ).toBe(400);
+    }
+    expect(tables.events.some((e) => e.name === name)).toBe(false);
   });
 });
 

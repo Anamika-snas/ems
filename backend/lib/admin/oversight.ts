@@ -7,6 +7,7 @@
  */
 
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAll, readAllIn } from "@/lib/supabase/read-all";
 import { eventStage, type Stage } from "@/lib/events/lifecycle";
 import type { Staff } from "@/lib/auth/require-staff";
 import { findClashes, overlaps, type Clash } from "@/lib/admin/governance";
@@ -33,35 +34,46 @@ export async function loadEvents(
 ): Promise<{ events: OversightEvent[]; error?: string }> {
   if (staff.clubIds && !staff.clubIds.length) return { events: [] };
 
-  let q = supabaseAdmin
-    .from("events")
-    .select("*, clubs(name)")
-    .order("start_datetime", { ascending: true })
-    .limit(3000);
-  if (staff.clubIds) q = q.in("club_id", staff.clubIds);
-  if (range?.from) q = q.gte("start_datetime", range.from);
-  if (range?.to) q = q.lte("start_datetime", range.to);
-  const { data: rows, error } = await q;
+  const { data: rows, error } = await readAll((from, to) => {
+    let q = supabaseAdmin.from("events").select("*, clubs(name)");
+    if (staff.clubIds) q = q.in("club_id", staff.clubIds);
+    if (range?.from) q = q.gte("start_datetime", range.from);
+    if (range?.to) q = q.lte("start_datetime", range.to);
+    return q
+      .order("start_datetime", { ascending: true })
+      .order("id")
+      .range(from, to);
+  });
   if (error) return { events: [], error: error.message };
   const events = (rows ?? []) as Record<string, unknown>[];
   const ids = events.map((e) => e.id as string);
   if (!ids.length) return { events: [] };
 
   const [regs, att, tickets, depts] = await Promise.all([
-    supabaseAdmin
-      .from("event_participants")
-      .select("event_id, registration_status, pass_type")
-      .in("event_id", ids)
-      .limit(50000),
-    supabaseAdmin
-      .from("event_attendance")
-      .select("event_id")
-      .in("event_id", ids)
-      .limit(50000),
-    supabaseAdmin
-      .from("event_tickets")
-      .select("event_id, available_quantity")
-      .in("event_id", ids),
+    readAllIn(ids, (part, from, to) =>
+      supabaseAdmin
+        .from("event_participants")
+        .select("event_id, registration_status, pass_type")
+        .in("event_id", part)
+        .order("id")
+        .range(from, to)
+    ),
+    readAllIn(ids, (part, from, to) =>
+      supabaseAdmin
+        .from("event_attendance")
+        .select("event_id")
+        .in("event_id", part)
+        .order("id")
+        .range(from, to)
+    ),
+    readAllIn(ids, (part, from, to) =>
+      supabaseAdmin
+        .from("event_tickets")
+        .select("event_id, available_quantity")
+        .in("event_id", part)
+        .order("id")
+        .range(from, to)
+    ),
     supabaseAdmin.from("departments").select("id, name"),
   ]);
 
@@ -165,17 +177,20 @@ export async function bookingClashes(range?: {
   from?: string;
   to?: string;
 }): Promise<BookingClash[] | null> {
-  let q = supabaseAdmin
-    .from("resource_bookings")
-    .select(
-      "id, resource_id, purpose, status, starts_at, ends_at, resources(name), clubs(name)"
-    )
-    .in("status", ["pending", "approved"])
-    .order("starts_at", { ascending: true })
-    .limit(2000);
-  if (range?.from) q = q.gte("ends_at", range.from);
-  if (range?.to) q = q.lte("starts_at", range.to);
-  const { data, error } = await q;
+  const { data, error } = await readAll((from, to) => {
+    let q = supabaseAdmin
+      .from("resource_bookings")
+      .select(
+        "id, resource_id, purpose, status, starts_at, ends_at, resources(name), clubs(name)"
+      )
+      .in("status", ["pending", "approved"]);
+    if (range?.from) q = q.gte("ends_at", range.from);
+    if (range?.to) q = q.lte("starts_at", range.to);
+    return q
+      .order("starts_at", { ascending: true })
+      .order("id")
+      .range(from, to);
+  });
   if (error) return null;
   const out: BookingClash[] = [];
   const rows = (data ?? []) as Record<string, unknown>[];

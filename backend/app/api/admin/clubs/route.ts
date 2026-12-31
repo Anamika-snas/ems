@@ -12,6 +12,7 @@ import { audit } from "@/lib/audit/log";
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAll } from "@/lib/supabase/read-all";
 import { adminCreateClubSchema } from "@/lib/api/schemas";
 import { createClubAccount } from "@/lib/admin/create-club";
 import { normalizeClubPage } from "@/lib/clubs/page-settings";
@@ -27,13 +28,21 @@ export async function GET() {
 
   const [clubsRes, membersRes, eventsRes] = await Promise.all([
     supabaseAdmin.from("clubs").select("*").order("name", { ascending: true }),
-    supabaseAdmin
-      .from("club_members")
-      .select("club_id, role, name, email")
-      .eq("status", "active"),
-    supabaseAdmin
-      .from("events")
-      .select("club_id, status, start_datetime, end_datetime"),
+    readAll((from, to) =>
+      supabaseAdmin
+        .from("club_members")
+        .select("club_id, role, name, email")
+        .eq("status", "active")
+        .order("id")
+        .range(from, to)
+    ),
+    readAll((from, to) =>
+      supabaseAdmin
+        .from("events")
+        .select("club_id, status, start_datetime, end_datetime")
+        .order("id")
+        .range(from, to)
+    ),
   ]);
   if (clubsRes.error) {
     logger.error("[admin/clubs] list error:", clubsRes.error.message);

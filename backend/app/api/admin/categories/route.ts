@@ -8,6 +8,7 @@
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAll } from "@/lib/supabase/read-all";
 import { createCategorySchema } from "@/lib/api/schemas";
 import { audit } from "@/lib/audit/log";
 import {
@@ -27,11 +28,14 @@ export async function GET() {
       .from("event_categories")
       .select("slug, label, sort_order, is_active")
       .order("sort_order"),
-    supabaseAdmin
-      .from("events")
-      .select("category")
-      .not("category", "is", null)
-      .limit(10000),
+    readAll((from, to) =>
+      supabaseAdmin
+        .from("events")
+        .select("category")
+        .not("category", "is", null)
+        .order("id")
+        .range(from, to)
+    ),
   ]);
   if (error) {
     logger.error("[admin/categories] list error:", error.message);

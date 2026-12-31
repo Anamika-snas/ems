@@ -122,6 +122,17 @@ create index if not exists clubs_owner_id_idx on public.clubs (owner_id);
 -- ---------------------------------------------------------------------------
 -- events
 -- ---------------------------------------------------------------------------
+-- Later migrations add values to this enum. The live DB has it (events.status
+-- uses it); a new database needs it to exist.
+do $$
+begin
+  if not exists (select 1 from pg_type where typname = 'event_status_enum'
+                   and typnamespace = 'public'::regnamespace) then
+    create type public.event_status_enum as enum
+      ('draft', 'pending_approval', 'approved', 'rejected');
+  end if;
+end $$;
+
 create table if not exists public.events (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),

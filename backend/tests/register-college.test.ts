@@ -10,7 +10,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const db = vi.hoisted(() => ({
-  existing: null as null | { id: string; password_hash: string | null },
+  existing: null as null | {
+    id: string;
+    password_hash: string | null;
+    role?: string;
+  },
   insert: vi.fn(async () => ({ error: null })),
 }));
 
@@ -70,5 +74,13 @@ describe("register: college email", () => {
     db.existing = { id: "u1", password_hash: null };
     const res = await POST(req("someone@gmail.com"));
     expect(res.status).toBe(200);
+  });
+
+  it("never lets anyone claim a staff account without a password", async () => {
+    for (const role of ["admin", "club", "faculty", "something-new"]) {
+      db.existing = { id: "u1", password_hash: null, role };
+      const res = await POST(req("boss@mlrit.ac.in"));
+      expect(res.status).toBe(400);
+    }
   });
 });

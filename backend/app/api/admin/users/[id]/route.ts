@@ -14,6 +14,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { adminUpdateUserSchema, eventIdSchema } from "@/lib/api/schemas";
 import {
   badRequest,
+  conflict,
   notFound,
   ok,
   serverError,
@@ -40,6 +41,25 @@ export async function PATCH(req: Request, { params }: RouteContext) {
       return badRequest("You can't block your own account");
     if (role && role !== "admin") {
       return badRequest("You can't remove your own admin role");
+    }
+  }
+
+  // A club login is tied to a club record with the same id. Without one the
+  // club pages have nothing to show, so clubs are made in "Add club".
+  if (role === "club") {
+    const { data: club, error: clubErr } = await supabaseAdmin
+      .from("clubs")
+      .select("id")
+      .eq("id", id)
+      .maybeSingle();
+    if (clubErr) {
+      logger.error("[admin/users] club lookup error:", clubErr.message);
+      return serverError("Could not update the account");
+    }
+    if (!club) {
+      return conflict(
+        "This account has no club yet. Use Add club with this email: it creates the club and changes the role."
+      );
     }
   }
 

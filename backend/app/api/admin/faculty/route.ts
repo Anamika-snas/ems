@@ -12,6 +12,7 @@
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAll, readAllIn } from "@/lib/supabase/read-all";
 import { eventStage } from "@/lib/events/lifecycle";
 import {
   clubStatusOf,
@@ -33,12 +34,15 @@ export async function GET() {
       .eq("role", "faculty")
       .order("full_name"),
     supabaseAdmin.from("clubs").select("*"),
-    supabaseAdmin
-      .from("audit_logs")
-      .select("actor_id, created_at")
-      .eq("actor_role", "faculty")
-      .gte("created_at", since)
-      .limit(5000),
+    readAll((from, to) =>
+      supabaseAdmin
+        .from("audit_logs")
+        .select("actor_id, created_at")
+        .eq("actor_role", "faculty")
+        .gte("created_at", since)
+        .order("id")
+        .range(from, to)
+    ),
   ]);
   if (users.error || clubs.error) {
     logger.error("[admin/faculty]", (users.error ?? clubs.error)?.message);
@@ -46,14 +50,16 @@ export async function GET() {
   }
   const assigned = (clubs.data ?? []).filter((c) => c.faculty_coordinator_id);
   const clubIds = assigned.map((c) => c.id as string);
-  const { data: events } = clubIds.length
-    ? await supabaseAdmin
-        .from("events")
-        .select(
-          "id, club_id, status, start_datetime, end_datetime, publish_at, archived_at, results_status"
-        )
-        .in("club_id", clubIds)
-    : { data: [] };
+  const { data: events } = await readAllIn(clubIds, (part, from, to) =>
+    supabaseAdmin
+      .from("events")
+      .select(
+        "id, club_id, status, start_datetime, end_datetime, publish_at, archived_at, results_status"
+      )
+      .in("club_id", part)
+      .order("id")
+      .range(from, to)
+  );
 
   const faculty = (users.data ?? []).map((u) => {
     const mine = assigned.filter((c) => c.faculty_coordinator_id === u.id);

@@ -8,7 +8,9 @@
 
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { STAFF_ROLES } from "@/lib/auth/roles";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAll } from "@/lib/supabase/read-all";
 import { eventStage, type Stage } from "@/lib/events/lifecycle";
 import { ok, serverError } from "@/lib/api/response";
 import type { AdminDashboard } from "@/types/api";
@@ -19,7 +21,13 @@ export async function GET() {
 
   const since = new Date(Date.now() - 30 * 864e5).toISOString();
   const [evRes, clubsRes, studentsRes, regRes, recentRes] = await Promise.all([
-    supabaseAdmin.from("events").select("*, clubs(name)").limit(5000),
+    readAll((from, to) =>
+      supabaseAdmin
+        .from("events")
+        .select("*, clubs(name)")
+        .order("id")
+        .range(from, to)
+    ),
     supabaseAdmin
       .from("clubs")
       .select("id", { count: "exact", head: true })
@@ -27,11 +35,14 @@ export async function GET() {
     supabaseAdmin
       .from("users")
       .select("id", { count: "exact", head: true })
-      .in("role", ["user", "student"]),
-    supabaseAdmin
-      .from("event_participants")
-      .select("event_id, registration_status, pass_type")
-      .limit(20000),
+      .not("role", "in", STAFF_ROLES),
+    readAll((from, to) =>
+      supabaseAdmin
+        .from("event_participants")
+        .select("event_id, registration_status, pass_type")
+        .order("id")
+        .range(from, to)
+    ),
     supabaseAdmin
       .from("event_participants")
       .select("id", { count: "exact", head: true })

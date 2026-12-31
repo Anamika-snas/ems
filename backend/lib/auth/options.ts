@@ -9,7 +9,7 @@ import "server-only";
 import logger from "@/lib/logger";
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
-import { createOrUpdateUser } from "@/app/actions/auth";
+import { createOrUpdateUser } from "@/lib/auth/save-user";
 import { authorizeCredentials } from "@/lib/auth/credentials";
 import { addressOf } from "@/lib/security/login-limit";
 import { supabaseAdmin } from "@/lib/supabase/admin";

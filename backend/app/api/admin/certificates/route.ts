@@ -19,6 +19,7 @@ import { audit } from "@/lib/audit/log";
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAll } from "@/lib/supabase/read-all";
 import { isMissing } from "@/lib/auth/require-staff";
 import {
   badRequest,
@@ -45,11 +46,14 @@ export async function GET(req: Request) {
   const status = url.searchParams.get("status") ?? "all";
   const club = url.searchParams.get("club");
 
-  const { data, error } = await supabaseAdmin
-    .from("event_certificates")
-    .select("*, events(name, start_datetime), clubs(name)")
-    .order("created_at", { ascending: false })
-    .limit(5000);
+  const { data, error } = await readAll((from, to) =>
+    supabaseAdmin
+      .from("event_certificates")
+      .select("*, events(name, start_datetime), clubs(name)")
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to)
+  );
   if (error) {
     if (isMissing(error.code))
       return ok({ available: false, certificates: [], results: [] });

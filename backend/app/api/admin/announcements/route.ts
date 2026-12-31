@@ -13,6 +13,7 @@
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAllIn } from "@/lib/supabase/read-all";
 import { adminAnnouncementSchema } from "@/lib/api/schemas";
 import { audit } from "@/lib/audit/log";
 import { ANNOUNCEMENT_COLUMNS, toAnnouncements } from "@/lib/announcements";
@@ -38,14 +39,17 @@ export async function GET() {
   }
   const list = toAnnouncements(data);
   if (list.length) {
-    const { data: reads } = await supabaseAdmin
-      .from("announcement_reads")
-      .select("announcement_id")
-      .in(
-        "announcement_id",
-        list.map((a) => a.id)
-      )
-      .limit(100000);
+    const { data: reads } = await readAllIn(
+      list.map((a) => a.id),
+      (part, from, to) =>
+        supabaseAdmin
+          .from("announcement_reads")
+          .select("announcement_id")
+          .in("announcement_id", part)
+          .order("announcement_id")
+          .order("user_id")
+          .range(from, to)
+    );
     const n = new Map<string, number>();
     for (const r of reads ?? [])
       n.set(r.announcement_id, (n.get(r.announcement_id) ?? 0) + 1);

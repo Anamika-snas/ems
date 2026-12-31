@@ -13,6 +13,7 @@
 
 import logger from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAll } from "@/lib/supabase/read-all";
 import { requireEventManager } from "@/lib/auth/require-event-manager";
 import { rollFromEmail, studentDetails } from "@/lib/college/roll";
 import { logAttendance } from "@/lib/events/attendance-log";
@@ -51,11 +52,15 @@ export async function GET(_req: Request, { params }: RouteContext) {
   const guard = await requireEventManager(id);
   if (guard.error) return guard.error;
 
-  const { data, error } = await supabaseAdmin
-    .from("event_attendance")
-    .select(COLUMNS)
-    .eq("event_id", id)
-    .order("name", { ascending: true });
+  const { data, error } = await readAll((from, to) =>
+    supabaseAdmin
+      .from("event_attendance")
+      .select(COLUMNS)
+      .eq("event_id", id)
+      .order("name", { ascending: true })
+      .order("id")
+      .range(from, to)
+  );
   if (error) {
     logger.error("[attendance] list error:", error.message);
     return serverError("Could not load attendance");
@@ -73,10 +78,14 @@ export async function POST(req: Request, { params }: RouteContext) {
   if (!parsed.success) return validationError(parsed.error.issues);
   const on = await eventStart(id);
 
-  const { data: existing, error: exErr } = await supabaseAdmin
-    .from("event_attendance")
-    .select("roll_no, email, participant_id")
-    .eq("event_id", id);
+  const { data: existing, error: exErr } = await readAll((from, to) =>
+    supabaseAdmin
+      .from("event_attendance")
+      .select("roll_no, email, participant_id")
+      .eq("event_id", id)
+      .order("id")
+      .range(from, to)
+  );
   if (exErr) {
     logger.error("[attendance] read error:", exErr.message);
     return serverError("Could not save attendance");
@@ -251,12 +260,16 @@ export async function PUT(req: Request, { params }: RouteContext) {
 
   // The unique roll-number index means the old rows must go first. Keep a
   // copy and put them back if the insert fails, so nothing is lost.
-  const { data: old, error: oldErr } = await supabaseAdmin
-    .from("event_attendance")
-    .select(
-      "event_id, participant_id, name, roll_no, email, branch, year_of_study, section, created_at"
-    )
-    .eq("event_id", id);
+  const { data: old, error: oldErr } = await readAll((from, to) =>
+    supabaseAdmin
+      .from("event_attendance")
+      .select(
+        "event_id, participant_id, name, roll_no, email, branch, year_of_study, section, created_at"
+      )
+      .eq("event_id", id)
+      .order("id")
+      .range(from, to)
+  );
   if (oldErr) {
     logger.error("[attendance] read error:", oldErr.message);
     return serverError("Could not save attendance");

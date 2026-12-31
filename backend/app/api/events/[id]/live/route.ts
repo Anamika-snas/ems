@@ -8,6 +8,7 @@
 
 import logger from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAll } from "@/lib/supabase/read-all";
 import { requireEventManager } from "@/lib/auth/require-event-manager";
 import { ok, serverError } from "@/lib/api/response";
 import {
@@ -33,18 +34,24 @@ export async function GET(_req: Request, { params }: RouteContext) {
       .from("event_tickets")
       .select("available_quantity")
       .eq("event_id", id),
-    supabaseAdmin
-      .from("event_participants")
-      .select("*")
-      .eq("event_id", id)
-      .order("registration_date", { ascending: true })
-      .limit(5000),
-    supabaseAdmin
-      .from("event_attendance")
-      .select("*")
-      .eq("event_id", id)
-      .order("created_at", { ascending: false })
-      .limit(5000),
+    readAll((from, to) =>
+      supabaseAdmin
+        .from("event_participants")
+        .select("*")
+        .eq("event_id", id)
+        .order("registration_date", { ascending: true })
+        .order("id")
+        .range(from, to)
+    ),
+    readAll((from, to) =>
+      supabaseAdmin
+        .from("event_attendance")
+        .select("*")
+        .eq("event_id", id)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to)
+    ),
     supabaseAdmin
       .from("event_attendance_log")
       .select("id, action, method, name, detail, created_at")

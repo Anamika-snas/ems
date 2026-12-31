@@ -7,6 +7,7 @@
  */
 
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAllIn } from "@/lib/supabase/read-all";
 import type { Staff } from "@/lib/auth/require-staff";
 import { semesterRange, type ClubFacts } from "@/lib/admin/governance";
 
@@ -38,13 +39,17 @@ export async function factsFor(
   const ids = (clubs ?? []).map((c) => c.id as string);
   if (!ids.length) return { facts: [], eventIds: [] };
 
-  const { data: evs, error: eErr } = await supabaseAdmin
-    .from("events")
-    .select("id, club_id, status, start_datetime, end_datetime")
-    .in("club_id", ids)
-    .eq("status", "approved")
-    .gte("start_datetime", from)
-    .lte("start_datetime", to);
+  const { data: evs, error: eErr } = await readAllIn(ids, (part, a, b) =>
+    supabaseAdmin
+      .from("events")
+      .select("id, club_id, status, start_datetime, end_datetime")
+      .in("club_id", part)
+      .eq("status", "approved")
+      .gte("start_datetime", from)
+      .lte("start_datetime", to)
+      .order("id")
+      .range(a, b)
+  );
   if (eErr) return { error: eErr.message };
   const held = (evs ?? []).filter((e) => endMs(e) < now);
   const eventIds = held.map((e) => e.id as string);
@@ -56,25 +61,35 @@ export async function factsFor(
   const [regs, att, members, posts, winners, certs, budgets, spent] =
     await Promise.all([
       eventIds.length
-        ? supabaseAdmin
-            .from("event_participants")
-            .select("event_id, registration_status, pass_type")
-            .in("event_id", eventIds)
-            .limit(50000)
+        ? readAllIn(eventIds, (part, a, b) =>
+            supabaseAdmin
+              .from("event_participants")
+              .select("event_id, registration_status, pass_type")
+              .in("event_id", part)
+              .order("id")
+              .range(a, b)
+          )
         : none,
       eventIds.length
-        ? supabaseAdmin
-            .from("event_attendance")
-            .select("event_id")
-            .in("event_id", eventIds)
-            .limit(50000)
+        ? readAllIn(eventIds, (part, a, b) =>
+            supabaseAdmin
+              .from("event_attendance")
+              .select("event_id")
+              .in("event_id", part)
+              .order("id")
+              .range(a, b)
+          )
         : none,
-      supabaseAdmin
-        .from("club_members")
-        .select("club_id")
-        .in("club_id", ids)
-        .eq("status", "active")
-        .lte("joined_at", to),
+      readAllIn(ids, (part, a, b) =>
+        supabaseAdmin
+          .from("club_members")
+          .select("club_id")
+          .in("club_id", part)
+          .eq("status", "active")
+          .lte("joined_at", to)
+          .order("id")
+          .range(a, b)
+      ),
       supabaseAdmin
         .from("club_activities")
         .select("club_id")
@@ -88,11 +103,15 @@ export async function factsFor(
             .in("event_id", eventIds)
         : none,
       eventIds.length
-        ? supabaseAdmin
-            .from("event_certificates")
-            .select("*")
-            .in("event_id", eventIds)
-            .eq("status", "published")
+        ? readAllIn(eventIds, (part, a, b) =>
+            supabaseAdmin
+              .from("event_certificates")
+              .select("*")
+              .in("event_id", part)
+              .eq("status", "published")
+              .order("id")
+              .range(a, b)
+          )
         : none,
       supabaseAdmin
         .from("club_budgets")

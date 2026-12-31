@@ -1,7 +1,7 @@
 /**
- * tests/auth-actions.test.ts
+ * tests/save-user.test.ts
  *
- * Unit tests for server action createOrUpdateUser in app/actions/auth.ts.
+ * Unit tests for createOrUpdateUser in lib/auth/save-user.ts.
  * Tests success and failure paths, including the error-handling catch block.
  */
 
@@ -22,10 +22,10 @@ vi.mock("@/lib/logger", () => ({
   },
 }));
 
-import { createOrUpdateUser } from "@/app/actions/auth";
+import { createOrUpdateUser } from "@/lib/auth/save-user";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
-describe("app/actions/auth.ts — createOrUpdateUser", () => {
+describe("lib/auth/save-user.ts — createOrUpdateUser", () => {
   const profile = {
     id: "user-uuid-1234",
     email: "test@example.com",

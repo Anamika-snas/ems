@@ -147,6 +147,12 @@ class Query {
   in(c: string, v: unknown[]) {
     return this.where((r) => v.includes(r[c]));
   }
+  /** Only .not(column, "in", "(a,b)"). */
+  not(c: string, op: string, v: string) {
+    if (op !== "in") throw new Error(`fake-db: not() operator ${op}`);
+    const list = v.slice(1, -1).split(",");
+    return this.where((r) => r[c] != null && !list.includes(String(r[c])));
+  }
   is(c: string, v: null) {
     return this.where((r) => (r[c] ?? null) === v);
   }
@@ -247,6 +253,8 @@ class Query {
     for (const [c, asc] of [...this.sorts].reverse())
       rows = [...rows].sort((a, b) => (asc ? 1 : -1) * cmp(a[c], b[c]));
     if (this.span) rows = rows.slice(this.span[0], this.span[1] + 1);
+    // Like the real API: never more than 1000 rows in one reply.
+    if (this.action === "select") rows = rows.slice(0, 1000);
     rows = rows.slice(0, this.max).map((r) => embed(r, this.cols));
     if (this.head) return { data: null, count, error: null };
     if (this.one) {

@@ -18,6 +18,7 @@
 import { z } from "zod";
 import logger from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAll } from "@/lib/supabase/read-all";
 import { requireEventManager } from "@/lib/auth/require-event-manager";
 import { COLLEGE_EMAIL_DOMAIN, rollFromEmail } from "@/lib/college/roll";
 import { notifyEmails } from "@/lib/notifications";
@@ -57,16 +58,24 @@ async function loadEvent(id: string) {
 /** People who can get a certificate, from the event's own records. */
 async function candidates(eventId: string) {
   const [att, regs, win] = await Promise.all([
-    supabaseAdmin
-      .from("event_attendance")
-      .select("name, email, roll_no")
-      .eq("event_id", eventId),
-    supabaseAdmin
-      .from("event_participants")
-      .select("name, email, roll_no")
-      .eq("event_id", eventId)
-      .eq("registration_status", "approved")
-      .neq("pass_type", "waitlist"),
+    readAll((from, to) =>
+      supabaseAdmin
+        .from("event_attendance")
+        .select("name, email, roll_no")
+        .eq("event_id", eventId)
+        .order("id")
+        .range(from, to)
+    ),
+    readAll((from, to) =>
+      supabaseAdmin
+        .from("event_participants")
+        .select("name, email, roll_no")
+        .eq("event_id", eventId)
+        .eq("registration_status", "approved")
+        .neq("pass_type", "waitlist")
+        .order("id")
+        .range(from, to)
+    ),
     supabaseAdmin
       .from("event_winners")
       .select("name, roll_no, position, team_name")

@@ -1,4 +1,12 @@
-"use server";
+/**
+ * lib/auth/save-user.ts  (server only)
+ *
+ * Saves the signed-in person's profile row at sign-in. It trusts its input,
+ * so it must stay a plain module: with "use server" it would be an address
+ * anyone could call to overwrite any account.
+ */
+
+import "server-only";
 import logger from "@/lib/logger";
 
 import { supabaseAdmin } from "@/lib/supabase/admin";

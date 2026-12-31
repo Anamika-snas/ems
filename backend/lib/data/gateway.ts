@@ -24,6 +24,9 @@ import {
   type Policy,
   type Row,
 } from "@/lib/data/policies";
+import { PAGE_ROWS, readAll } from "@/lib/supabase/read-all";
+
+const MAX_EVENT_NAME = 200;
 
 const ident = z.string().regex(/^[a-z_][a-z0-9_]*$/, "Bad column name");
 
@@ -199,6 +202,35 @@ async function loadEvents(db: Db, ctx: Ctx, policy: Policy, rows: Row[]) {
   }
 }
 
+/**
+ * Runs a read. A reply holds at most 1000 rows, so longer lists (a big
+ * event's registrations) are read page by page.
+ */
+async function readRows(q: Query, req: DataRequest): Promise<Row[]> {
+  if (req.single || (req.limit && req.limit <= PAGE_ROWS)) {
+    const { data, error } = await (req.limit ? q.limit(req.limit) : q);
+    if (error) throw fail(error);
+    return (data ?? []) as Row[];
+  }
+  // Rows that tie on the caller's order still need a fixed place.
+  if (!req.order.some((o) => o.column === "id")) q = q.order("id");
+  const { data, error } = await readAll<Row>((from, to) => q.range(from, to));
+  if (error) throw fail(error);
+  return req.limit ? data.slice(0, req.limit) : data;
+}
+
+/** Limits the forms also have, for callers that skip the forms. */
+function valuesProblem(table: string, values: DataRequest["values"]) {
+  if (table !== "events" || !values) return null;
+  for (const row of [values].flat()) {
+    if (!("name" in row)) continue;
+    if (typeof row.name !== "string") return "The event name must be text";
+    if (row.name.length > MAX_EVENT_NAME)
+      return `Keep the event name under ${MAX_EVENT_NAME} characters`;
+  }
+  return null;
+}
+
 function shape(rows: Row[], single: DataRequest["single"]): DataResult {
   if (!single) return { status: 200, data: rows };
   if (rows.length > 1)
@@ -225,6 +257,8 @@ export async function runDataRequest(
     columnsProblem(req.table, req.columns) ??
     columnsProblem(req.table, req.returning);
   if (colProblem) return denied(colProblem);
+  const badValue = valuesProblem(req.table, req.values);
+  if (badValue) return { status: 400, error: badValue };
   const ctx: Ctx = { actor, events: new Map() };
 
   try {
@@ -239,10 +273,7 @@ export async function runDataRequest(
         q = q.is("archived_at", null);
       for (const o of req.order)
         q = q.order(o.column, { ascending: o.ascending });
-      if (req.limit) q = q.limit(req.limit);
-      const { data, error } = await q;
-      if (error) throw fail(error);
-      const rows = (data ?? []) as Row[];
+      const rows = await readRows(q, req);
       await loadEvents(db, ctx, policy, rows);
       return shape(
         rows.filter((r) => policy.read(ctx, r)),

@@ -256,6 +256,13 @@ describe("POST before go-live", () => {
     expect((await res.json()).error).toMatch(/full/);
     expect(rpc).not.toHaveBeenCalled();
   });
+  it("says full when the last seat went to someone else meanwhile", async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: "EVENT_FULL" } });
+    const res = await post();
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/full/i);
+  });
+
   it("needs a college roll number", async () => {
     eventRow.current = { ...LIVE };
     profileRoll.current = null;

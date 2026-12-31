@@ -15,6 +15,7 @@ import { NextRequest } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { registerSchema } from "@/lib/api/schemas";
 import { googleSubToUuid } from "@/lib/utils/id";
+import { isStudentRole } from "@/lib/auth/roles";
 import { hashPassword } from "@/lib/auth/password";
 import { COLLEGE_EMAIL_DOMAIN, isCollegeEmail } from "@/lib/college/roll";
 import {
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest) {
     // Staff rows without a password must get one from the admin
     // (scripts/set-password.mjs). Otherwise anyone who knows the address of
     // an admin or club could claim that account here.
-    if (existing && ["admin", "club", "faculty"].includes(existing.role)) {
+    if (existing && !isStudentRole(existing.role)) {
       logger.warn("[register] refused to claim a staff account");
       return badRequest("An account with this email already exists");
     }

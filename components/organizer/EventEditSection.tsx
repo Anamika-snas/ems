@@ -609,7 +609,7 @@ export function EventEditSection({
             {field(
               "name",
               "Event name",
-              text("name", { placeholder: "Equinox: E-Summit" })
+              text("name", { placeholder: "Equinox: E-Summit", maxLength: 120 })
             )}
             {field(
               "short_name",

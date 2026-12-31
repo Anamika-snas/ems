@@ -8,6 +8,7 @@
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAll } from "@/lib/supabase/read-all";
 import { ok, serverError } from "@/lib/api/response";
 import type { AdminRegistration } from "@/types/api";
 
@@ -15,11 +16,14 @@ export async function GET() {
   const guard = await requireAdmin();
   if (guard.error) return guard.error;
 
-  const { data: regs, error } = await supabaseAdmin
-    .from("event_participants")
-    .select("*")
-    .order("registration_date", { ascending: false })
-    .limit(5000);
+  const { data: regs, error } = await readAll((from, to) =>
+    supabaseAdmin
+      .from("event_participants")
+      .select("*")
+      .order("registration_date", { ascending: false })
+      .order("id")
+      .range(from, to)
+  );
   if (error) {
     logger.error("[admin/registrations] read error:", error.message);
     return serverError("Could not load registrations");

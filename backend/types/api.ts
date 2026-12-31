@@ -388,6 +388,8 @@ export interface RegistrationInfo {
   profile: StudentProfile | null;
   /** May the caller cancel their registration, and until when. */
   cancellation: CancellationRule;
+  /** Join link of an online event; only for confirmed registrants. */
+  meeting_link: string | null;
 }
 
 // ── app/api/me/activity/route.ts ──
@@ -467,6 +469,8 @@ export interface MyRegistrationRow {
     status: string | null;
     cancelled: boolean;
     club: string | null;
+    /** Join link of an online event; only when confirmed. */
+    meeting_link: string | null;
   };
 }
 

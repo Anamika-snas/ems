@@ -15,6 +15,7 @@ import {
   Ticket,
   User,
   Users,
+  Video,
   Zap,
 } from "lucide-react";
 import logger from "@/lib/logger";
@@ -114,6 +115,7 @@ const timeFmt = new Intl.DateTimeFormat("en-IN", {
   hour: "numeric",
   minute: "2-digit",
 });
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const inr = (n: number) =>
   n === 0
     ? "Free"
@@ -133,6 +135,8 @@ export function EventPage({ eventId }: { eventId: string }) {
     true
   );
   const [failed, setFailed] = useState(false);
+  // Why there is no page, for someone who registered ("X was cancelled").
+  const [cancelledNote, setCancelledNote] = useState<string | null>(null);
   // Only students register; clubs, faculty and the admin just view.
   // null until known; guests count as students (they see "Log in").
   const [viewerIsStudent, setViewerIsStudent] = useSessionState<boolean | null>(
@@ -150,6 +154,13 @@ export function EventPage({ eventId }: { eventId: string }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      // A mistyped address can't be an event; the database would only answer
+      // with an error that reads like a connection problem.
+      if (!UUID.test(eventId)) {
+        setEvent(null);
+        setLoading(false);
+        return;
+      }
       const { data, error } = await supabase
         .from("events")
         .select("*, clubs(name, avatar_url, about)")
@@ -160,6 +171,14 @@ export function EventPage({ eventId }: { eventId: string }) {
       // A failed refresh keeps the page that is already showing.
       if (error && hasSessionState(`event:${eventId}`)) return;
       setFailed(!!error);
+      if (!data && !error) {
+        const res = await fetch(`/api/events/${eventId}/registration`).catch(
+          () => null
+        );
+        const said = res?.status === 410 ? await res.json() : null;
+        if (cancelled) return;
+        setCancelledNote(said?.error ?? null);
+      }
       // Approved but not live yet: same as not found for the public.
       setEvent(data && !isScheduled(data) ? (data as EventDetail) : null);
       setLoading(false);
@@ -214,12 +233,15 @@ export function EventPage({ eventId }: { eventId: string }) {
       <>
         <div className="og-glass mx-auto mt-24 max-w-md p-8 text-center">
           <p className="text-lg font-semibold">
-            {failed ? "This event didn't load" : "Event not found"}
+            {cancelledNote ??
+              (failed ? "This event didn't load" : "Event not found")}
           </p>
           <p className="og-sub mt-1">
-            {failed
-              ? "Check your connection and reload the page."
-              : "It may have been removed or unpublished."}
+            {cancelledNote
+              ? "You don't need to do anything. Your registration no longer applies."
+              : failed
+                ? "Check your connection and reload the page."
+                : "It may have been removed or unpublished."}
           </p>
           <Link href="/events" className="og-btn mt-5">
             <ArrowLeft className="size-4" aria-hidden /> All events
@@ -530,6 +552,16 @@ function EventBody({
                     <p className="st-ev-note" role="alert" data-tone="err">
                       {state.error}
                     </p>
+                  )}
+                  {r.info.meeting_link && !r.ended && (
+                    <a
+                      href={r.info.meeting_link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="og-ghost w-full justify-center"
+                    >
+                      <Video className="size-4" aria-hidden /> Join online
+                    </a>
                   )}
                   {state.key === "registered" &&
                     new Date(

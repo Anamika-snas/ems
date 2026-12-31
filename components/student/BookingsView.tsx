@@ -237,6 +237,18 @@ function Registration({
               · {r.team.members} member{r.team.members === 1 ? "" : "s"}
             </Row>
           )}
+          {!past && r.event.meeting_link && (
+            <Row label="Join online">
+              <a
+                href={r.event.meeting_link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2"
+              >
+                Open the meeting
+              </a>
+            </Row>
+          )}
           {r.checked_in_at && (
             <Row label="Checked in">
               {dateTimeFmt.format(new Date(r.checked_in_at))}

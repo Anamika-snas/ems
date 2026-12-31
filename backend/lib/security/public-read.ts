@@ -34,3 +34,39 @@ export function isPublicRead(method: string, path: string[]): boolean {
   }
   return false;
 }
+
+/**
+ * Event columns that are not for the public. The browser may still ask for
+ * "*", so they are taken out of every reply, and a query that names one (to
+ * select, filter or sort by it) is refused: a filter alone would let a
+ * caller guess the value letter by letter.
+ */
+export const PRIVATE_COLUMNS = [
+  "meeting_link",
+  "estimated_budget",
+  "event_blueprint",
+  "review_feedback",
+  "reviewed_by",
+  "approved_details",
+];
+
+export function namesPrivateColumn(search: URLSearchParams): boolean {
+  for (const [key, value] of search) {
+    const text = `${key}=${value}`.toLowerCase();
+    // No page needs a backslash; it could be used to hide a name.
+    if (text.includes("\\")) return true;
+    if (PRIVATE_COLUMNS.some((c) => text.includes(c))) return true;
+  }
+  return false;
+}
+
+/** The reply without private columns, at any depth (embedded events too). */
+export function withoutPrivate(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutPrivate);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([k]) => !PRIVATE_COLUMNS.includes(k))
+      .map(([k, v]) => [k, withoutPrivate(v)])
+  );
+}

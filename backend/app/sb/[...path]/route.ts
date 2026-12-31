@@ -15,7 +15,11 @@
  */
 
 import logger from "@/lib/logger";
-import { isPublicRead } from "@/lib/security/public-read";
+import {
+  isPublicRead,
+  namesPrivateColumn,
+  withoutPrivate,
+} from "@/lib/security/public-read";
 import { supabaseFetch } from "@/lib/supabase/resilient-fetch";
 
 export const runtime = "nodejs";
@@ -60,10 +64,23 @@ async function proxy(req: Request, ctx: RouteContext) {
     return Response.json({ message: "Not found" }, { status: 404 });
   }
 
+  const table = path[0] === "rest";
+  if (table && namesPrivateColumn(new URL(req.url).searchParams)) {
+    return Response.json({ message: "Not found" }, { status: 404 });
+  }
+
   const headers = new Headers();
   for (const name of FORWARD_REQUEST_HEADERS) {
     const value = req.headers.get(name);
     if (value) headers.set(name, value);
+  }
+  // Rows come back as JSON only: private columns are taken out below.
+  if (table) {
+    const one = headers.get("accept")?.includes("vnd.pgrst.object+json");
+    headers.set(
+      "accept",
+      one ? "application/vnd.pgrst.object+json" : "application/json"
+    );
   }
   headers.set("apikey", key);
   headers.set("authorization", `Bearer ${key}`);
@@ -106,7 +123,21 @@ async function proxy(req: Request, ctx: RouteContext) {
     }
   }
 
-  return new Response(req.method === "HEAD" ? null : upstream.body, {
+  let body: BodyInit | null = upstream.body;
+  if (table && upstream.ok && req.method !== "HEAD") {
+    const text = await upstream.text();
+    try {
+      body = text ? JSON.stringify(withoutPrivate(JSON.parse(text))) : text;
+    } catch {
+      logger.error("[sb] a table reply was not JSON");
+      return Response.json({ message: "Bad reply" }, { status: 502 });
+    }
+  }
+
+  // 204 and 304 replies must not carry a body, not even an empty one.
+  const empty =
+    req.method === "HEAD" || upstream.status === 204 || upstream.status === 304;
+  return new Response(empty ? null : body, {
     status: upstream.status,
     headers: out,
   });

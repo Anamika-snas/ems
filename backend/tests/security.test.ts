@@ -8,7 +8,12 @@ import {
   loginSucceeded,
 } from "@/lib/security/login-limit";
 import { isTrustedOrigin } from "@/lib/security/origin";
-import { isPublicRead } from "@/lib/security/public-read";
+import {
+  isPublicRead,
+  namesPrivateColumn,
+  withoutPrivate,
+} from "@/lib/security/public-read";
+import { joinLink } from "@/lib/events/join-link";
 import { cacheKey, isPublicPath, PublicCache } from "@/server/public-cache.mjs";
 import { RateLimiter } from "@/server/rate-limit.mjs";
 
@@ -94,6 +99,45 @@ describe("public reads through /sb", () => {
     ["POST", "storage/v1/object/list/event-reports"],
     ["GET", "storage/v1/object/authenticated/event-reports/x"],
   ])("refuses %s %s", (m, p) => expect(ok(m, p)).toBe(false));
+});
+
+describe("private event columns", () => {
+  const q = (s: string) => namesPrivateColumn(new URLSearchParams(s));
+  it("refuses a query that names one, however it is written", () => {
+    expect(q("select=*,clubs(name)&status=eq.approved")).toBe(false);
+    expect(q("select=id,meeting_link")).toBe(true);
+    expect(q("select=x:meeting_link")).toBe(true);
+    expect(q("select=id&meeting_link=like.https*")).toBe(true);
+    expect(q("order=estimated_budget.desc")).toBe(true);
+    expect(q("or=(review_feedback.like.*a*,id.is.null)")).toBe(true);
+    expect(q("select=%6deeting_link")).toBe(true);
+    expect(q('select="meeting\\_link"')).toBe(true);
+    expect(q("select=*,events(meeting_link)")).toBe(true);
+  });
+  it("takes them out of replies, embedded rows too", () => {
+    const e = { id: 1, meeting_link: "x", estimated_budget: 5, name: "E" };
+    expect(withoutPrivate([e, { id: 2, events: [e] }])).toEqual([
+      { id: 1, name: "E" },
+      { id: 2, events: [{ id: 1, name: "E" }] },
+    ]);
+  });
+});
+
+describe("join link", () => {
+  const ev = {
+    status: "approved",
+    event_mode: "online",
+    meeting_link: "https://meet.example/x",
+  };
+  const reg = { registration_status: "approved", pass_type: "general" };
+  it("is for confirmed registrants only", () => {
+    expect(joinLink(ev, reg)).toBe(ev.meeting_link);
+    expect(joinLink(ev, null)).toBeNull();
+    expect(joinLink(ev, { ...reg, pass_type: "waitlist" })).toBeNull();
+    expect(joinLink(ev, { ...reg, registration_status: "pending" })).toBeNull();
+    expect(joinLink({ ...ev, status: "cancelled" }, reg)).toBeNull();
+    expect(joinLink({ ...ev, meeting_link: "javascript:x" }, reg)).toBeNull();
+  });
 });
 
 describe("load balancer cache and limits", () => {

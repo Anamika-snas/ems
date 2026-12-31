@@ -12,6 +12,7 @@ import { requireStudent } from "@/lib/auth/require-student";
 import { isMissing } from "@/lib/auth/require-staff";
 import { cancellationRule } from "@/lib/events/cancellation";
 import { statusOf } from "@/lib/events/live-stats";
+import { joinLink } from "@/lib/events/join-link";
 import { mineFilter } from "@/lib/student/records";
 import { ok, serverError } from "@/lib/api/response";
 import type { MyRegistrationRow } from "@/types/api";
@@ -121,6 +122,7 @@ export async function GET() {
         status: e.status,
         cancelled: e.status === "cancelled",
         club: club?.name ?? null,
+        meeting_link: joinLink(e, r),
       },
     });
   }

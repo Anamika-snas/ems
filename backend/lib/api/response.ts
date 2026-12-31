@@ -76,6 +76,11 @@ export function notFound(message: string): NextResponse<ApiErrorBody> {
   return NextResponse.json({ error: message }, { status: 404 });
 }
 
+/** 410 Gone — it existed, and the caller may know that it ended. */
+export function gone(message: string): NextResponse<ApiErrorBody> {
+  return NextResponse.json({ error: message }, { status: 410 });
+}
+
 /** 500 Internal Server Error. */
 export function serverError(
   message = "Internal server error"

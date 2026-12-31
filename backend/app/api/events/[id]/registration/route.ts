@@ -19,6 +19,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getActor } from "@/lib/auth/actor";
 import { isLive } from "@/lib/events/visibility";
 import { cancellationRule } from "@/lib/events/cancellation";
+import { joinLink } from "@/lib/events/join-link";
 import { notifyUsers } from "@/lib/notifications";
 import { attendedAt } from "@/lib/student/records";
 import {
@@ -34,6 +35,7 @@ import {
   conflict,
   created,
   forbidden,
+  gone,
   notFound,
   ok,
   serverError,
@@ -121,6 +123,9 @@ export async function GET(_req: Request, ctx: RouteContext) {
         actorNow?.role === "admin" ||
         (actorNow?.role === "club" && ev.club_id === actorNow.id) ||
         (actorNow?.role === "faculty" && ev.hosted === "iic");
+      // People who registered are told what happened to their event.
+      if (!manager && ev.status === "cancelled" && mineRes.data)
+        return gone(`${ev.name} was cancelled`);
       if (!manager) return notFound("Event not found");
     }
 
@@ -147,6 +152,7 @@ export async function GET(_req: Request, ctx: RouteContext) {
         takenRes.count ?? 0
       ),
       profile,
+      meeting_link: joinLink(eventRes.data, mineRes.data),
       cancellation: cancellationRule(
         eventRes.data,
         !!(email && mineRes.data && (await attendedAt(eventId, email)))

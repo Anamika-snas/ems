@@ -246,7 +246,7 @@ async function seed() {
   console.log("4. Inserting student council...");
   const { error: scErr } = await supabase.from("student_council").upsert([
     {
-      id: "sc000001-0000-4000-a000-000000000001",
+      id: "5c000001-0000-4000-a000-000000000001",
       club_id: DEMO_USER_ID,
       role: "President",
       name: "Arjun Patel",
@@ -258,7 +258,7 @@ async function seed() {
       association_with: "IIC",
     },
     {
-      id: "sc000001-0000-4000-a000-000000000002",
+      id: "5c000001-0000-4000-a000-000000000002",
       club_id: DEMO_USER_ID,
       role: "Vice President",
       name: "Priya Sharma",
@@ -270,7 +270,7 @@ async function seed() {
       association_with: "IIC",
     },
     {
-      id: "sc000001-0000-4000-a000-000000000003",
+      id: "5c000001-0000-4000-a000-000000000003",
       club_id: DEMO_USER_ID,
       role: "Technical Lead",
       name: "Ravi Kiran",
@@ -282,7 +282,7 @@ async function seed() {
       association_with: "MLRIT",
     },
     {
-      id: "sc000001-0000-4000-a000-000000000004",
+      id: "5c000001-0000-4000-a000-000000000004",
       club_id: DEMO_USER2_ID,
       role: "President",
       name: "Sneha Reddy",
@@ -344,25 +344,25 @@ async function seed() {
   console.log("6. Inserting event tickets...");
   const { error: ticketsErr } = await supabase.from("event_tickets").upsert([
     {
-      id: "tk000001-0000-4000-a000-000000000001",
+      id: "7c000001-0000-4000-a000-000000000001",
       event_id: EVENT_IDS[2],
       name: "General Pass",
-      class: "general",
+      ticket_class: "general",
       price: 499,
       inclusions: [
         "3-day access",
         "Certificate of completion",
         "Lunch included",
       ],
-      available: 50,
+      available_quantity: 50,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     },
     {
-      id: "tk000001-0000-4000-a000-000000000002",
+      id: "7c000001-0000-4000-a000-000000000002",
       event_id: EVENT_IDS[2],
       name: "VIP Pass",
-      class: "vip",
+      ticket_class: "vip",
       price: 999,
       inclusions: [
         "3-day access",
@@ -371,7 +371,7 @@ async function seed() {
         "Workshop kit",
         "Networking dinner",
       ],
-      available: 20,
+      available_quantity: 20,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     },
@@ -383,24 +383,24 @@ async function seed() {
   console.log("7. Inserting event coupons...");
   const { error: couponsErr } = await supabase.from("event_coupons").upsert([
     {
-      id: "cp000001-0000-4000-a000-000000000001",
+      id: "c0000001-0000-4000-a000-000000000001",
       event_id: EVENT_IDS[2],
       code: "DEMO20",
-      discount: 20,
-      type: "percentage",
+      discount_amount: 20,
+      discount_type: "percentage",
       max_uses: 50,
-      active: true,
+      is_active: true,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     },
     {
-      id: "cp000001-0000-4000-a000-000000000002",
+      id: "c0000001-0000-4000-a000-000000000002",
       event_id: EVENT_IDS[2],
       code: "EARLY100",
-      discount: 100,
-      type: "fixed",
+      discount_amount: 100,
+      discount_type: "fixed",
       max_uses: 10,
-      active: true,
+      is_active: true,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     },

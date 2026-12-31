@@ -1,10 +1,10 @@
 "use client";
 
 import type React from "react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2 } from "lucide-react";
 import logger from "@/lib/logger";
 import {
@@ -99,6 +99,26 @@ async function goHome(email: string, callback: string | null) {
   window.location.replace(ROLE_HOME[toUserRole(role)]);
 }
 
+/**
+ * Someone who is already signed in has no use for these forms: send them on.
+ * `busy` is true while a form here is signing them in (it does its own move).
+ */
+function useSkipWhenSignedIn(busy: boolean, callback: string | null) {
+  const { status } = useSession();
+  useEffect(() => {
+    if (status !== "authenticated" || busy) return;
+    let left = false;
+    fetchMyRole().then(({ role }) => {
+      // No role: the session has ended or the server is unreachable. Stay.
+      if (role && !left)
+        window.location.replace(callback ?? ROLE_HOME[toUserRole(role)]);
+    });
+    return () => {
+      left = true;
+    };
+  }, [status, busy, callback]);
+}
+
 /* ─────────────────────────────── Login ─────────────────────────────── */
 
 /**
@@ -116,6 +136,7 @@ export function PortalLogin() {
   const [forgot, setForgot] = useState(false);
   const field = useField(errors, setErrors);
   const callback = useCallbackPath();
+  useSkipWhenSignedIn(busy || done, callback);
   const next = callback ? `?callbackUrl=${encodeURIComponent(callback)}` : "";
 
   const submit = async (e: React.FormEvent) => {
@@ -247,6 +268,7 @@ export function PortalSignup() {
   const [error, setError] = useState<React.ReactNode>(null);
   const [errors, setErrors] = useState<Errors>({});
   const field = useField(errors, setErrors);
+  useSkipWhenSignedIn(busy, callback);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

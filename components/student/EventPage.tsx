@@ -143,13 +143,20 @@ export function EventPage({ eventId }: { eventId: string }) {
     "viewer-is-student",
     null
   );
+  const { status: sessionStatus } = useSession();
   useEffect(() => {
+    if (sessionStatus === "loading") return;
+    // A guest has no role to ask for.
+    if (sessionStatus === "unauthenticated") {
+      setViewerIsStudent(true);
+      return;
+    }
     fetchMyRole().then(({ role, error }) => {
       setViewerIsStudent(
         error ? false : !role || toUserRole(role) === "student"
       );
     });
-  }, [setViewerIsStudent]);
+  }, [sessionStatus, setViewerIsStudent]);
 
   useEffect(() => {
     let cancelled = false;

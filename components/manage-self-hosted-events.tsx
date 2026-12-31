@@ -176,7 +176,7 @@ export function ManageSelfHostedEvents() {
                     <div className="flex items-center gap-3">
                       <Avatar className="h-10 w-10">
                         <AvatarImage
-                          src={event.clubs?.avatar_url || "/placeholder.svg"}
+                          src={event.clubs?.avatar_url || undefined}
                           alt={event.clubs?.name || "Club"}
                         />
                         <AvatarFallback className="bg-neutral-600 text-white">

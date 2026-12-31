@@ -50,11 +50,15 @@ describe("frontend holds no secrets", () => {
       )
     );
     expect(actions).toEqual([]);
-    for (const f of fs.readdirSync(root).filter((f) => f.startsWith(".env"))) {
-      if (f === ".env.example") continue;
-      expect(fs.readFileSync(path.join(root, f), "utf8")).not.toMatch(
-        /SECRET|SERVICE_ROLE|ANON_KEY|API_KEY/
+    // Only file names here: a failing test must never print the secrets.
+    const leaky = fs
+      .readdirSync(root)
+      .filter((f) => f.startsWith(".env") && f !== ".env.example")
+      .filter((f) =>
+        /SECRET|SERVICE_ROLE|ANON_KEY|API_KEY/.test(
+          fs.readFileSync(path.join(root, f), "utf8")
+        )
       );
-    }
+    expect(leaky).toEqual([]);
   });
 });

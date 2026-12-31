@@ -50,6 +50,7 @@ import {
 import { ClubPageView, type ClubInfo } from "@/components/clubs/ClubPageView";
 import { ActivityFeed, useClubActivity } from "@/components/clubs/ActivityFeed";
 import { categoryLabel } from "@/lib/clubs/activity";
+import { useSession } from "next-auth/react";
 import { useSessionState } from "@/lib/session-state";
 
 export type ClubEvent = DiscoverEvent & LifecycleEvent;
@@ -168,11 +169,21 @@ export function ClubProfile({
     json<{ announcements: Notice[] }>(`/api/clubs/${club.id}/announcements`)
       .then((d) => setNotices(d.announcements))
       .catch(() => setNotices((n) => n ?? []));
+  }, [club.id, setNotices, setStats]);
+
+  const { status: sessionStatus } = useSession();
+  useEffect(() => {
+    if (sessionStatus === "loading") return;
+    // A guest has no account to ask for.
+    if (sessionStatus === "unauthenticated") {
+      setMe(null);
+      return;
+    }
     json<{ user: { id: string; role: string } }>("/api/me")
       // users.role stores students as "user".
       .then((d) => setMe({ id: d.user.id, role: toUserRole(d.user.role) }))
       .catch(() => setMe(null));
-  }, [club.id, setMe, setNotices, setStats]);
+  }, [sessionStatus, setMe]);
 
   const grouped = useMemo(() => {
     const g = {
@@ -247,7 +258,7 @@ export function ClubProfile({
 
   return (
     <div
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-6 [overflow-wrap:anywhere]"
       style={{ ["--club-accent" as string]: page.accent }}
     >
       <Link
@@ -419,7 +430,7 @@ export function ClubProfile({
         className="min-h-[240px]"
       >
         {tab === "overview" && (
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div className="flex min-w-0 flex-col gap-8">
               <Block title="Introduction">
                 {club.about ? (

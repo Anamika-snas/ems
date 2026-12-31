@@ -42,9 +42,9 @@ export function IICEventCalendar() {
       {/* Header */}
       <div className="mb-6">
         <div className="flex items-center justify-between mb-4">
-          <h1 className="text-lg font-medium">
+          <h2 className="text-lg font-medium">
             Club - Admin Dashboard - IIC Event Calendar
-          </h1>
+          </h2>
           <Button
             onClick={() => setCreateDialogOpen(true)}
             className="bg-blue-600 hover:bg-blue-700 text-white"

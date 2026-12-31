@@ -45,7 +45,7 @@ export function OverviewSection({
         <p className="og-sub">
           Trend of tickets confirmed and amount collected
         </p>
-        <div className="mt-4 grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1.35fr_1fr]">
           <div className="og-paper p-4">
             <p className="og-stat-label">Total sales</p>
             <p className="og-stat-value mt-0.5">{formatINR(stats.totalSale)}</p>
@@ -71,7 +71,7 @@ export function OverviewSection({
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.6fr_1fr]">
         {/* Recent transactions */}
         <section
           className="og-glass og-rise p-4 sm:p-5"
@@ -90,7 +90,7 @@ export function OverviewSection({
               View all
             </button>
           </div>
-          <div className="og-paper overflow-x-auto">
+          <div className="relative og-paper overflow-x-auto">
             <table className="og-table">
               <thead>
                 <tr>

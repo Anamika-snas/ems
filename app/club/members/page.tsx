@@ -258,7 +258,7 @@ export default function ClubMembersPage() {
               </p>
             )}
 
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="og-table w-full min-w-[760px]">
                 <thead>
                   <tr>

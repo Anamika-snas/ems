@@ -100,7 +100,7 @@ export function HeroBanner({
               {eyebrow}
             </p>
           )}
-          <Title className="mt-3 line-clamp-2 text-2xl font-semibold leading-tight tracking-[-0.02em] md:text-[28px]">
+          <Title className="mt-3 line-clamp-2 [overflow-wrap:anywhere] text-2xl font-semibold leading-tight tracking-[-0.02em] md:text-[28px]">
             {title}
           </Title>
           {tags.length > 0 && (

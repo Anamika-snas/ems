@@ -60,7 +60,8 @@ const KIND_STYLES: Record<
   },
   new: {
     icon: PlusCircle,
-    className: "bg-white/[0.06] text-zinc-300",
+    className:
+      "bg-black/[0.06] dark:bg-white/[0.06] text-zinc-700 dark:text-zinc-300",
   },
 };
 
@@ -295,7 +296,7 @@ export function ComputedNotifications() {
                         </span>
                       )}
                     </span>
-                    <span className="mt-0.5 block text-ui text-zinc-400">
+                    <span className="mt-0.5 block text-ui text-zinc-600 dark:text-zinc-400">
                       {n.description}
                     </span>
                   </span>

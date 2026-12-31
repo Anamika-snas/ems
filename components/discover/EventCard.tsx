@@ -46,9 +46,11 @@ export function EventCard({
           {title}
         </h3>
         <div className="mt-auto flex items-center justify-between gap-2">
-          <span className="min-w-0 truncate text-xs text-zinc-400">{meta}</span>
+          <span className="min-w-0 truncate text-xs text-zinc-600 dark:text-zinc-400">
+            {meta}
+          </span>
           <ArrowUpRight
-            className="size-4 shrink-0 text-faint transition-colors group-hover:text-white"
+            className="size-4 shrink-0 text-faint transition-colors group-hover:text-black dark:group-hover:text-white"
             aria-hidden
           />
         </div>

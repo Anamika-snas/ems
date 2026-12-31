@@ -86,7 +86,7 @@ export function AdminStudents() {
     "h-9 rounded-md border border-[var(--dz-border)] bg-[var(--dz-surface-1)] px-2 text-sm text-[var(--dz-text)]";
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full max-w-xs">
           <Search
@@ -135,7 +135,7 @@ export function AdminStudents() {
           {error}
         </p>
       )}
-      <div className="overflow-x-auto rounded-lg border border-[var(--dz-border)]">
+      <div className="relative overflow-x-auto rounded-lg border border-[var(--dz-border)]">
         <table className="w-full min-w-[760px] text-sm">
           <thead>
             <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">

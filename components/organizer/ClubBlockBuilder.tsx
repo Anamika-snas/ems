@@ -66,11 +66,11 @@ export function ClubBlockBuilder({
         const list = blocks.filter((b) => b.area === area);
         return (
           <div key={area}>
-            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-neutral-400">
+            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
               {AREA_LABEL[area]}
             </p>
             {list.length === 0 && (
-              <p className="rounded-md border border-dashed border-neutral-700 p-3 text-center text-xs text-neutral-500">
+              <p className="rounded-md border border-dashed border-neutral-300 dark:border-neutral-700 p-3 text-center text-xs text-neutral-600 dark:text-neutral-500">
                 Empty. Add a block or move one here.
               </p>
             )}
@@ -105,7 +105,7 @@ export function ClubBlockBuilder({
               disabled={disabled}
               onClick={() => setPicker((p) => (p === area ? null : area))}
               aria-expanded={picker === area}
-              className="mt-2 w-full border-dashed border-neutral-600"
+              className="mt-2 w-full border-dashed border-neutral-300 dark:border-neutral-600"
             >
               <Plus className="mr-1 size-4" />
               Add block to {AREA_LABEL[area].toLowerCase()}
@@ -126,12 +126,12 @@ export function ClubBlockBuilder({
                           if (BLOCKS[t].fields.length)
                             setOpenId(next[next.length - 1].id);
                         }}
-                        className="h-full w-full rounded-lg border border-neutral-700 p-2.5 text-left transition-colors hover:border-neutral-500 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="h-full w-full rounded-lg border border-neutral-300 dark:border-neutral-700 p-2.5 text-left transition-colors hover:border-neutral-500 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <span className="block text-sm font-medium">
                           {BLOCKS[t].label}
                         </span>
-                        <span className="block text-xs text-neutral-400">
+                        <span className="block text-xs text-neutral-600 dark:text-neutral-400">
                           {ok ? BLOCKS[t].hint : "Already on the page"}
                         </span>
                       </button>
@@ -186,7 +186,7 @@ function BlockRow({
   return (
     <li
       id={`blk-row-${b.id}`}
-      className={`rounded-md border border-neutral-700 bg-neutral-900 text-sm ${b.visible ? "" : "opacity-60"}`}
+      className={`rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm ${b.visible ? "" : "opacity-60"}`}
     >
       <div className="flex items-center gap-1 py-1 pl-3 pr-1.5">
         <button
@@ -203,7 +203,7 @@ function BlockRow({
               />
             )}
           </span>
-          <span className="block truncate text-xs text-neutral-400">
+          <span className="block truncate text-xs text-neutral-600 dark:text-neutral-400">
             {summary(b)}
           </span>
         </button>
@@ -250,14 +250,17 @@ function BlockRow({
       </div>
 
       {open && fields.length > 0 && (
-        <div className="flex flex-col gap-2 border-t border-neutral-700 p-3">
+        <div className="flex flex-col gap-2 border-t border-neutral-300 dark:border-neutral-700 p-3">
           {fields.map((f) => {
             const id = `blk-${b.id}-${f.key}`;
             const set = (v: string) =>
               onChange({ data: { ...b.data, [f.key]: v.slice(0, f.max) } });
             return (
               <div key={f.key}>
-                <label htmlFor={id} className="text-xs text-neutral-400">
+                <label
+                  htmlFor={id}
+                  className="text-xs text-neutral-600 dark:text-neutral-400"
+                >
                   {f.label}
                 </label>
                 {f.kind === "textarea" ? (
@@ -268,7 +271,7 @@ function BlockRow({
                     maxLength={f.max}
                     disabled={disabled}
                     onChange={(e) => set(e.target.value)}
-                    className="mt-1 border-neutral-600"
+                    className="mt-1 border-neutral-300 dark:border-neutral-600"
                   />
                 ) : f.kind === "image" ? (
                   <div className="mt-1 flex items-center gap-2">
@@ -308,13 +311,15 @@ function BlockRow({
                     placeholder={f.placeholder}
                     disabled={disabled}
                     onChange={(e) => set(e.target.value)}
-                    className="mt-1 h-9 border-neutral-600"
+                    className="mt-1 h-9 border-neutral-300 dark:border-neutral-600"
                   />
                 )}
               </div>
             );
           })}
-          {err && <p className="text-xs text-red-400">{err}</p>}
+          {err && (
+            <p className="text-xs text-red-700 dark:text-red-400">{err}</p>
+          )}
         </div>
       )}
     </li>
@@ -339,7 +344,7 @@ export function FilePick({
       variant="outline"
       size="sm"
       asChild
-      className={`border-neutral-600 ${disabled ? "pointer-events-none opacity-50" : "cursor-pointer"}`}
+      className={`border-neutral-300 dark:border-neutral-600 ${disabled ? "pointer-events-none opacity-50" : "cursor-pointer"}`}
     >
       <label>
         {busy ? (
@@ -385,7 +390,7 @@ export function IconBtn({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className={`grid size-8 shrink-0 place-items-center rounded-md transition-colors disabled:opacity-30 ${danger ? "text-red-400 hover:bg-red-500/15" : "text-neutral-300 hover:bg-white/10"}`}
+      className={`grid size-8 shrink-0 place-items-center rounded-md transition-colors disabled:opacity-30 ${danger ? "text-red-700 dark:text-red-400 hover:bg-red-500/15" : "text-neutral-700 dark:text-neutral-300 hover:bg-black/10 dark:hover:bg-white/10"}`}
     >
       {children}
     </button>

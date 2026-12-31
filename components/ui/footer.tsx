@@ -43,7 +43,7 @@ export default function Footer() {
           />
 
           {/* Right: Link Columns */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 w-full ml-[200px]">
+          <div className="grid w-full min-w-0 grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-3 xl:ml-[200px]">
             {/* Quick Links */}
             <div>
               <h3 className="text-4xl font-semibold mb-4">Quick Links</h3>
@@ -127,7 +127,7 @@ export default function Footer() {
             </div>
 
             {/* Contact Us */}
-            <div className="-ml-6">
+            <div className="min-w-0 lg:-ml-6">
               <h3 className="text-4xl font-semibold mb-4">Contact Us</h3>
               <ul className="space-y-3 text-xl">
                 <li className="inline-flex items-center gap-3">
@@ -141,11 +141,11 @@ export default function Footer() {
                     +91 99513 12204
                   </a>
                 </li>
-                <li className="inline-flex items-center gap-3">
-                  <Mail className="size-5" aria-hidden="true" />
+                <li className="flex items-center gap-3">
+                  <Mail className="size-5 shrink-0" aria-hidden="true" />
                   <a
                     href="mailto:ciemlrit@mlrit.ac.in"
-                    className="hover:opacity-90 transition-opacity"
+                    className="min-w-0 break-all hover:opacity-90 transition-opacity"
                   >
                     ciemlrit@mlrit.ac.in
                   </a>

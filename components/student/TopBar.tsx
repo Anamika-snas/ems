@@ -273,7 +273,7 @@ function NotificationBell({ signedIn }: { signedIn: boolean }) {
       {unread > 0 && (
         <span
           aria-hidden
-          className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[var(--og-violet)] px-1 text-[10px] font-semibold leading-none text-white"
+          className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[#6d5ee8] px-1 text-[10px] font-semibold leading-none text-white"
         >
           {unread > 99 ? "99+" : unread}
         </span>

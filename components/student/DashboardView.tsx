@@ -54,13 +54,21 @@ export function DashboardView() {
       <div
         role="status"
         aria-label="Loading your home"
-        className="mx-auto grid w-full max-w-7xl gap-4"
+        className="mx-auto flex w-full max-w-7xl flex-col gap-4"
       >
-        <div className="og-skel h-16 w-2/3" />
-        <div className="og-skel h-20" />
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="og-skel h-64" />
-          <div className="og-skel h-64" />
+        {/* The same shape as the loaded page, so nothing jumps. */}
+        <div className="og-skel h-[104px] w-2/3 sm:h-14" />
+        <div className="grid gap-4 lg:grid-cols-12">
+          <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="og-skel h-[104px]" />
+              ))}
+            </div>
+            <div className="og-skel h-[156px]" />
+            <div className="og-skel h-80" />
+          </div>
+          <div className="og-skel h-96 lg:col-span-4" />
         </div>
       </div>
     );

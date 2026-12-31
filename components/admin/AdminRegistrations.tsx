@@ -181,7 +181,12 @@ export function AdminRegistrations() {
           <Download className="size-4" aria-hidden /> CSV ({shown.length})
         </Button>
       </div>
-      <div className="overflow-x-auto rounded-lg border border-[var(--dz-border)]">
+      <div
+        role="region"
+        aria-label="Registrations table"
+        tabIndex={0}
+        className="relative overflow-x-auto rounded-lg border border-[var(--dz-border)]"
+      >
         <table className="w-full min-w-[860px] text-sm">
           <thead>
             <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">

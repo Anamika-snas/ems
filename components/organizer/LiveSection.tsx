@@ -988,7 +988,7 @@ function ParticipantTable({
         </Select>
       </div>
 
-      <div className="og-paper overflow-x-auto rounded-xl">
+      <div className="relative og-paper overflow-x-auto rounded-xl">
         <table className="og-table w-full min-w-[860px]">
           <thead>
             <tr>

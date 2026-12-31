@@ -375,7 +375,7 @@ export default function ClubCertificatesPage() {
                   {drafts.length === 1 ? "" : "s"}
                 </button>
               </div>
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table className="og-table w-full min-w-[640px]">
                   <thead>
                     <tr>

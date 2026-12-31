@@ -12,7 +12,9 @@ export default function ClubPageEditorPage() {
       {clubId ? (
         <ClubPageEditor clubId={clubId} />
       ) : (
-        <p className="py-16 text-center text-sm text-neutral-400">Loading…</p>
+        <p className="py-16 text-center text-sm text-neutral-600 dark:text-neutral-400">
+          Loading…
+        </p>
       )}
     </div>
   );

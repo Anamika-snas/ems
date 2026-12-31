@@ -216,7 +216,7 @@ export function AuditLog() {
       {!rows ? (
         <Loading />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-[var(--dz-border)]">
+        <div className="relative overflow-x-auto rounded-lg border border-[var(--dz-border)]">
           <table className="w-full min-w-[760px] text-sm">
             <thead>
               <tr className="border-b border-[var(--dz-border)] text-left text-xs text-[var(--dz-muted)]">

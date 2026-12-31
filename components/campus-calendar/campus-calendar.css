@@ -194,7 +194,7 @@
 }
 .cc-chip {
   background: color-mix(in srgb, var(--cat) 18%, transparent);
-  color: color-mix(in srgb, var(--cat) 55%, #ffffff);
+  color: color-mix(in srgb, var(--cat) 35%, var(--cc-text));
   box-shadow: inset 2px 0 0 var(--cat);
 }
 .cc-chip:hover {
@@ -212,8 +212,10 @@
 .cc-day:hover {
   background: rgba(255, 255, 255, 0.04);
 }
-.cc-day[data-outside="true"] {
-  opacity: 0.35;
+/* Days of the next or previous month: quieter, but still readable. */
+.cc-day[data-outside="true"] > button {
+  color: var(--cc-muted);
+  font-weight: 400;
 }
 .cc-day[data-selected="true"] {
   background: var(--cc-accent-soft);

@@ -57,7 +57,9 @@ export function ErrorState({
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">{title}</p>
-        <p className="mt-0.5 text-ui text-zinc-400">{message}</p>
+        <p className="mt-0.5 text-ui text-zinc-600 dark:text-zinc-400">
+          {message}
+        </p>
       </div>
       <button type="button" onClick={onRetry} className="dz-btn dz-btn--ghost">
         <RotateCw className="size-4" aria-hidden />
@@ -89,7 +91,9 @@ export function EmptyState({
       </span>
       <div>
         <p className="text-sm font-semibold">{title}</p>
-        <p className="mx-auto mt-1 max-w-sm text-ui text-zinc-400">{message}</p>
+        <p className="mx-auto mt-1 max-w-sm text-ui text-zinc-600 dark:text-zinc-400">
+          {message}
+        </p>
       </div>
       {action}
     </div>

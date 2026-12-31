@@ -142,7 +142,7 @@ export function ManageUsers() {
         </p>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-[var(--dz-border)]">
+      <div className="relative overflow-x-auto rounded-xl border border-[var(--dz-border)]">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">

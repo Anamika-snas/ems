@@ -475,7 +475,7 @@ export function EnhancedEventCalendar({
           </Select>
 
           <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-neutral-400 h-4 w-4" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-neutral-600 dark:text-neutral-400 h-4 w-4" />
             <Input
               placeholder="Search events..."
               value={searchTerm}
@@ -487,7 +487,7 @@ export function EnhancedEventCalendar({
             <button
               type="button"
               onClick={fetchClubs}
-              className="h-9 rounded-md px-3 text-sm text-[var(--danger)] hover:bg-white/5"
+              className="h-9 rounded-md px-3 text-sm text-[var(--danger)] hover:bg-black/5 dark:hover:bg-white/5"
             >
               Clubs didn&apos;t load · Retry
             </button>

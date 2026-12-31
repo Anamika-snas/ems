@@ -76,13 +76,13 @@ export function clubLogo(name: string) {
 
 // Local artwork used when an event has no uploaded banner.
 const FALLBACK_COVERS = [
-  "/events/metaloop.png",
-  "/events/equniox.png",
-  "/events/gi.png",
-  "/events/hustle mania.png",
-  "/events/B2B.png",
-  "/events/wc 2.0.png",
-  "/events/wc.png",
+  "/events/metaloop.webp",
+  "/events/equniox.webp",
+  "/events/gi.webp",
+  "/events/hustle mania.webp",
+  "/events/B2B.webp",
+  "/events/wc 2.0.webp",
+  "/events/wc.webp",
 ];
 
 export function eventCover(

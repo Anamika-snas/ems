@@ -208,7 +208,7 @@ export default function AdminPage() {
 
         {/* The shell's `dark` class switches the shadcn pieces to dark tokens;
             dz-calendar trims the older components' own page wrappers. */}
-        <section className="dz-panel dz-calendar rounded-2xl p-5 text-ui max-md:p-3.5">
+        <section className="dz-panel dz-calendar min-w-0 rounded-2xl p-5 text-ui [overflow-wrap:anywhere] max-md:p-3.5 [&_table]:[overflow-wrap:break-word]">
           {SCREENS[current.tab]?.()}
         </section>
       </div>

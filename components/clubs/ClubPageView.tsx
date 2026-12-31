@@ -130,7 +130,7 @@ export function ClubPageView({
       case "about":
         return club.about ? (
           <Section title="About" side={side}>
-            <p className="dz-panel whitespace-pre-line p-5 text-sm leading-relaxed text-zinc-300">
+            <p className="dz-panel whitespace-pre-line p-5 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
               {club.about}
             </p>
           </Section>
@@ -174,7 +174,7 @@ export function ClubPageView({
                       className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                     {p.caption && !side && (
-                      <p className="truncate px-3 py-2 text-xs text-zinc-400">
+                      <p className="truncate px-3 py-2 text-xs text-zinc-600 dark:text-zinc-400">
                         {p.caption}
                       </p>
                     )}
@@ -194,14 +194,16 @@ export function ClubPageView({
             <section className="dz-panel p-5">
               <h2 className="text-lg font-semibold">{title}</h2>
               {list.length === 0 ? (
-                <p className="mt-2 text-xs text-zinc-400">No events yet.</p>
+                <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">
+                  No events yet.
+                </p>
               ) : (
                 <ul className="mt-3 flex flex-col gap-3">
                   {list.slice(0, 6).map((e) => (
                     <li key={e.id}>
                       <Link href={`/events/${e.id}`} className="block">
                         <p className="truncate text-xs font-medium">{e.name}</p>
-                        <p className="mt-0.5 flex items-center gap-1 text-xs text-zinc-400">
+                        <p className="mt-0.5 flex items-center gap-1 text-xs text-zinc-600 dark:text-zinc-400">
                           <MapPin className="size-2.5" aria-hidden />
                           {eventLocation(e) || "Venue TBA"}
                         </p>
@@ -215,7 +217,7 @@ export function ClubPageView({
         return (
           <Section title={title} count={list.length}>
             {list.length === 0 ? (
-              <p className="dz-panel p-6 text-ui text-zinc-400">
+              <p className="dz-panel p-6 text-ui text-zinc-600 dark:text-zinc-400">
                 No events posted yet. Check back soon.
               </p>
             ) : (
@@ -249,7 +251,9 @@ export function ClubPageView({
                 style={{ borderColor: `${page.accent}40` }}
               >
                 <p className="text-2xl font-semibold">{n}</p>
-                <p className="text-xs text-zinc-400">{label}</p>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                  {label}
+                </p>
               </div>
             ))}
           </div>
@@ -294,7 +298,7 @@ export function ClubPageView({
                         {p.title}
                       </p>
                       {p.description && (
-                        <p className="mt-1.5 line-clamp-4 whitespace-pre-line text-sm text-zinc-400">
+                        <p className="mt-1.5 line-clamp-4 whitespace-pre-line text-sm text-zinc-600 dark:text-zinc-400">
                           {p.description}
                         </p>
                       )}
@@ -303,7 +307,7 @@ export function ClubPageView({
                           href={link}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-3 flex items-center gap-1 text-sm text-zinc-200 hover:text-white"
+                          className="mt-3 flex items-center gap-1 text-sm text-zinc-800 dark:text-zinc-200 hover:text-black dark:hover:text-white"
                         >
                           See more
                           <ArrowUpRight className="size-3.5" aria-hidden />
@@ -324,7 +328,7 @@ export function ClubPageView({
                 {club.faculty_coordinator}
               </p>
               {club.faculty_coordinator_designation && (
-                <p className="text-sm text-zinc-400">
+                <p className="text-sm text-zinc-600 dark:text-zinc-400">
                   {club.faculty_coordinator_designation}
                 </p>
               )}
@@ -341,7 +345,7 @@ export function ClubPageView({
                     href={href}
                     target={href.startsWith("mailto:") ? undefined : "_blank"}
                     rel="noopener noreferrer"
-                    className="flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-2 text-sm text-zinc-200 transition-colors hover:text-white"
+                    className="flex items-center gap-2 rounded-full bg-black/[0.06] dark:bg-white/[0.06] px-3 py-2 text-sm text-zinc-800 dark:text-zinc-200 transition-colors hover:text-black dark:hover:text-white"
                   >
                     <Icon className="size-4" aria-hidden />
                     {label}
@@ -355,7 +359,7 @@ export function ClubPageView({
         return b.data.title || b.data.body ? (
           <Section title={b.data.title} side={side}>
             {b.data.body && (
-              <p className="dz-panel whitespace-pre-line p-5 text-sm leading-relaxed text-zinc-300">
+              <p className="dz-panel whitespace-pre-line p-5 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
                 {b.data.body}
               </p>
             )}
@@ -372,7 +376,7 @@ export function ClubPageView({
               className="w-full rounded-2xl border border-[var(--dz-border)] object-cover"
             />
             {b.data.caption && (
-              <figcaption className="mt-2 text-center text-xs text-zinc-400">
+              <figcaption className="mt-2 text-center text-xs text-zinc-600 dark:text-zinc-400">
                 {b.data.caption}
               </figcaption>
             )}
@@ -400,11 +404,11 @@ export function ClubPageView({
             className="dz-panel border-l-4 p-5"
             style={{ borderLeftColor: page.accent }}
           >
-            <p className="whitespace-pre-line text-base italic leading-relaxed text-zinc-200">
+            <p className="whitespace-pre-line text-base italic leading-relaxed text-zinc-800 dark:text-zinc-200">
               “{b.data.text}”
             </p>
             {b.data.by && (
-              <footer className="mt-2 text-sm text-zinc-400">
+              <footer className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
                 — {b.data.by}
               </footer>
             )}
@@ -512,7 +516,7 @@ export function ClubPageView({
         >
           {dragId && target?.area === a && target.beforeId === null && line}
           {dragId && (
-            <p className="rounded-xl border border-dashed border-white/20 p-3 text-center text-xs text-zinc-400">
+            <p className="rounded-xl border border-dashed border-black/20 dark:border-white/20 p-3 text-center text-xs text-zinc-600 dark:text-zinc-400">
               Drop here to put it at the end of the{" "}
               {a === "main" ? "main column" : "sidebar"}
             </p>
@@ -542,7 +546,7 @@ export function ClubPageView({
           <section className="dz-panel flex flex-col items-center p-5 text-center">
             <Link
               href="/clubs"
-              className="flex items-center gap-1.5 self-start text-xs text-zinc-400 hover:text-white"
+              className="flex items-center gap-1.5 self-start text-xs text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white"
             >
               <ArrowLeft className="size-3" aria-hidden />
               All clubs
@@ -561,7 +565,7 @@ export function ClubPageView({
             <h2 className="mt-3 text-ui font-semibold leading-snug">
               {club.name}
             </h2>
-            <p className="mt-0.5 text-xs text-zinc-400">
+            <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
               {page.tagline || "Student community"}
             </p>
           </section>
@@ -717,14 +721,14 @@ function EditableBlock({
       </div>
       <div className={b.visible ? "" : "opacity-40"}>
         {children ?? (
-          <p className="rounded-xl border border-dashed border-white/20 p-4 text-center text-xs text-zinc-400">
+          <p className="rounded-xl border border-dashed border-black/20 dark:border-white/20 p-4 text-center text-xs text-zinc-600 dark:text-zinc-400">
             {label}: nothing to show yet
             {hasFields ? " — click edit to fill it in." : "."}
           </p>
         )}
       </div>
       {!b.visible && (
-        <p className="mt-1 text-center text-[11px] text-zinc-500">
+        <p className="mt-1 text-center text-[11px] text-zinc-600 dark:text-zinc-500">
           Hidden from students
         </p>
       )}

@@ -88,7 +88,7 @@ export function FilterCards({
           <button
             type="button"
             onClick={() => onSelect(null)}
-            className="text-ui text-zinc-400 transition-colors hover:text-white"
+            className="text-ui text-zinc-600 dark:text-zinc-400 transition-colors hover:text-black dark:hover:text-white"
           >
             Show all types
           </button>

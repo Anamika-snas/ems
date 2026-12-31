@@ -60,7 +60,7 @@ import {
 } from "@/lib/session-state";
 
 const SELECT =
-  "mt-1 h-9 w-full rounded-md border border-neutral-600 bg-transparent px-2 text-sm disabled:opacity-50 [&>option]:bg-neutral-900";
+  "mt-1 h-9 w-full rounded-md border border-neutral-300 dark:border-neutral-600 bg-transparent px-2 text-sm disabled:opacity-50 [&>option]:bg-white dark:[&>option]:bg-neutral-900";
 
 type Draft = { about: string; avatar_url: string; page: ClubPageSettings };
 
@@ -206,7 +206,7 @@ export function ClubPageEditor({
 
   if (loading || !draft || !club) {
     return (
-      <p className="py-16 text-center text-sm text-neutral-400">
+      <p className="py-16 text-center text-sm text-neutral-600 dark:text-neutral-400">
         Loading club page…
       </p>
     );
@@ -351,8 +351,8 @@ export function ClubPageEditor({
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-2xl font-semibold">Club page</h2>
-            <p className="text-sm text-neutral-400">
+            <h1 className="text-2xl font-semibold">Club page</h1>
+            <p className="text-sm text-neutral-600 dark:text-neutral-400">
               What students see when they open your club.
             </p>
           </div>
@@ -360,14 +360,14 @@ export function ClubPageEditor({
             <Link
               href={`/clubs/${encodeURIComponent(club.name)}`}
               target="_blank"
-              className="flex items-center gap-1 text-sm text-neutral-400 hover:text-white"
+              className="flex items-center gap-1 text-sm text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white"
             >
               Open public page
               <ExternalLink className="size-3.5" aria-hidden />
             </Link>
             <Button
               variant="outline"
-              className="border-neutral-600"
+              className="border-neutral-300 dark:border-neutral-600"
               onClick={() => setPreviewOpen(true)}
               aria-keyshortcuts="Alt+Shift+P"
             >
@@ -378,19 +378,19 @@ export function ClubPageEditor({
           </div>
         </div>
 
-        <p className="flex flex-wrap items-center gap-1.5 rounded-lg border border-neutral-700 bg-white/[0.03] px-3 py-2 text-sm text-neutral-300">
+        <p className="flex flex-wrap items-center gap-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-black/[0.03] dark:bg-white/[0.03] px-3 py-2 text-sm text-neutral-700 dark:text-neutral-300">
           Tip: press <Keys mac={isMac} /> anytime to see your page as students
           will. Press <Kbd>Esc</Kbd> to come back.
         </p>
 
         {noColumn && (
-          <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">
+          <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-200">
             Database update pending: you can edit About and the logo now.
             Photos, links and layout save after the clubs.page column is added.
           </p>
         )}
 
-        <ol className="grid grid-cols-2 gap-2 text-xs text-neutral-300 sm:grid-cols-4 lg:grid-cols-2">
+        <ol className="grid grid-cols-2 gap-2 text-xs text-neutral-700 dark:text-neutral-300 sm:grid-cols-4 lg:grid-cols-2">
           {[
             "Pick a layout below",
             "Add logo, about and photos",
@@ -399,7 +399,7 @@ export function ClubPageEditor({
           ].map((t, i) => (
             <li
               key={t}
-              className="flex items-center gap-2 rounded-lg border border-neutral-700 px-2.5 py-2"
+              className="flex items-center gap-2 rounded-lg border border-neutral-300 dark:border-neutral-700 px-2.5 py-2"
             >
               <span
                 className="grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold text-black"
@@ -425,11 +425,11 @@ export function ClubPageEditor({
                     onClick={() =>
                       setPage({ blocks: applyPreset(page.blocks, p) })
                     }
-                    className={`flex h-full w-full flex-col gap-2 rounded-lg border p-2 text-left transition-colors disabled:opacity-40 ${active ? "border-white bg-white/[0.06]" : "border-neutral-700 hover:border-neutral-500"}`}
+                    className={`flex h-full w-full flex-col gap-2 rounded-lg border p-2 text-left transition-colors disabled:opacity-40 ${active ? "border-black dark:border-white bg-black/[0.06] dark:bg-white/[0.06]" : "border-neutral-300 dark:border-neutral-700 hover:border-neutral-500"}`}
                   >
                     <PresetSketch preset={p} accent={page.accent} />
                     <span className="text-sm font-medium">{p.name}</span>
-                    <span className="text-[11px] leading-snug text-neutral-400">
+                    <span className="text-[11px] leading-snug text-neutral-600 dark:text-neutral-400">
                       {p.hint}
                     </span>
                   </button>
@@ -438,19 +438,19 @@ export function ClubPageEditor({
             })}
           </ul>
           {matchPreset(page.blocks) === null && (
-            <p className="mt-2 text-xs text-neutral-400">
+            <p className="mt-2 text-xs text-neutral-600 dark:text-neutral-400">
               Custom layout (you moved blocks yourself).
             </p>
           )}
         </Group>
 
         <Group title="Logo and cover">
-          <p className="text-xs text-neutral-400">
+          <p className="text-xs text-neutral-600 dark:text-neutral-400">
             Logo: square, 512 × 512 px. Cover: 21:9, 2100 × 900 px. Any other
             shape of cover shows whole, with blurred edges.
           </p>
           <div className="flex items-center gap-4">
-            <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border border-neutral-600 bg-white text-lg font-semibold text-black">
+            <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border border-neutral-300 dark:border-neutral-600 bg-white text-lg font-semibold text-black">
               {draft.avatar_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -470,7 +470,7 @@ export function ClubPageEditor({
             />
           </div>
           <div className="mt-3">
-            <div className="relative aspect-[21/9] overflow-hidden rounded-lg border border-neutral-700 bg-neutral-800">
+            <div className="relative aspect-[21/9] overflow-hidden rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800">
               {page.cover_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -479,7 +479,7 @@ export function ClubPageEditor({
                   className="size-full object-cover"
                 />
               ) : (
-                <p className="grid size-full place-items-center px-4 text-center text-xs text-neutral-400">
+                <p className="grid size-full place-items-center px-4 text-center text-xs text-neutral-600 dark:text-neutral-400">
                   No cover yet: your first gallery photo or event banner is
                   used.
                 </p>
@@ -496,7 +496,7 @@ export function ClubPageEditor({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="border-neutral-600"
+                  className="border-neutral-300 dark:border-neutral-600"
                   onClick={() => setPage({ cover_url: "" })}
                 >
                   Remove
@@ -517,7 +517,7 @@ export function ClubPageEditor({
             disabled={noColumn}
             onChange={(e) => setPage({ tagline: e.target.value })}
             placeholder="e.g. Building robots since 2018"
-            className="mt-1 border-neutral-600"
+            className="mt-1 border-neutral-300 dark:border-neutral-600"
           />
           <Label htmlFor="cp-about" className="mt-3 block text-sm">
             About the club
@@ -528,7 +528,7 @@ export function ClubPageEditor({
             onChange={(e) => setDraft({ ...draft, about: e.target.value })}
             rows={6}
             placeholder="What you do, who can join, what members get…"
-            className="mt-1 border-neutral-600"
+            className="mt-1 border-neutral-300 dark:border-neutral-600"
           />
         </Group>
 
@@ -571,7 +571,7 @@ export function ClubPageEditor({
                   setPage({ established: e.target.value.replace(/\D/g, "") })
                 }
                 placeholder="2018"
-                className="mt-1 h-9 border-neutral-600"
+                className="mt-1 h-9 border-neutral-300 dark:border-neutral-600"
               />
             </div>
           </div>
@@ -585,11 +585,11 @@ export function ClubPageEditor({
             disabled={noColumn}
             onChange={(e) => setPage({ president: e.target.value })}
             placeholder="Leave empty to use the President from Core team"
-            className="mt-1 h-9 border-neutral-600"
+            className="mt-1 h-9 border-neutral-300 dark:border-neutral-600"
           />
           <p className="mt-3 text-sm font-medium">
             Objectives{" "}
-            <span className="text-xs font-normal text-neutral-400">
+            <span className="text-xs font-normal text-neutral-600 dark:text-neutral-400">
               {page.objectives.length}/{LIMITS.objectives}
             </span>
           </p>
@@ -597,7 +597,7 @@ export function ClubPageEditor({
             <ol className="mt-2 flex flex-col gap-1.5">
               {page.objectives.map((o, i) => (
                 <li key={o} className="flex items-center gap-1 text-sm">
-                  <span className="w-5 shrink-0 text-xs text-neutral-500">
+                  <span className="w-5 shrink-0 text-xs text-neutral-600 dark:text-neutral-500">
                     {i + 1}.
                   </span>
                   <span className="min-w-0 flex-1">{o}</span>
@@ -641,11 +641,11 @@ export function ClubPageEditor({
                 }
               }}
               placeholder="e.g. Run a hands-on workshop every month"
-              className="h-9 border-neutral-600"
+              className="h-9 border-neutral-300 dark:border-neutral-600"
             />
             <Button
               variant="outline"
-              className="h-9 border-neutral-600"
+              className="h-9 border-neutral-300 dark:border-neutral-600"
               onClick={addObjective}
               disabled={noColumn || !objective.trim()}
               aria-label="Add objective"
@@ -672,11 +672,11 @@ export function ClubPageEditor({
                 }
               }}
               placeholder="e.g. Founded 2019"
-              className="border-neutral-600"
+              className="border-neutral-300 dark:border-neutral-600"
             />
             <Button
               variant="outline"
-              className="border-neutral-600"
+              className="border-neutral-300 dark:border-neutral-600"
               onClick={addHighlight}
               disabled={noColumn || !highlight.trim()}
               aria-label="Add highlight"
@@ -689,7 +689,7 @@ export function ClubPageEditor({
               {page.highlights.map((h) => (
                 <li
                   key={h}
-                  className="flex items-center gap-1 rounded-full border border-neutral-600 py-1 pl-3 pr-1 text-sm"
+                  className="flex items-center gap-1 rounded-full border border-neutral-300 dark:border-neutral-600 py-1 pl-3 pr-1 text-sm"
                 >
                   {h}
                   <button
@@ -700,7 +700,7 @@ export function ClubPageEditor({
                         highlights: page.highlights.filter((x) => x !== h),
                       })
                     }
-                    className="grid size-5 place-items-center rounded-full hover:bg-white/10"
+                    className="grid size-5 place-items-center rounded-full hover:bg-black/10 dark:hover:bg-white/10"
                   >
                     <X className="size-3" />
                   </button>
@@ -745,7 +745,7 @@ export function ClubPageEditor({
                         ),
                       })
                     }
-                    className="h-9 border-neutral-600"
+                    className="h-9 border-neutral-300 dark:border-neutral-600"
                   />
                   <IconBtn
                     label="Move up"
@@ -838,7 +838,7 @@ export function ClubPageEditor({
           <Button
             variant="outline"
             size="sm"
-            className="w-full border-dashed border-neutral-600"
+            className="w-full border-dashed border-neutral-300 dark:border-neutral-600"
             disabled={noColumn || page.past_events.length >= LIMITS.pastEvents}
             onClick={() => {
               setPage({
@@ -854,7 +854,7 @@ export function ClubPageEditor({
           </Button>
           {page.past_events.length > 0 &&
             !page.blocks.some((b) => b.type === "past" && b.visible) && (
-              <p className="mt-2 text-xs text-amber-300">
+              <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
                 The Past events block is hidden or removed, so students
                 won&apos;t see these. Add or show it in Layout.
               </p>
@@ -903,7 +903,7 @@ export function ClubPageEditor({
           <Button
             variant="outline"
             size="sm"
-            className="w-full border-dashed border-neutral-600"
+            className="w-full border-dashed border-neutral-300 dark:border-neutral-600"
             disabled={noColumn || page.team.length >= LIMITS.team}
             onClick={() => {
               setPage({
@@ -925,7 +925,7 @@ export function ClubPageEditor({
             Add team member
           </Button>
           {page.team.some((m) => !m.name.trim()) && (
-            <p className="mt-2 text-xs text-amber-300">
+            <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
               Members without a name are not saved.
             </p>
           )}
@@ -983,7 +983,7 @@ export function ClubPageEditor({
           <Button
             variant="outline"
             size="sm"
-            className="w-full border-dashed border-neutral-600"
+            className="w-full border-dashed border-neutral-300 dark:border-neutral-600"
             disabled={
               noColumn || page.achievements.length >= LIMITS.achievements
             }
@@ -1007,7 +1007,7 @@ export function ClubPageEditor({
             Add achievement
           </Button>
           {page.achievements.some((a) => !a.title.trim()) && (
-            <p className="mt-2 text-xs text-amber-300">
+            <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
               Achievements without a title are not saved.
             </p>
           )}
@@ -1032,7 +1032,7 @@ export function ClubPageEditor({
                 disabled={noColumn}
                 onChange={(e) => setLink(k, e.target.value)}
                 placeholder={ph}
-                className="mt-1 border-neutral-600"
+                className="mt-1 border-neutral-300 dark:border-neutral-600"
               />
             </div>
           ))}
@@ -1049,7 +1049,7 @@ export function ClubPageEditor({
                 aria-label={a.name}
                 aria-pressed={page.accent === a.hex}
                 title={a.name}
-                className={`size-8 rounded-full ring-offset-2 ring-offset-neutral-900 ${page.accent === a.hex ? "ring-2 ring-white" : ""}`}
+                className={`size-8 rounded-full ring-offset-2 ring-offset-white dark:ring-offset-neutral-900 ${page.accent === a.hex ? "ring-2 ring-black dark:ring-white" : ""}`}
                 style={{ background: a.hex }}
               />
             ))}
@@ -1070,13 +1070,13 @@ export function ClubPageEditor({
           />
         </Group>
 
-        <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-neutral-700 bg-neutral-900/95 p-3 backdrop-blur">
+        <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white/95 dark:bg-neutral-900/95 p-3 backdrop-blur">
           <GradientButton onClick={save} disabled={!dirty || busy !== null}>
             {busy === "save" ? "Saving…" : "Save club page"}
           </GradientButton>
           <Button
             variant="outline"
-            className="border-neutral-600"
+            className="border-neutral-300 dark:border-neutral-600"
             disabled={!dirty || busy !== null}
             onClick={() => {
               setDraft(saved);
@@ -1087,7 +1087,7 @@ export function ClubPageEditor({
           </Button>
           <Button
             variant="ghost"
-            className="text-neutral-400"
+            className="text-neutral-600 dark:text-neutral-400"
             disabled={busy !== null || noColumn}
             onClick={() =>
               setPage({
@@ -1101,13 +1101,15 @@ export function ClubPageEditor({
           {note && (
             <p
               role="status"
-              className={`w-full text-sm ${note.ok ? "text-emerald-400" : "text-red-400"}`}
+              className={`w-full text-sm ${note.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}`}
             >
               {note.text}
             </p>
           )}
           {!note && dirty && (
-            <p className="w-full text-xs text-neutral-400">Unsaved changes</p>
+            <p className="w-full text-xs text-neutral-600 dark:text-neutral-400">
+              Unsaved changes
+            </p>
           )}
         </div>
       </div>
@@ -1118,12 +1120,12 @@ export function ClubPageEditor({
           role="dialog"
           aria-modal="true"
           aria-label="Club page preview"
-          className="fixed inset-0 z-[200] flex flex-col bg-neutral-950/95 backdrop-blur"
+          className="fixed inset-0 z-[200] flex flex-col bg-white/95 dark:bg-neutral-950/95 backdrop-blur"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 dark:border-neutral-800 px-4 py-3">
             <div>
               <p className="text-sm font-semibold">Preview: {club.name}</p>
-              <p className="text-xs text-neutral-400">
+              <p className="text-xs text-neutral-600 dark:text-neutral-400">
                 {noColumn
                   ? "This is how students will see your page."
                   : "Hover a block, drag its ⋮⋮ grip to move it, even to the other column."}{" "}
@@ -1134,7 +1136,7 @@ export function ClubPageEditor({
               <div
                 role="group"
                 aria-label="Preview size"
-                className="flex rounded-lg border border-neutral-700 p-0.5"
+                className="flex rounded-lg border border-neutral-300 dark:border-neutral-700 p-0.5"
               >
                 {(
                   [
@@ -1147,7 +1149,7 @@ export function ClubPageEditor({
                     type="button"
                     aria-pressed={device === id}
                     onClick={() => setDevice(id)}
-                    className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs ${device === id ? "bg-white/10 text-white" : "text-neutral-400 hover:text-white"}`}
+                    className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs ${device === id ? "bg-black/10 dark:bg-white/10 text-black dark:text-white" : "text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white"}`}
                   >
                     <Icon className="size-3.5" aria-hidden />
                     {label}
@@ -1161,7 +1163,7 @@ export function ClubPageEditor({
               )}
               <Button
                 variant="outline"
-                className="border-neutral-600"
+                className="border-neutral-300 dark:border-neutral-600"
                 onClick={() => setPreviewOpen(false)}
                 autoFocus
               >
@@ -1172,7 +1174,7 @@ export function ClubPageEditor({
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-8">
             <div
-              className={`mx-auto ${device === "phone" ? "max-w-[400px] rounded-[28px] border-4 border-neutral-700 p-3" : "max-w-6xl"}`}
+              className={`mx-auto ${device === "phone" ? "max-w-[400px] rounded-[28px] border-4 border-neutral-300 dark:border-neutral-700 p-3" : "max-w-6xl"}`}
             >
               <ClubPageView
                 club={previewClub}
@@ -1241,10 +1243,14 @@ function Group({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-neutral-700 p-4">
+    <section className="rounded-xl border border-neutral-300 dark:border-neutral-700 p-4">
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <h3 className="font-semibold">{title}</h3>
-        {hint && <span className="text-xs text-neutral-400">{hint}</span>}
+        {hint && (
+          <span className="text-xs text-neutral-600 dark:text-neutral-400">
+            {hint}
+          </span>
+        )}
       </div>
       {children}
     </section>
@@ -1278,7 +1284,7 @@ function PastEventRow({
 }) {
   const id = `past-${index}`;
   return (
-    <li className="rounded-md border border-neutral-700 text-sm">
+    <li className="rounded-md border border-neutral-300 dark:border-neutral-700 text-sm">
       <div className="flex items-center gap-1 py-1 pl-3 pr-1.5">
         <button
           type="button"
@@ -1289,7 +1295,7 @@ function PastEventRow({
           <span className="block truncate font-medium">
             {ev.title || "Untitled event"}
           </span>
-          <span className="block text-xs text-neutral-400">
+          <span className="block text-xs text-neutral-600 dark:text-neutral-400">
             {ev.date || "No date"} · click to {open ? "close" : "edit"}
           </span>
         </button>
@@ -1310,9 +1316,12 @@ function PastEventRow({
         </IconBtn>
       </div>
       {open && (
-        <div className="grid gap-2 border-t border-neutral-700 p-3">
+        <div className="grid gap-2 border-t border-neutral-300 dark:border-neutral-700 p-3">
           <div>
-            <Label htmlFor={`${id}-title`} className="text-xs text-neutral-400">
+            <Label
+              htmlFor={`${id}-title`}
+              className="text-xs text-neutral-600 dark:text-neutral-400"
+            >
               Event name *
             </Label>
             <Input
@@ -1321,11 +1330,14 @@ function PastEventRow({
               maxLength={LIMITS.pastTitle}
               onChange={(e) => onChange({ title: e.target.value })}
               placeholder="e.g. Hackathon 2024"
-              className="mt-1 h-9 border-neutral-600"
+              className="mt-1 h-9 border-neutral-300 dark:border-neutral-600"
             />
           </div>
           <div>
-            <Label htmlFor={`${id}-date`} className="text-xs text-neutral-400">
+            <Label
+              htmlFor={`${id}-date`}
+              className="text-xs text-neutral-600 dark:text-neutral-400"
+            >
               Month
             </Label>
             <Input
@@ -1333,11 +1345,14 @@ function PastEventRow({
               type="month"
               value={ev.date}
               onChange={(e) => onChange({ date: e.target.value })}
-              className="mt-1 h-9 border-neutral-600"
+              className="mt-1 h-9 border-neutral-300 dark:border-neutral-600"
             />
           </div>
           <div>
-            <Label htmlFor={`${id}-desc`} className="text-xs text-neutral-400">
+            <Label
+              htmlFor={`${id}-desc`}
+              className="text-xs text-neutral-600 dark:text-neutral-400"
+            >
               What happened
             </Label>
             <Textarea
@@ -1347,11 +1362,14 @@ function PastEventRow({
               maxLength={LIMITS.pastDescription}
               onChange={(e) => onChange({ description: e.target.value })}
               placeholder="Who came, what you built, who won…"
-              className="mt-1 border-neutral-600"
+              className="mt-1 border-neutral-300 dark:border-neutral-600"
             />
           </div>
           <div>
-            <Label htmlFor={`${id}-link`} className="text-xs text-neutral-400">
+            <Label
+              htmlFor={`${id}-link`}
+              className="text-xs text-neutral-600 dark:text-neutral-400"
+            >
               Link (photos, post, report)
             </Label>
             <Input
@@ -1359,7 +1377,7 @@ function PastEventRow({
               value={ev.link}
               onChange={(e) => onChange({ link: e.target.value })}
               placeholder="instagram.com/p/…"
-              className="mt-1 h-9 border-neutral-600"
+              className="mt-1 h-9 border-neutral-300 dark:border-neutral-600"
             />
           </div>
           <div className="flex items-center gap-2">
@@ -1381,7 +1399,7 @@ function PastEventRow({
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-neutral-400"
+                className="text-neutral-600 dark:text-neutral-400"
                 onClick={() => onChange({ image: "" })}
               >
                 Remove photo
@@ -1392,7 +1410,7 @@ function PastEventRow({
             <Button
               variant="ghost"
               size="sm"
-              className="justify-self-start text-neutral-400"
+              className="justify-self-start text-neutral-600 dark:text-neutral-400"
               onClick={() => onMove(1)}
             >
               Move down
@@ -1426,7 +1444,7 @@ function RowHead({
         className="min-w-0 flex-1 text-left"
       >
         <span className="block truncate font-medium">{title}</span>
-        <span className="block text-xs text-neutral-400">
+        <span className="block text-xs text-neutral-600 dark:text-neutral-400">
           {sub} · click to {open ? "close" : "edit"}
         </span>
       </button>
@@ -1470,7 +1488,7 @@ function PhotoPick({
         <Button
           variant="ghost"
           size="sm"
-          className="text-neutral-400"
+          className="text-neutral-600 dark:text-neutral-400"
           onClick={onClear}
         >
           Remove photo
@@ -1503,7 +1521,7 @@ function TeamRow({
 }) {
   const id = `team-${index}`;
   return (
-    <li className="rounded-md border border-neutral-700 text-sm">
+    <li className="rounded-md border border-neutral-300 dark:border-neutral-700 text-sm">
       <RowHead
         title={m.name || "Unnamed member"}
         sub={m.position}
@@ -1520,9 +1538,12 @@ function TeamRow({
         </IconBtn>
       </RowHead>
       {open && (
-        <div className="grid gap-2 border-t border-neutral-700 p-3 sm:grid-cols-2">
+        <div className="grid gap-2 border-t border-neutral-300 dark:border-neutral-700 p-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <Label htmlFor={`${id}-name`} className="text-xs text-neutral-400">
+            <Label
+              htmlFor={`${id}-name`}
+              className="text-xs text-neutral-600 dark:text-neutral-400"
+            >
               Name *
             </Label>
             <Input
@@ -1530,11 +1551,14 @@ function TeamRow({
               value={m.name}
               maxLength={LIMITS.person}
               onChange={(e) => onChange({ name: e.target.value })}
-              className="mt-1 h-9 border-neutral-600"
+              className="mt-1 h-9 border-neutral-300 dark:border-neutral-600"
             />
           </div>
           <div>
-            <Label htmlFor={`${id}-pos`} className="text-xs text-neutral-400">
+            <Label
+              htmlFor={`${id}-pos`}
+              className="text-xs text-neutral-600 dark:text-neutral-400"
+            >
               Position
             </Label>
             <select
@@ -1553,7 +1577,10 @@ function TeamRow({
             </select>
           </div>
           <div>
-            <Label htmlFor={`${id}-year`} className="text-xs text-neutral-400">
+            <Label
+              htmlFor={`${id}-year`}
+              className="text-xs text-neutral-600 dark:text-neutral-400"
+            >
               Year
             </Label>
             <Input
@@ -1562,11 +1589,14 @@ function TeamRow({
               maxLength={LIMITS.year}
               onChange={(e) => onChange({ year: e.target.value })}
               placeholder="3rd year"
-              className="mt-1 h-9 border-neutral-600"
+              className="mt-1 h-9 border-neutral-300 dark:border-neutral-600"
             />
           </div>
           <div className="sm:col-span-2">
-            <Label htmlFor={`${id}-dept`} className="text-xs text-neutral-400">
+            <Label
+              htmlFor={`${id}-dept`}
+              className="text-xs text-neutral-600 dark:text-neutral-400"
+            >
               Department
             </Label>
             <Input
@@ -1575,7 +1605,7 @@ function TeamRow({
               maxLength={LIMITS.department}
               onChange={(e) => onChange({ department: e.target.value })}
               placeholder="CSE"
-              className="mt-1 h-9 border-neutral-600"
+              className="mt-1 h-9 border-neutral-300 dark:border-neutral-600"
             />
           </div>
           <div className="sm:col-span-2">
@@ -1620,7 +1650,7 @@ function AchievementRow({
   const id = `win-${index}`;
   const kind = ACHIEVEMENT_KINDS.find((k) => k.value === a.kind)?.label ?? "";
   return (
-    <li className="rounded-md border border-neutral-700 text-sm">
+    <li className="rounded-md border border-neutral-300 dark:border-neutral-700 text-sm">
       <RowHead
         title={a.title || "Untitled achievement"}
         sub={[kind, a.date].filter(Boolean).join(" · ")}
@@ -1644,9 +1674,12 @@ function AchievementRow({
         </IconBtn>
       </RowHead>
       {open && (
-        <div className="grid gap-2 border-t border-neutral-700 p-3 sm:grid-cols-2">
+        <div className="grid gap-2 border-t border-neutral-300 dark:border-neutral-700 p-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <Label htmlFor={`${id}-title`} className="text-xs text-neutral-400">
+            <Label
+              htmlFor={`${id}-title`}
+              className="text-xs text-neutral-600 dark:text-neutral-400"
+            >
               Title *
             </Label>
             <Input
@@ -1655,11 +1688,14 @@ function AchievementRow({
               maxLength={LIMITS.achievementTitle}
               onChange={(e) => onChange({ title: e.target.value })}
               placeholder="e.g. 1st place, Smart India Hackathon 2025"
-              className="mt-1 h-9 border-neutral-600"
+              className="mt-1 h-9 border-neutral-300 dark:border-neutral-600"
             />
           </div>
           <div>
-            <Label htmlFor={`${id}-kind`} className="text-xs text-neutral-400">
+            <Label
+              htmlFor={`${id}-kind`}
+              className="text-xs text-neutral-600 dark:text-neutral-400"
+            >
               Type
             </Label>
             <select
@@ -1678,7 +1714,10 @@ function AchievementRow({
             </select>
           </div>
           <div>
-            <Label htmlFor={`${id}-date`} className="text-xs text-neutral-400">
+            <Label
+              htmlFor={`${id}-date`}
+              className="text-xs text-neutral-600 dark:text-neutral-400"
+            >
               Month
             </Label>
             <Input
@@ -1686,11 +1725,14 @@ function AchievementRow({
               type="month"
               value={a.date}
               onChange={(e) => onChange({ date: e.target.value })}
-              className="mt-1 h-9 border-neutral-600"
+              className="mt-1 h-9 border-neutral-300 dark:border-neutral-600"
             />
           </div>
           <div className="sm:col-span-2">
-            <Label htmlFor={`${id}-desc`} className="text-xs text-neutral-400">
+            <Label
+              htmlFor={`${id}-desc`}
+              className="text-xs text-neutral-600 dark:text-neutral-400"
+            >
               Details
             </Label>
             <Textarea
@@ -1700,7 +1742,7 @@ function AchievementRow({
               maxLength={LIMITS.achievementDescription}
               onChange={(e) => onChange({ description: e.target.value })}
               placeholder="Who took part, what it was for…"
-              className="mt-1 border-neutral-600"
+              className="mt-1 border-neutral-300 dark:border-neutral-600"
             />
           </div>
           <div className="sm:col-span-2">
@@ -1716,7 +1758,7 @@ function AchievementRow({
             <Button
               variant="ghost"
               size="sm"
-              className="justify-self-start text-neutral-400"
+              className="justify-self-start text-neutral-600 dark:text-neutral-400"
               onClick={() => onMove(1)}
             >
               Move down
@@ -1746,7 +1788,7 @@ function PresetSketch({
   return (
     <span
       aria-hidden
-      className="grid h-14 grid-cols-[1fr_2fr] gap-1.5 rounded-md bg-neutral-800 p-1.5"
+      className="grid h-14 grid-cols-[1fr_2fr] gap-1.5 rounded-md bg-neutral-100 dark:bg-neutral-800 p-1.5"
     >
       <span className="flex flex-col gap-1">
         <span className="block h-3 rounded-sm bg-neutral-600" />
@@ -1762,7 +1804,7 @@ function PresetSketch({
 
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="rounded border border-neutral-600 bg-neutral-800 px-1.5 py-0.5 font-mono text-[11px] text-neutral-200">
+    <kbd className="rounded border border-neutral-300 dark:border-neutral-600 bg-neutral-100 dark:bg-neutral-800 px-1.5 py-0.5 font-mono text-[11px] text-neutral-800 dark:text-neutral-200">
       {children}
     </kbd>
   );

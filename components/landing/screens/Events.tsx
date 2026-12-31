@@ -41,7 +41,7 @@ const EVENTS: MiniEvent[] = [
     venue: "Venue TBA",
     blurb: "Campus-wide culturals, showcases and stage nights.",
     upcoming: true,
-    poster: "/events/equniox.png",
+    poster: "/events/equniox.webp",
   },
   {
     title: "Hustle Mania",

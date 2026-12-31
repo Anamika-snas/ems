@@ -292,7 +292,7 @@ export function ManageEvents() {
         </p>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-[var(--dz-border)]">
+      <div className="relative overflow-x-auto rounded-xl border border-[var(--dz-border)]">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">
@@ -961,7 +961,7 @@ function ResultsBody({ event }: { event: AdminEvent }) {
         {winners.length === 0 ? (
           <p className="text-[var(--dz-muted)]">No winners declared yet.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-[var(--dz-border)]">
+          <div className="relative overflow-x-auto rounded-lg border border-[var(--dz-border)]">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">
@@ -1008,7 +1008,7 @@ function ResultsBody({ event }: { event: AdminEvent }) {
         {attendees.length === 0 ? (
           <p className="text-[var(--dz-muted)]">No attendance list sent yet.</p>
         ) : (
-          <div className="max-h-80 overflow-auto rounded-lg border border-[var(--dz-border)]">
+          <div className="relative max-h-80 overflow-auto rounded-lg border border-[var(--dz-border)]">
             <table className="w-full">
               <thead className="sticky top-0 bg-[var(--dz-surface-1,#0e0f2a)]">
                 <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">

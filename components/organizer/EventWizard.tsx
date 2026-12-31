@@ -1113,10 +1113,7 @@ export function EventWizard({ eventId }: { eventId?: string }) {
             {field("event_scope", "Event type", select("event_scope", SCOPES))}
             <div>
               <p className="og-label">Organising club</p>
-              <p
-                className="og-input flex items-center opacity-80"
-                aria-readonly
-              >
+              <p className="og-input flex items-center opacity-80">
                 {clubName || "Your club"}
               </p>
               <p className="og-sub mt-1 text-xs">

@@ -792,7 +792,7 @@ export default function ProfilePage() {
             <h2 className="text-base font-semibold">Student council members</h2>
             {councilActions("student", () => openStudentModal())}
           </div>
-          <div className="og-paper overflow-x-auto">
+          <div className="relative og-paper overflow-x-auto">
             <table className="og-table min-w-[900px]">
               <thead>
                 <tr>
@@ -863,7 +863,7 @@ export default function ProfilePage() {
             <h2 className="text-base font-semibold">Faculty council members</h2>
             {councilActions("faculty", () => openFacultyModal())}
           </div>
-          <div className="og-paper overflow-x-auto">
+          <div className="relative og-paper overflow-x-auto">
             <table className="og-table min-w-[900px]">
               <thead>
                 <tr>

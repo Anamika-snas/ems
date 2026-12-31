@@ -40,12 +40,12 @@ export default function CalendarTable({
   const router = useRouter();
 
   return (
-    <Card className="border-neutral-700">
+    <Card className="border-neutral-300 dark:border-neutral-700">
       <CardHeader>
         <CardTitle className="text-2xl">My Event Calendar</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -73,7 +73,7 @@ export default function CalendarTable({
                 <TableRow>
                   <TableCell
                     colSpan={9}
-                    className="text-center text-neutral-400 py-8"
+                    className="text-center text-neutral-600 dark:text-neutral-400 py-8"
                   >
                     Loading calendar events...
                   </TableCell>
@@ -82,7 +82,7 @@ export default function CalendarTable({
                 <TableRow>
                   <TableCell
                     colSpan={9}
-                    className="text-center text-neutral-400 py-8"
+                    className="text-center text-neutral-600 dark:text-neutral-400 py-8"
                   >
                     No events added to calendar yet. Add IIC events from the IIC
                     Events tab.
@@ -101,7 +101,7 @@ export default function CalendarTable({
                       <TableCell>
                         <div>
                           <p className="font-semibold">{event.name}</p>
-                          <p className="text-xs text-neutral-500">
+                          <p className="text-xs text-neutral-600 dark:text-neutral-500">
                             {event.quarter && event.semester && (
                               <span>
                                 {capitalize(event.semester)} -{" "}
@@ -109,7 +109,7 @@ export default function CalendarTable({
                               </span>
                             )}
                           </p>
-                          <p className="text-xs text-neutral-500">
+                          <p className="text-xs text-neutral-600 dark:text-neutral-500">
                             Type:{" "}
                             {event.event_type === "paid" ? "Paid" : "Free"}
                           </p>
@@ -120,7 +120,7 @@ export default function CalendarTable({
                           variant="outline"
                           size="sm"
                           onClick={() => onViewEvent(event)}
-                          className="border-neutral-600"
+                          className="border-neutral-300 dark:border-neutral-600"
                         >
                           <Eye className="w-4 h-4" />
                         </Button>
@@ -156,7 +156,7 @@ export default function CalendarTable({
                         <Button
                           variant="outline"
                           size="sm"
-                          className="border-neutral-600"
+                          className="border-neutral-300 dark:border-neutral-600"
                           disabled
                         >
                           <FileDown className="w-4 h-4" />

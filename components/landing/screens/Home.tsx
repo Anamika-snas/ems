@@ -15,7 +15,7 @@ const tiles = [
   {
     name: "Equinox",
     caption: "CIE · E-Summit",
-    poster: "/events/equniox.png",
+    poster: "/events/equniox.webp",
   },
   {
     name: "Hustle Mania",

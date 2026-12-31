@@ -330,7 +330,7 @@ function Row({
           />
         )}
       </span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
         {n.href ? (
           <Link
             href={n.href}

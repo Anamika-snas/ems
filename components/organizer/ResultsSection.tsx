@@ -593,7 +593,7 @@ function WinnersPanel({
 
       {status === "ready" && (
         <form onSubmit={save} aria-busy={saving}>
-          <div className="og-paper overflow-x-auto">
+          <div className="relative og-paper overflow-x-auto">
             <table className="og-table">
               <thead>
                 <tr>

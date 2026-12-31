@@ -14,7 +14,7 @@ export default function FacultyIicPage() {
         <h1 className="mt-1 text-2xl font-semibold leading-tight tracking-[-0.02em] sm:text-[28px]">
           IIC calendar
         </h1>
-        <p className="mt-1.5 text-sm text-zinc-400">
+        <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">
           Plan and track IIC activities by semester and quarter.
         </p>
       </div>

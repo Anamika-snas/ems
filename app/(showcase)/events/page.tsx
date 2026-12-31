@@ -183,6 +183,23 @@ function EventsView() {
           onPrev={spotlight.length > 1 ? () => step(-1) : undefined}
           onNext={spotlight.length > 1 ? () => step(1) : undefined}
         />
+      ) : status === "loading" ? (
+        // Same size as the banner and type cards, so nothing jumps on load.
+        <div>
+          <h1 className="sr-only">Events</h1>
+          <div
+            aria-hidden
+            className="og-skel aspect-square rounded-2xl min-[641px]:aspect-[21/9] xl:aspect-[31/9]"
+          />
+          <div aria-hidden className="mt-6 flex gap-4 overflow-hidden pt-10">
+            {[0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="og-skel aspect-square min-w-[170px] max-w-[300px] flex-1"
+              />
+            ))}
+          </div>
+        </div>
       ) : (
         <header>
           <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] sm:text-[28px]">
@@ -302,7 +319,7 @@ function EventsView() {
                 setType(null);
                 set({ ...NO_FILTERS, sort: f.sort });
               }}
-              className="flex h-10 items-center gap-1 px-2 text-sm text-zinc-300 hover:text-white"
+              className="flex h-10 items-center gap-1 px-2 text-sm text-zinc-700 dark:text-zinc-300 hover:text-black dark:hover:text-white"
             >
               <X className="size-3.5" aria-hidden />
               Clear filters
@@ -335,7 +352,7 @@ function EventsView() {
             />
           </div>
         ) : visible.length === 0 ? (
-          <p className="dz-panel mt-3 p-6 text-ui text-zinc-400">
+          <p className="dz-panel mt-3 p-6 text-ui text-zinc-600 dark:text-zinc-400">
             No events match. Try another filter or search.
           </p>
         ) : (

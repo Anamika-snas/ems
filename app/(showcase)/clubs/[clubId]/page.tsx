@@ -105,7 +105,10 @@ export default function ClubPage() {
 
   if (isLoading)
     return (
-      <p role="status" className="py-24 text-center text-ui text-zinc-400">
+      <p
+        role="status"
+        className="py-24 text-center text-ui text-zinc-600 dark:text-zinc-400"
+      >
         Loading club…
       </p>
     );
@@ -122,7 +125,7 @@ export default function ClubPage() {
     return (
       <div className="dz-panel mx-auto mt-10 flex max-w-md flex-col items-center gap-3 p-8 text-center">
         <p className="font-semibold">Club not found</p>
-        <p className="text-ui text-zinc-400">
+        <p className="text-ui text-zinc-600 dark:text-zinc-400">
           It may have been renamed or is no longer active.
         </p>
         <Link href="/clubs" className="dz-btn dz-btn--ghost">

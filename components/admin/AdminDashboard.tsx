@@ -65,7 +65,7 @@ export function AdminDashboard() {
   const maxCat = Math.max(1, ...data.byCategory.map((c) => c.events));
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map(([label, value, href]) => {
           const body = (
@@ -95,7 +95,7 @@ export function AdminDashboard() {
         })}
       </ul>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="rounded-xl border border-[var(--dz-border)] p-4">
           <h2 className="mb-3 text-sm font-semibold">Events by stage</h2>
           <ul className="grid gap-2">

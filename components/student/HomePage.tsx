@@ -156,6 +156,7 @@ export function HomePage() {
 
   return (
     <div className="flex flex-1 flex-col">
+      <h1 className="sr-only">Discover events and clubs</h1>
       <section aria-label="Featured events">
         {status === "loading" ? (
           <div className="mx-auto w-[min(1040px,calc(100%-32px))]">
@@ -164,12 +165,7 @@ export function HomePage() {
         ) : hero.length > 0 ? (
           <Carousel count={hero.length} label="Featured events" autoMs={6000}>
             {hero.map((e, i) => (
-              <Link
-                key={e.id}
-                href={`/events/${e.id}`}
-                className="st-slide"
-                aria-label={`${e.name}, ${formatEventDate(e.start_datetime)}`}
-              >
+              <Link key={e.id} href={`/events/${e.id}`} className="st-slide">
                 <Poster event={e} prefer="21:9" phone="1x1" eager={i === 0} />
                 <div className="st-slide-copy">
                   {phaseOf(e, now) === "live" ? (

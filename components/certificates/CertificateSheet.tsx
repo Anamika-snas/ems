@@ -104,7 +104,7 @@ export function CertificateSheet({ c }: { c: SheetData }) {
             {c.participant_name}
           </p>
           {c.roll_no && (
-            <p className="mt-[0.4cqw] font-mono text-[1.4cqw] tracking-wider opacity-60">
+            <p className="mt-[0.4cqw] font-mono text-[1.4cqw] tracking-wider opacity-75">
               {c.roll_no}
             </p>
           )}
@@ -141,7 +141,7 @@ export function CertificateSheet({ c }: { c: SheetData }) {
               className="absolute right-[5cqw] top-[5cqw] size-[8cqw] bg-white"
             />
           )}
-          <p className="absolute bottom-[3.4cqw] left-0 right-0 text-center font-mono text-[1cqw] opacity-55">
+          <p className="absolute bottom-[3.4cqw] left-0 right-0 text-center font-mono text-[1cqw] opacity-75">
             {c.serial}
             {c.issued_at && <> · Issued {fmt(c.issued_at)}</>}
             {c.verify_url && <> · Verify at {c.verify_url}</>}

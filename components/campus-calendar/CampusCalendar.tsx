@@ -163,6 +163,9 @@ function MonthView({
   onOpen: (e: DiscoverEvent) => void;
 }) {
   const days = monthGrid(date);
+  const weeks = Array.from({ length: days.length / 7 }, (_, i) =>
+    days.slice(i * 7, i * 7 + 7)
+  );
   const tone = monthTone(date);
   const monthEvents = events
     .filter(
@@ -249,72 +252,78 @@ function MonthView({
           aria-label={format(date, "MMMM yyyy")}
           className="mt-5 grid grid-cols-7 gap-1"
         >
-          {WEEKDAYS.map((d) => (
-            <div
-              key={d}
-              role="columnheader"
-              className="cc-eyebrow pb-1 text-center"
-            >
-              {d}
-            </div>
-          ))}
-          {days.map((day) => {
-            const list = eventsOn(events, day).sort(
-              (a, b) => time(a) - time(b)
-            );
-            const isSel = isSameDay(day, selected);
-            return (
+          <div role="row" className="contents">
+            {WEEKDAYS.map((d) => (
               <div
-                key={day.toISOString()}
-                role="gridcell"
-                aria-selected={isSel}
-                data-outside={!isSameMonth(day, date)}
-                data-selected={isSel}
-                className="cc-day flex min-h-[52px] min-w-0 flex-col gap-1 p-1 sm:min-h-[84px]"
+                key={d}
+                role="columnheader"
+                className="cc-eyebrow pb-1 text-center"
               >
-                <button
-                  type="button"
-                  onClick={() => onSelect(day)}
-                  aria-label={`${format(day, "EEEE d MMMM")}${
-                    list.length
-                      ? `, ${list.length} event${list.length === 1 ? "" : "s"}`
-                      : ""
-                  }`}
-                  className={`grid size-7 place-items-center self-center rounded-full text-sm font-medium tabular-nums sm:self-start ${
-                    isToday(day) ? "cc-today-ring" : ""
-                  }`}
-                >
-                  {format(day, "d")}
-                </button>
-                {/* Phones: dots. Larger screens: up to two labels. */}
-                {list.length > 0 && (
-                  <div className="flex justify-center gap-0.5 sm:hidden">
-                    {list.slice(0, 3).map((e) => (
-                      <span
-                        key={e.id}
-                        aria-hidden
-                        className={`cc-dot cc-cat-${calCategory(e)} size-1.5 rounded-full`}
-                      />
-                    ))}
-                  </div>
-                )}
-                <div className="hidden flex-col gap-0.5 sm:flex">
-                  {list.slice(0, 2).map((e) => (
-                    <EventChip key={e.id} event={e} onOpen={onOpen} />
-                  ))}
-                  {list.length > 2 && (
+                {d}
+              </div>
+            ))}
+          </div>
+          {weeks.map((week) => (
+            <div key={week[0].toISOString()} role="row" className="contents">
+              {week.map((day) => {
+                const list = eventsOn(events, day).sort(
+                  (a, b) => time(a) - time(b)
+                );
+                const isSel = isSameDay(day, selected);
+                return (
+                  <div
+                    key={day.toISOString()}
+                    role="gridcell"
+                    aria-selected={isSel}
+                    data-outside={!isSameMonth(day, date)}
+                    data-selected={isSel}
+                    className="cc-day flex min-h-[52px] min-w-0 flex-col gap-1 p-1 sm:min-h-[84px]"
+                  >
                     <button
                       type="button"
                       onClick={() => onSelect(day)}
-                      className="text-left text-[11px] font-medium text-[var(--cc-muted)] hover:text-[var(--cc-text)] hover:underline"
+                      aria-label={`${format(day, "EEEE d MMMM")}${
+                        list.length
+                          ? `, ${list.length} event${list.length === 1 ? "" : "s"}`
+                          : ""
+                      }`}
+                      className={`grid size-7 place-items-center self-center rounded-full text-sm font-medium tabular-nums sm:self-start ${
+                        isToday(day) ? "cc-today-ring" : ""
+                      }`}
                     >
-                      +{list.length - 2} more
+                      {format(day, "d")}
                     </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+                    {/* Phones: dots. Larger screens: up to two labels. */}
+                    {list.length > 0 && (
+                      <div className="flex justify-center gap-0.5 sm:hidden">
+                        {list.slice(0, 3).map((e) => (
+                          <span
+                            key={e.id}
+                            aria-hidden
+                            className={`cc-dot cc-cat-${calCategory(e)} size-1.5 rounded-full`}
+                          />
+                        ))}
+                      </div>
+                    )}
+                    <div className="hidden flex-col gap-0.5 sm:flex">
+                      {list.slice(0, 2).map((e) => (
+                        <EventChip key={e.id} event={e} onOpen={onOpen} />
+                      ))}
+                      {list.length > 2 && (
+                        <button
+                          type="button"
+                          onClick={() => onSelect(day)}
+                          className="text-left text-[11px] font-medium text-[var(--cc-muted)] hover:text-[var(--cc-text)] hover:underline"
+                        >
+                          +{list.length - 2} more
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
         </div>
       </div>
     </div>

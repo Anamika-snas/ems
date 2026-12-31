@@ -346,7 +346,7 @@ export function EventCalendarAdmin({
       {!api.data ? (
         <Loading />
       ) : view === "month" ? (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <div className="grid min-w-[700px] grid-cols-7 gap-px overflow-hidden rounded-xl border border-[var(--dz-border)] bg-[var(--dz-border)]">
             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
               <div

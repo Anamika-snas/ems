@@ -132,7 +132,7 @@ export function ManageSelfHostedEvents() {
       )}
 
       <Card className="bg-[var(--dz-surface-1)] border-[var(--dz-border)]">
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="border-b border-[var(--dz-border)]">

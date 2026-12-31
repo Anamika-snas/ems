@@ -34,34 +34,37 @@ export default function IICEventFilters({
   isLoadingClubs,
 }: IICEventFiltersProps) {
   return (
-    <div className="flex gap-4 mb-6">
+    <div className="flex flex-wrap gap-4 mb-6">
       {/* Semester / Quarter */}
       <Select value={selectedSemester} onValueChange={onSemesterChange}>
-        <SelectTrigger className="w-64 bg-neutral-800 border-neutral-700 text-white">
+        <SelectTrigger
+          aria-label="Semester and quarter"
+          className="w-full sm:w-64 bg-neutral-100 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-black dark:text-white"
+        >
           <SelectValue placeholder="Select Semester" />
         </SelectTrigger>
-        <SelectContent className="bg-neutral-800 border-neutral-700">
+        <SelectContent className="bg-neutral-100 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700">
           <SelectItem
             value="semester-1-quarter-1"
-            className="text-white hover:bg-neutral-700"
+            className="text-black dark:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700"
           >
             Semester 1 - Quarter 1
           </SelectItem>
           <SelectItem
             value="semester-1-quarter-2"
-            className="text-white hover:bg-neutral-700"
+            className="text-black dark:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700"
           >
             Semester 1 - Quarter 2
           </SelectItem>
           <SelectItem
             value="semester-2-quarter-3"
-            className="text-white hover:bg-neutral-700"
+            className="text-black dark:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700"
           >
             Semester 2 - Quarter 3
           </SelectItem>
           <SelectItem
             value="semester-2-quarter-4"
-            className="text-white hover:bg-neutral-700"
+            className="text-black dark:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700"
           >
             Semester 2 - Quarter 4
           </SelectItem>
@@ -73,22 +76,28 @@ export default function IICEventFilters({
         value={selectedClubId || "all"}
         onValueChange={(v) => onClubChange(v === "all" ? "" : v)}
       >
-        <SelectTrigger className="w-72 bg-neutral-800 border-neutral-700 text-white">
+        <SelectTrigger
+          aria-label="Club"
+          className="w-full sm:w-72 bg-neutral-100 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-black dark:text-white"
+        >
           <SelectValue
             placeholder={
               isLoadingClubs ? "Loading clubs..." : "Filter by Club (All)"
             }
           />
         </SelectTrigger>
-        <SelectContent className="bg-neutral-800 border-neutral-700">
-          <SelectItem value="all" className="text-white hover:bg-neutral-700">
+        <SelectContent className="bg-neutral-100 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700">
+          <SelectItem
+            value="all"
+            className="text-black dark:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700"
+          >
             All Clubs
           </SelectItem>
           {clubs.map((c) => (
             <SelectItem
               key={c.id}
               value={c.id}
-              className="text-white hover:bg-neutral-700"
+              className="text-black dark:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700"
             >
               <div className="flex items-center gap-2">
                 <Avatar className="h-6 w-6">
@@ -105,13 +114,14 @@ export default function IICEventFilters({
       </Select>
 
       {/* Search */}
-      <div className="relative flex-1 max-w-md">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 h-4 w-4" />
+      <div className="relative w-full max-w-md sm:w-auto sm:flex-1">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-600 dark:text-neutral-400 h-4 w-4" />
         <Input
+          aria-label="Search by title"
           placeholder="Search Title"
           value={searchTerm}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="pl-10 bg-neutral-800 border-neutral-700 text-white placeholder:text-neutral-400"
+          className="pl-10 bg-neutral-100 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-black dark:text-white placeholder:text-neutral-600 dark:placeholder:text-neutral-400"
         />
       </div>
     </div>

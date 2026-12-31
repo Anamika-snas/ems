@@ -81,7 +81,10 @@ export function ChangePassword() {
     const err = fieldErrors[name];
     return (
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={id} className="text-ui font-medium text-zinc-300">
+        <label
+          htmlFor={id}
+          className="text-ui font-medium text-zinc-700 dark:text-zinc-300"
+        >
           {label}
         </label>
         <input
@@ -125,7 +128,7 @@ export function ChangePassword() {
         <h2 id={`${ids}-title`} className="text-lg font-semibold">
           Change password
         </h2>
-        <p className="mt-1 text-ui text-zinc-400">
+        <p className="mt-1 text-ui text-zinc-600 dark:text-zinc-400">
           Enter your current password, then choose a new one.
         </p>
       </div>

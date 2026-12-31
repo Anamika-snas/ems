@@ -48,7 +48,7 @@ export function RoleGate({
       >
         <ShieldAlert className="size-6 text-[var(--danger)]" aria-hidden />
         <p className="font-semibold">We couldn&apos;t check your access</p>
-        <p className="text-ui text-zinc-400">
+        <p className="text-ui text-zinc-600 dark:text-zinc-400">
           Your account role didn&apos;t load. Reload the page to try again.
         </p>
       </div>
@@ -56,7 +56,10 @@ export function RoleGate({
   }
 
   return (
-    <div role="status" className="py-16 text-center text-ui text-zinc-400">
+    <div
+      role="status"
+      className="py-16 text-center text-ui text-zinc-600 dark:text-zinc-400"
+    >
       Checking access…
     </div>
   );

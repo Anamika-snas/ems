@@ -69,7 +69,7 @@ export default function CreateIICEventDialog({
         else onOpenChange(true);
       }}
     >
-      <DialogContent className="bg-neutral-900 text-white border-neutral-800">
+      <DialogContent className="bg-white dark:bg-neutral-900 text-black dark:text-white border-neutral-200 dark:border-neutral-800">
         <DialogHeader>
           <DialogTitle>Create IIC Event</DialogTitle>
         </DialogHeader>
@@ -77,57 +77,87 @@ export default function CreateIICEventDialog({
         <div className="space-y-4 py-2">
           {/* Title */}
           <div className="space-y-2">
-            <label className="text-sm text-neutral-300">Title</label>
+            <label
+              htmlFor="iic-title"
+              className="text-sm text-neutral-700 dark:text-neutral-300"
+            >
+              Title
+            </label>
             <Input
+              id="iic-title"
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
-              className="bg-neutral-800 border-neutral-700 text-white"
+              className="bg-neutral-100 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-black dark:text-white"
               placeholder="Enter event title"
             />
           </div>
 
           {/* Description */}
           <div className="space-y-2">
-            <label className="text-sm text-neutral-300">Description</label>
+            <label
+              htmlFor="iic-description"
+              className="text-sm text-neutral-700 dark:text-neutral-300"
+            >
+              Description
+            </label>
             <Input
+              id="iic-description"
               value={form.description}
               onChange={(e) =>
                 setForm({ ...form, description: e.target.value })
               }
-              className="bg-neutral-800 border-neutral-700 text-white"
+              className="bg-neutral-100 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-black dark:text-white"
               placeholder="Enter event description"
             />
           </div>
 
           {/* Semester & Quarter */}
           <div className="space-y-2">
-            <label className="text-sm text-neutral-300">
+            <label
+              htmlFor="iic-semester"
+              className="text-sm text-neutral-700 dark:text-neutral-300"
+            >
               Semester and Quarter
             </label>
             <Select
               value={form.semesterQuarter}
               onValueChange={(v) => setForm({ ...form, semesterQuarter: v })}
             >
-              <SelectTrigger className="bg-neutral-800 border-neutral-700 text-white">
+              <SelectTrigger
+                id="iic-semester"
+                className="bg-neutral-100 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-black dark:text-white"
+              >
                 <SelectValue placeholder="Select semester and quarter" />
               </SelectTrigger>
-              <SelectContent className="bg-neutral-800 border-neutral-700">
-                <SelectItem value="semester-1-quarter-1" className="text-white">
+              <SelectContent className="bg-neutral-100 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700">
+                <SelectItem
+                  value="semester-1-quarter-1"
+                  className="text-black dark:text-white"
+                >
                   Semester 1 - Quarter 1
                 </SelectItem>
-                <SelectItem value="semester-1-quarter-2" className="text-white">
+                <SelectItem
+                  value="semester-1-quarter-2"
+                  className="text-black dark:text-white"
+                >
                   Semester 1 - Quarter 2
                 </SelectItem>
-                <SelectItem value="semester-2-quarter-3" className="text-white">
+                <SelectItem
+                  value="semester-2-quarter-3"
+                  className="text-black dark:text-white"
+                >
                   Semester 2 - Quarter 3
                 </SelectItem>
-                <SelectItem value="semester-2-quarter-4" className="text-white">
+                <SelectItem
+                  value="semester-2-quarter-4"
+                  className="text-black dark:text-white"
+                >
                   Semester 2 - Quarter 4
                 </SelectItem>
               </SelectContent>
             </Select>
             {form.semesterQuarter && (
-              <p className="text-sm text-blue-400 mt-2">
+              <p className="text-sm text-blue-700 dark:text-blue-400 mt-2">
                 📅 Date Range: {getDateRange(form.semesterQuarter)}
               </p>
             )}
@@ -135,24 +165,32 @@ export default function CreateIICEventDialog({
 
           {/* Club */}
           <div className="space-y-2">
-            <label className="text-sm text-neutral-300">Club</label>
+            <label
+              htmlFor="iic-club"
+              className="text-sm text-neutral-700 dark:text-neutral-300"
+            >
+              Club
+            </label>
             <Select
               value={form.clubId}
               onValueChange={(v) => setForm({ ...form, clubId: v })}
             >
-              <SelectTrigger className="bg-neutral-800 border-neutral-700 text-white">
+              <SelectTrigger
+                id="iic-club"
+                className="bg-neutral-100 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-black dark:text-white"
+              >
                 <SelectValue
                   placeholder={
                     isLoadingClubs ? "Loading clubs..." : "Select a club"
                   }
                 />
               </SelectTrigger>
-              <SelectContent className="bg-neutral-800 border-neutral-700">
+              <SelectContent className="bg-neutral-100 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700">
                 {clubs.map((c) => (
                   <SelectItem
                     key={c.id}
                     value={c.id}
-                    className="text-white hover:cursor-pointer"
+                    className="text-black dark:text-white hover:cursor-pointer"
                   >
                     <div className="flex items-center gap-2">
                       <Avatar className="h-8 w-8">
@@ -169,9 +207,15 @@ export default function CreateIICEventDialog({
             </Select>
           </div>
 
-          {submitError && <p className="text-sm text-red-400">{submitError}</p>}
+          {submitError && (
+            <p className="text-sm text-red-700 dark:text-red-400">
+              {submitError}
+            </p>
+          )}
           {submitSuccess && (
-            <p className="text-sm text-green-400">{submitSuccess}</p>
+            <p className="text-sm text-green-700 dark:text-green-400">
+              {submitSuccess}
+            </p>
           )}
         </div>
 
@@ -179,7 +223,7 @@ export default function CreateIICEventDialog({
           <Button
             variant="ghost"
             onClick={handleClose}
-            className="text-neutral-300"
+            className="text-neutral-700 dark:text-neutral-300"
           >
             Cancel
           </Button>

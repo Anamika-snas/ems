@@ -8,6 +8,7 @@ import { ErrorState } from "@/components/discover/LoadStates";
 import { Masonry } from "@/components/shell/Masonry";
 import { clubGradient, clubHue } from "@/lib/clubs/cover";
 import { MyClubs } from "@/components/clubs/MyClubs";
+import { ClubsNetworkBackground } from "@/components/clubs/ClubsNetworkBackground";
 import { SafeImg } from "@/components/student/SafeImg";
 import {
   friendlyError,
@@ -223,167 +224,170 @@ export default function ClubsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] sm:text-[28px]">
-            Clubs
-          </h1>
-          <p className="mt-1.5 text-sm text-[var(--og-muted)]">
-            Clubs and communities across campus, from code and robotics to
-            debate and service.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/calendar" className="og-ghost">
-            <CalendarPlus className="size-4" aria-hidden /> Calendar
-          </Link>
-          <Link href="/events" className="og-btn">
-            Browse events
-          </Link>
-        </div>
-      </header>
-
-      <MyClubs />
-
-      <section aria-labelledby="all-clubs">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="all-clubs" className="text-lg font-semibold">
-            All clubs
-            <span className="ml-2 text-sm font-normal text-[var(--dz-muted)]">
-              {visible.length} of {clubs.length}
-            </span>
-          </h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="relative">
-              <span className="sr-only">Search clubs</span>
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--dz-faint)]"
-                aria-hidden
-              />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search clubs"
-                className="dz-input w-52 pl-9 pr-3"
-              />
-            </label>
-            <label>
-              <span className="sr-only">Activity</span>
-              <select
-                value={activity}
-                onChange={(e) => setActivity(e.target.value as Activity)}
-                className="dz-input px-2"
-                disabled={!stats}
-              >
-                <option value="all">Any activity</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-              </select>
-            </label>
-            <label>
-              <span className="sr-only">Sort</span>
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value as Sort)}
-                className="dz-input px-2"
-              >
-                {SORTS.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+    <div className="relative">
+      <ClubsNetworkBackground />
+      <div className="relative z-10 flex flex-col gap-8">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] sm:text-[28px]">
+              Clubs
+            </h1>
+            <p className="mt-1.5 text-sm text-[var(--og-muted)]">
+              Clubs and communities across campus, from code and robotics to
+              debate and service.
+            </p>
           </div>
-        </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/calendar" className="og-ghost">
+              <CalendarPlus className="size-4" aria-hidden /> Calendar
+            </Link>
+            <Link href="/events" className="og-btn">
+              Browse events
+            </Link>
+          </div>
+        </header>
 
-        <div
-          role="group"
-          aria-label="Category"
-          className="dz-scroll -mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1"
-        >
-          {["all", ...CLUB_CATEGORIES].map((c) => {
-            const n = c === "all" ? clubs.length : (counts.get(c) ?? 0);
-            const on = category === c;
-            return (
-              <button
-                key={c}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setCategory(c)}
-                className={`dz-chip !h-8 shrink-0 !px-3 transition-colors ${
-                  on
-                    ? "!border-[var(--dz-text)] !text-[var(--dz-text)]"
-                    : "hover:!text-[var(--dz-text)]"
-                }`}
-              >
-                {c === "all" ? "All" : c}
-                <span className="text-[var(--dz-faint)]">{n}</span>
-              </button>
-            );
-          })}
-        </div>
+        <MyClubs />
 
-        {failed && (
-          <p className="mt-3 text-xs text-[var(--dz-muted)]">
-            Member and event counts couldn&apos;t load right now.
-          </p>
-        )}
+        <section aria-labelledby="all-clubs">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 id="all-clubs" className="text-lg font-semibold">
+              All clubs
+              <span className="ml-2 text-sm font-normal text-[var(--dz-muted)]">
+                {visible.length} of {clubs.length}
+              </span>
+            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="relative">
+                <span className="sr-only">Search clubs</span>
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--dz-faint)]"
+                  aria-hidden
+                />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search clubs"
+                  className="dz-input w-52 pl-9 pr-3"
+                />
+              </label>
+              <label>
+                <span className="sr-only">Activity</span>
+                <select
+                  value={activity}
+                  onChange={(e) => setActivity(e.target.value as Activity)}
+                  className="dz-input px-2"
+                  disabled={!stats}
+                >
+                  <option value="all">Any activity</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </label>
+              <label>
+                <span className="sr-only">Sort</span>
+                <select
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value as Sort)}
+                  className="dz-input px-2"
+                >
+                  {SORTS.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </div>
 
-        {status === "loading" ? (
           <div
-            role="status"
-            aria-label="Loading clubs"
-            className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4"
+            role="group"
+            aria-label="Category"
+            className="dz-scroll -mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1"
           >
-            {Array.from({ length: 8 }, (_, i) => (
-              <div
-                key={i}
-                className="dz-card h-[236px] animate-pulse bg-[var(--dz-surface-2)]"
-              />
-            ))}
+            {["all", ...CLUB_CATEGORIES].map((c) => {
+              const n = c === "all" ? clubs.length : (counts.get(c) ?? 0);
+              const on = category === c;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setCategory(c)}
+                  className={`dz-chip !h-8 shrink-0 !px-3 transition-colors ${
+                    on
+                      ? "!border-[var(--dz-text)] !text-[var(--dz-text)]"
+                      : "hover:!text-[var(--dz-text)]"
+                  }`}
+                >
+                  {c === "all" ? "All" : c}
+                  <span className="text-[var(--dz-faint)]">{n}</span>
+                </button>
+              );
+            })}
           </div>
-        ) : status === "error" ? (
-          <ErrorState
-            className="mt-4"
-            title="Clubs didn't load"
-            message={friendlyError(error)}
-            onRetry={retry}
-          />
-        ) : visible.length === 0 ? (
-          <div className="dz-panel mt-4 flex flex-wrap items-center justify-between gap-3 p-6 text-ui text-[var(--dz-muted)]">
-            No clubs match these filters.
-            <button
-              type="button"
-              className="dz-btn dz-btn--ghost h-9"
-              onClick={clear}
-            >
-              Clear filters
-            </button>
-          </div>
-        ) : (
-          <div className="mt-4">
-            <Masonry className="grid-cols-[repeat(auto-fill,minmax(240px,1fr))]">
-              {visible.map((c) => (
-                <ClubCard key={c.id} club={c} />
-              ))}
-            </Masonry>
-          </div>
-        )}
-      </section>
 
-      <p className="text-sm text-[var(--dz-muted)]">
-        Want to start a new club?{" "}
-        <Link
-          href="/clubs/request"
-          className="text-[var(--dz-accent)] hover:underline"
-        >
-          Send a request to the college
-        </Link>
-        .
-      </p>
+          {failed && (
+            <p className="mt-3 text-xs text-[var(--dz-muted)]">
+              Member and event counts couldn&apos;t load right now.
+            </p>
+          )}
+
+          {status === "loading" ? (
+            <div
+              role="status"
+              aria-label="Loading clubs"
+              className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4"
+            >
+              {Array.from({ length: 8 }, (_, i) => (
+                <div
+                  key={i}
+                  className="dz-card h-[236px] animate-pulse bg-[var(--dz-surface-2)]"
+                />
+              ))}
+            </div>
+          ) : status === "error" ? (
+            <ErrorState
+              className="mt-4"
+              title="Clubs didn't load"
+              message={friendlyError(error)}
+              onRetry={retry}
+            />
+          ) : visible.length === 0 ? (
+            <div className="dz-panel mt-4 flex flex-wrap items-center justify-between gap-3 p-6 text-ui text-[var(--dz-muted)]">
+              No clubs match these filters.
+              <button
+                type="button"
+                className="dz-btn dz-btn--ghost h-9"
+                onClick={clear}
+              >
+                Clear filters
+              </button>
+            </div>
+          ) : (
+            <div className="mt-4">
+              <Masonry className="grid-cols-[repeat(auto-fill,minmax(240px,1fr))]">
+                {visible.map((c) => (
+                  <ClubCard key={c.id} club={c} />
+                ))}
+              </Masonry>
+            </div>
+          )}
+        </section>
+
+        <p className="text-sm text-[var(--dz-muted)]">
+          Want to start a new club?{" "}
+          <Link
+            href="/clubs/request"
+            className="text-[var(--dz-accent)] hover:underline"
+          >
+            Send a request to the college
+          </Link>
+          .
+        </p>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Calendar, CalendarDays, Home, Users } from "lucide-react";
+import { CalendarCheck, Ellipsis, Gauge, Home, Ticket } from "lucide-react";
 
 /** iOS status bar; the middle stays clear for the dynamic island. */
 export function StatusBar() {
@@ -41,15 +41,16 @@ export function StatusBar() {
 
 const TABS = [
   { label: "Home", Icon: Home },
-  { label: "Events", Icon: CalendarDays },
-  { label: "Clubs", Icon: Users },
-  { label: "Calendar", Icon: Calendar },
+  { label: "Dashboard", Icon: Gauge },
+  { label: "Events", Icon: Ticket },
+  { label: "My events", Icon: CalendarCheck },
+  { label: "More", Icon: Ellipsis },
 ] as const;
 
 export type TabName = (typeof TABS)[number]["label"];
 
-/** The student app's bottom tab bar, one tab lit. */
-export function TabBar({ active }: { active: TabName }) {
+/** The student app's bottom tab bar (components/shell/AppShell.tsx). */
+export function TabBar({ active }: { active?: TabName }) {
   return (
     <div className="relative flex h-[66px] shrink-0 items-start justify-around border-t border-white/[0.08] bg-[#0e0e13] px-[8px] pt-[9px]">
       {TABS.map(({ label, Icon }) => (
@@ -66,7 +67,7 @@ export function TabBar({ active }: { active: TabName }) {
   );
 }
 
-/** A 390x844 phone screen: status bar, body, optional tab bar. */
+/** A 390x844 phone screen: status bar, top bar, body, tab bar. */
 export function Frame({
   tab,
   children,
@@ -80,19 +81,21 @@ export function Frame({
       className="flex h-full w-full flex-col overflow-hidden bg-[#0b0b0f] text-[#ececf1]"
     >
       <StatusBar />
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+      <TopBar />
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden [&>*]:shrink-0">
         {children}
       </div>
-      {tab && <TabBar active={tab} />}
+      <TabBar active={tab} />
     </div>
   );
 }
 
-/** Top bar with the EMS wordmark, bell and avatar. */
-export function TopBar() {
+/** Top bar with the EMS mark, bell and avatar. */
+function TopBar() {
   return (
     <div className="flex h-[46px] shrink-0 items-center justify-between px-[16px]">
-      <span className="text-[15px] font-bold tracking-tight">
+      <span className="flex items-center text-[15px] font-bold tracking-tight">
+        <span className="mr-[8px] size-[18px] bg-current [mask:url(/ems/mark.svg)_center/contain_no-repeat]" />
         EMS<span className="font-semibold text-[#7d7d8a]">.MLRIT</span>
       </span>
       <div className="flex items-center gap-[10px]">

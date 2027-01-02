@@ -17,7 +17,7 @@ export function PageBackdrop() {
   return (
     <SeasonSky
       calm={/^\/club(\/|$)/.test(path)}
-      full={/^\/(events|clubs|calendar)(\/|$)/.test(path)}
+      full={/^\/(discover|events|clubs|calendar)(\/|$)/.test(path)}
     />
   );
 }

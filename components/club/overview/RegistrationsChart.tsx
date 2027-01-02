@@ -118,17 +118,20 @@ export function RegistrationsChart({
         <span>Today</span>
       </div>
 
-      <table className="sr-only">
-        <caption>Registrations per day, last {days} days</caption>
-        <tbody>
-          {data.map((d) => (
-            <tr key={d.day}>
-              <th scope="row">{label(d.day)}</th>
-              <td>{d.count}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* A table ignores sr-only's 1px width, so the wrapper carries it. */}
+      <div className="sr-only">
+        <table>
+          <caption>Registrations per day, last {days} days</caption>
+          <tbody>
+            {data.map((d) => (
+              <tr key={d.day}>
+                <th scope="row">{label(d.day)}</th>
+                <td>{d.count}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Widget>
   );
 }

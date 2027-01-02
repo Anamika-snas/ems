@@ -12,6 +12,7 @@
  */
 
 import { z } from "zod";
+import { isRealDate } from "@/lib/utils/real-date";
 import { normalizeRoll, parseRoll } from "@/lib/college/roll";
 
 // ---------------------------------------------------------------------------
@@ -32,9 +33,20 @@ const isoDatetime = (label: string) =>
     .string()
     .trim()
     .min(1, `${label} is required`)
-    .refine((s) => !isNaN(Date.parse(s)), {
+    .refine(isRealDate, {
       message: `${label} must be a valid ISO-8601 datetime`,
     });
+
+/**
+ * A new password. bcrypt reads only the first 72 bytes, so a longer one is
+ * refused instead of being cut without a word.
+ */
+const newPassword = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .refine((p) => new TextEncoder().encode(p).length <= 72, {
+    message: "Password is too long (72 characters at most)",
+  });
 
 /** Positive integer — used for participant counts, budgets, etc. */
 const positiveInt = (label: string) =>
@@ -73,10 +85,7 @@ export const registerSchema = z.object({
     .toLowerCase()
     .email("Invalid email address")
     .min(1, "Email is required"),
-  password: z
-    .string()
-    .min(8, "Password must be at least 8 characters")
-    .max(128, "Password is too long"),
+  password: newPassword,
   full_name: z.string().trim().min(1, "Full name is required").max(100),
 });
 
@@ -177,6 +186,9 @@ export const patchMeSchema = z.strictObject(
       .trim()
       .max(20, "Phone number too long")
       .regex(/^[+\d\s\-().]*$/, "Phone number contains invalid characters")
+      .refine((p) => p === "" || p.replace(/\D/g, "").length >= 10, {
+        message: "Enter a full phone number (at least 10 digits)",
+      })
       .nullable()
       .optional(),
     /** Class section (A, B, C…). Roll, branch and year come from the email. */
@@ -274,11 +286,7 @@ export type AdminUpdateEventInput = z.infer<typeof adminUpdateEventSchema>;
 export const adminCreateClubSchema = z.strictObject({
   name: z.string().trim().min(2, "Club name is too short").max(80),
   email: z.string().trim().toLowerCase().email("Invalid email address"),
-  password: z
-    .string()
-    .min(8, "Password must be at least 8 characters")
-    .max(128, "Password is too long")
-    .optional(),
+  password: newPassword.optional(),
   about: z.string().trim().max(500).optional(),
 });
 
@@ -308,10 +316,7 @@ export type AdminUpdateUserInput = z.infer<typeof adminUpdateUserSchema>;
 export const changePasswordSchema = z
   .object({
     current_password: z.string().min(1, "Current password is required"),
-    new_password: z
-      .string()
-      .min(8, "Password must be at least 8 characters")
-      .max(128, "Password is too long"),
+    new_password: newPassword,
   })
   .refine((v) => v.new_password !== v.current_password, {
     message: "New password must be different from the current one",

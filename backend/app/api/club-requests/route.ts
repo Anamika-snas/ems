@@ -21,13 +21,14 @@ import {
   forbidden,
   ok,
   serverError,
+  SIGNED_OUT,
   unauthorized,
   validationError,
 } from "@/lib/api/response";
 
 export async function GET() {
   const actor = await getActor();
-  if (!actor) return unauthorized("Not authenticated");
+  if (!actor) return unauthorized(SIGNED_OUT);
   const { data, error } = await supabaseAdmin
     .from("club_requests")
     .select(REQUEST_COLUMNS)
@@ -43,7 +44,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   const actor = await getActor();
-  if (!actor) return unauthorized("Not authenticated");
+  if (!actor) return unauthorized(SIGNED_OUT);
   if (actor.role === "club" || actor.role === "admin")
     return forbidden("Students and faculty can request a new club");
 

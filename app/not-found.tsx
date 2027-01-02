@@ -5,7 +5,11 @@ export const metadata = { title: "Page not found — EMS.MLRIT" };
 /** Any address that matches no page. */
 export default function NotFound() {
   return (
-    <div className="grid min-h-screen place-content-center justify-items-center gap-3 bg-white px-6 text-center text-zinc-900 dark:bg-[#0b0b0f] dark:text-zinc-100">
+    <main
+      id="main"
+      tabIndex={-1}
+      className="outline-none grid min-h-screen place-content-center justify-items-center gap-3 bg-white px-6 text-center text-zinc-900 dark:bg-[#0b0b0f] dark:text-zinc-100"
+    >
       <p className="text-sm font-medium text-zinc-600 dark:text-zinc-400">
         404
       </p>
@@ -29,6 +33,6 @@ export default function NotFound() {
           Browse events
         </Link>
       </div>
-    </div>
+    </main>
   );
 }

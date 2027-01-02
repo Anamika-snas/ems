@@ -14,6 +14,7 @@ import {
 } from "@/lib/student/season";
 import { useAmbience } from "./event-ambience";
 import { useThemeMode } from "./usePosterPalette";
+import { FESTIVALS, WEATHERS } from "./season/mood";
 import { holdSky, setSky, TALL } from "./season/stage";
 import "./season/pictures.css";
 import "./season-sky.css";
@@ -25,11 +26,14 @@ const THEME_FADE_MS = 1000;
 const PICK_EVENT = "ems:season-pick";
 const DEV = process.env.NODE_ENV !== "production";
 
-/** Dev only: four buttons to look at every season (and "today"). */
+/** Dev only: look at every season, weather and festival (and "today"). */
 function DevSeasonPicker({ current }: { current: Season }) {
   const pick = (value: Season | null) => {
     if (value) window.localStorage.setItem("ems:season", value);
-    else window.localStorage.removeItem("ems:season");
+    else {
+      window.localStorage.removeItem("ems:season");
+      window.localStorage.removeItem("ems:mood");
+    }
     window.dispatchEvent(new Event(PICK_EVENT));
   };
   return (
@@ -51,6 +55,18 @@ function DevSeasonPicker({ current }: { current: Season }) {
       <button type="button" onClick={() => pick(null)}>
         today
       </button>
+      {[...WEATHERS, ...FESTIVALS].map((n) => (
+        <button
+          key={n}
+          type="button"
+          onClick={() => {
+            window.localStorage.setItem("ems:mood", n);
+            window.dispatchEvent(new Event(PICK_EVENT));
+          }}
+        >
+          {n}
+        </button>
+      ))}
     </div>
   );
 }

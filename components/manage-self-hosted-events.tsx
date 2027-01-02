@@ -11,8 +11,10 @@ import {
   ReviewDialog,
   type ReviewEvent,
 } from "@/components/admin/ReviewDialog";
+import { day } from "@/components/admin/kit";
 import { db } from "@/lib/data/client";
 import { useSessionLoading, useSessionState } from "@/lib/session-state";
+import { stackLabels } from "@/lib/stack-labels";
 type DBEvent = ReviewEvent & {
   start_datetime: string;
   additional_details?: string | null;
@@ -61,6 +63,7 @@ export function ManageSelfHostedEvents() {
     true
   );
   const [actionError, setActionError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [reload, setReload] = useState(0);
   const [selectedEvent, setSelectedEvent] = useState<DBEvent | null>(null);
 
@@ -81,7 +84,9 @@ export function ManageSelfHostedEvents() {
       setLoading(false);
       if (error) {
         logger.error("Failed to load events:", error.message);
+        setLoadFailed(true);
       } else {
+        setLoadFailed(false);
         // Supabase typing sometimes infers related tables as arrays; cast safely
         setEvents(data as unknown as DBEvent[]);
       }
@@ -131,9 +136,19 @@ export function ManageSelfHostedEvents() {
         </p>
       )}
 
-      <Card className="bg-[var(--dz-surface-1)] border-[var(--dz-border)]">
+      <Card className="bg-[var(--dz-surface-1)] border-[var(--dz-border)] text-[var(--dz-text)]">
         <div className="relative overflow-x-auto">
-          <table className="w-full">
+          <table
+            className="w-full tbl-stack"
+            style={stackLabels([
+              "Club",
+              "Event Details",
+              "Date & Attendees",
+              "Budget",
+              "Status",
+              "Actions",
+            ])}
+          >
             <thead>
               <tr className="border-b border-[var(--dz-border)]">
                 <th className="text-left p-4 text-[var(--dz-text)] font-medium">
@@ -163,7 +178,9 @@ export function ManageSelfHostedEvents() {
                     colSpan={6}
                     className="p-8 text-center text-sm text-[var(--dz-muted)]"
                   >
-                    No events here.
+                    {loadFailed
+                      ? "These events didn't load. Reload the page to try again."
+                      : "No events here."}
                   </td>
                 </tr>
               )}
@@ -212,7 +229,7 @@ export function ManageSelfHostedEvents() {
                   <td className="p-4">
                     <div>
                       <div className="text-[var(--dz-text)] text-sm">
-                        {new Date(event.start_datetime).toLocaleDateString()}
+                        {day(event.start_datetime)}
                       </div>
                       <div className="text-[var(--dz-muted)] text-xs">
                         {event.estimated_participants ?? 0} attendees
@@ -224,7 +241,7 @@ export function ManageSelfHostedEvents() {
                       {event.estimated_budget !== null &&
                       event.estimated_budget !== undefined &&
                       event.estimated_budget !== ""
-                        ? `₹${Number(event.estimated_budget).toLocaleString()}`
+                        ? `₹${Number(event.estimated_budget).toLocaleString("en-IN")}`
                         : "—"}
                     </div>
                   </td>

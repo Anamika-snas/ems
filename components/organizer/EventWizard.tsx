@@ -1516,7 +1516,7 @@ export function EventWizard({ eventId }: { eventId?: string }) {
         {note && (
           <p
             role={note.kind === "err" ? "alert" : "status"}
-            className={`og-note mt-6 ${note.kind === "err" ? "og-note--err" : "og-note--ok"}`}
+            className={`og-note sticky bottom-4 z-10 mt-6 max-md:bottom-[calc(var(--nav-h)+8px)] ${note.kind === "err" ? "og-note--err" : "og-note--ok"}`}
           >
             {note.text}
           </p>

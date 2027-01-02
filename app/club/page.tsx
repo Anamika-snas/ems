@@ -35,9 +35,11 @@ export default function ClubEventsPage() {
     selfEvents,
     calendarEvents,
     isLoading,
+    error,
     addToCalendar,
     removeFromCalendar,
     removeFromCalendarById,
+    fetchEvents,
     isEventInCalendar,
   } = useClubEvents(authStatus === "loading" ? null : sessionUserId);
 
@@ -107,10 +109,14 @@ export default function ClubEventsPage() {
 
         {/* Heading row */}
         <div
-          className="og-rise mt-8 flex flex-wrap items-end justify-between gap-4"
+          className="og-rise mt-5 flex flex-wrap items-end justify-between gap-3 md:mt-8 md:gap-4"
           style={{ ["--i" as string]: 1 }}
         >
-          <div role="tablist" aria-label="Sections" className="flex gap-5">
+          <div
+            role="tablist"
+            aria-label="Sections"
+            className="flex gap-5 max-md:-mx-[16px] max-md:w-[calc(100%+32px)] max-md:items-center max-md:overflow-x-auto max-md:px-[16px] max-md:[scrollbar-width:none] max-md:[&>button]:min-h-11 max-md:[&>button]:shrink-0 max-md:[&>button]:whitespace-nowrap"
+          >
             {VIEWS.map((v) => (
               <button
                 key={v.id}
@@ -149,17 +155,30 @@ export default function ClubEventsPage() {
           )}
         </div>
 
+        {error && (
+          <p role="alert" className="og-note og-note--err mt-5">
+            {error}
+            <button
+              type="button"
+              onClick={() => fetchEvents()}
+              className="ml-auto underline"
+            >
+              Retry
+            </button>
+          </p>
+        )}
+
         {/* Your events */}
         {view === "events" && (
           <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {when === "active" && (
               <Link
                 href="/club/event/create"
-                className="og-create og-rise min-h-[210px]"
+                className="og-create og-rise min-h-16 sm:min-h-[210px]"
                 style={{ ["--i" as string]: 2 }}
               >
-                <span className="flex flex-col items-center gap-3">
-                  <span className="og-create-plus">
+                <span className="flex items-center gap-3 sm:flex-col">
+                  <span className="og-create-plus max-sm:!size-9">
                     <Plus className="size-6" aria-hidden />
                   </span>
                   <span className="text-sm font-medium">Create event</span>
@@ -179,8 +198,8 @@ export default function ClubEventsPage() {
                     <EventPosterCard event={event} />
                   </div>
                 ))}
-            {!eventsLoading && shown.length === 0 && (
-              <p className="og-sub col-span-full py-6">
+            {!eventsLoading && !error && shown.length === 0 && (
+              <p className="og-sub col-span-full py-4 md:py-6">
                 {q
                   ? `No ${when} events match “${query.trim()}”.`
                   : when === "active"
@@ -198,8 +217,8 @@ export default function ClubEventsPage() {
               [0, 1, 2].map((i) => (
                 <div key={i} className="og-skel min-h-[210px]" />
               ))
-            ) : shownIic.length === 0 ? (
-              <p className="og-sub col-span-full py-6">
+            ) : error && !shownIic.length ? null : shownIic.length === 0 ? (
+              <p className="og-sub col-span-full py-4 md:py-6">
                 {q
                   ? "No IIC activities match your search."
                   : "No IIC activities yet."}

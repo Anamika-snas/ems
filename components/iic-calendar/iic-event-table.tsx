@@ -10,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { stackLabels } from "@/lib/stack-labels";
 import { CheckCircle2, Eye, Trash2, XCircle } from "lucide-react";
 import type { IICEventData } from "./types";
 
@@ -34,7 +35,17 @@ export default function IICEventTable({
 }: IICEventTableProps) {
   return (
     <div className="bg-white dark:bg-neutral-900 rounded-lg border border-neutral-200 dark:border-neutral-800">
-      <Table>
+      <Table
+        className="tbl-stack tbl-act"
+        style={stackLabels([
+          "Event Title",
+          "Semester",
+          "Quarter",
+          "Assigned Club",
+          "Report Submitted",
+          "Actions",
+        ])}
+      >
         <TableHeader>
           <TableRow className="border-neutral-200 dark:border-neutral-800">
             <TableHead className="text-black dark:text-white font-semibold">
@@ -101,12 +112,12 @@ export default function IICEventTable({
                 </TableCell>
                 <TableCell className="text-center">
                   {event.has_report ? (
-                    <div className="flex items-center justify-center gap-1 text-green-600 dark:text-green-400">
+                    <div className="flex items-center justify-center gap-1 max-md:justify-start text-green-600 dark:text-green-400">
                       <CheckCircle2 className="w-5 h-5" />
                       <span className="text-sm">Yes</span>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-center gap-1 text-red-600 dark:text-red-400">
+                    <div className="flex items-center justify-center gap-1 max-md:justify-start text-red-600 dark:text-red-400">
                       <XCircle className="w-5 h-5" />
                       <span className="text-sm">No</span>
                     </div>
@@ -120,6 +131,7 @@ export default function IICEventTable({
                       onClick={() => onViewReport(event.id)}
                       className="text-black dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800"
                       title="View Event Report"
+                      aria-label={`View report for ${event.title}`}
                     >
                       <Eye className="w-4 h-4" />
                     </Button>
@@ -129,6 +141,7 @@ export default function IICEventTable({
                       onClick={() => onDeleteEvent(event.id)}
                       className="text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950"
                       title="Delete Event"
+                      aria-label={`Delete ${event.title}`}
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>

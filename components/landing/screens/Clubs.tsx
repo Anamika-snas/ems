@@ -10,7 +10,7 @@ const STATS = [
 /** A club profile: follow, join, upcoming events, notices, recruitment. */
 export function ClubsScreen() {
   return (
-    <Frame tab="Clubs">
+    <Frame tab="More">
       <div className="relative h-[132px] shrink-0 overflow-hidden bg-[linear-gradient(135deg,#251c4b,#352c78_60%,#4b3fa8)]">
         <span className="absolute bottom-[8px] right-[14px] text-[60px] font-bold leading-none text-white/[0.1]">
           CODE
@@ -36,7 +36,7 @@ export function ClubsScreen() {
         <dl className="mt-[12px] grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.08]">
           {STATS.map(([k, v]) => (
             <div key={k} className="bg-[#131319] px-[10px] py-[8px]">
-              <dt className="text-[9.5px] text-[#85858f]">{k}</dt>
+              <dt className="text-[10px] text-[#85858f]">{k}</dt>
               <dd className="text-[17px] font-semibold tabular-nums">{v}</dd>
             </div>
           ))}

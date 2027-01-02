@@ -11,10 +11,13 @@ import {
   CLUB_STATUS_TONE,
   type ClubStatus,
 } from "@/lib/admin/governance";
+import { SafeImg } from "@/components/student/SafeImg";
+import { clubLogo } from "@/components/discover/types";
 import { CLUB_CATEGORIES } from "@/lib/clubs/page-settings";
 import type { AdminClub } from "@/types/api";
 import { AddClubForm } from "./AddClubForm";
 import {
+  asModal,
   Alert,
   Field,
   Loading,
@@ -74,7 +77,7 @@ export function ClubsManager() {
       <AddClubForm onCreated={clubs.reload} />
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="relative min-w-56 flex-1 sm:max-w-xs">
+        <label className="relative min-w-[min(14rem,100%)] flex-1 sm:max-w-xs">
           <span className="sr-only">Search clubs</span>
           <Search
             className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[var(--dz-muted)]"
@@ -101,7 +104,7 @@ export function ClubsManager() {
               }`}
             >
               {s === "all" ? "All" : CLUB_STATUS_LABEL[s]}
-              <span className="ml-1 tabular-nums opacity-70">
+              <span className="ml-1 tabular-nums">
                 {s === "all" ? clubs.data!.clubs.length : (counts[s] ?? 0)}
               </span>
             </button>
@@ -126,18 +129,16 @@ export function ClubsManager() {
           <tr key={c.id}>
             <td>
               <div className="flex items-center gap-3">
-                {c.avatar_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={c.avatar_url}
-                    alt=""
-                    className="size-8 shrink-0 rounded-md object-cover"
-                  />
-                ) : (
-                  <span className="grid size-8 shrink-0 place-items-center rounded-md bg-[var(--dz-surface-2)] text-xs font-semibold text-[var(--dz-muted)]">
-                    {(c.name ?? "?").slice(0, 2).toUpperCase()}
-                  </span>
-                )}
+                <SafeImg
+                  src={c.avatar_url || clubLogo(c.name ?? "")}
+                  alt=""
+                  className="size-8 shrink-0 rounded-md object-cover"
+                  fallback={
+                    <span className="grid size-8 shrink-0 place-items-center rounded-md bg-[var(--dz-surface-2)] text-xs font-semibold text-[var(--dz-muted)]">
+                      {(c.name ?? "?").slice(0, 2).toUpperCase()}
+                    </span>
+                  }
+                />
                 <div className="min-w-0">
                   <p className="font-medium text-[var(--dz-text)]">
                     {c.name || "Unnamed club"}
@@ -260,15 +261,18 @@ function ManagePanel({
     status !== club.status && CLUB_STATUS_NEEDS_REASON.includes(status);
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={asModal}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
       aria-label={`Manage ${club.name}`}
-      className="fixed inset-0 z-50 flex justify-end bg-black/50"
+      className="fixed inset-0 m-0 flex size-full max-h-none max-w-none justify-end bg-black/50 text-[var(--dz-text)]"
       onClick={onClose}
     >
       <div
-        className="h-full w-full max-w-xl overflow-y-auto border-l border-[var(--dz-border)] bg-[var(--dz-bg)] p-6"
+        className="h-full w-full max-w-xl overflow-y-auto border-l border-[var(--dz-border)] bg-[var(--dz-bg)] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-5 flex items-start justify-between gap-3">
@@ -285,7 +289,7 @@ function ManagePanel({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-md p-1 text-[var(--dz-muted)] hover:bg-[var(--dz-surface-1)]"
+            className="rounded-md p-1 max-md:-mr-2 max-md:-mt-2 max-md:p-3 text-[var(--dz-muted)] hover:bg-[var(--dz-surface-1)]"
           >
             <X className="size-5" />
           </button>
@@ -476,6 +480,6 @@ function ManagePanel({
           </Button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

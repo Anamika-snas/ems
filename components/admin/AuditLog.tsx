@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import type { AuditRow } from "@/types/api";
 import { Alert, Loading, inputCls, selectCls, when } from "./kit";
 import { useSessionState } from "@/lib/session-state";
+import { stackLabels } from "@/lib/stack-labels";
 
 type Change = { before: unknown; after: unknown };
 
@@ -142,7 +143,7 @@ export function AuditLog() {
 
   return (
     <div className="grid gap-4">
-      <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-4">
         <label className="relative sm:col-span-3 lg:col-span-2">
           <span className="sr-only">Search loaded entries</span>
           <Search
@@ -182,7 +183,7 @@ export function AuditLog() {
           onChange={(e) => setF({ ...f, actor: e.target.value })}
           className={inputCls}
         />
-        <div className="flex gap-1">
+        <div className="flex min-w-0 gap-1 max-[400px]:flex-col max-[400px]:gap-2 sm:col-span-2">
           <input
             type="date"
             aria-label="From"
@@ -217,7 +218,10 @@ export function AuditLog() {
         <Loading />
       ) : (
         <div className="relative overflow-x-auto rounded-lg border border-[var(--dz-border)]">
-          <table className="w-full min-w-[760px] text-sm">
+          <table
+            className="w-full min-w-[760px] text-sm tbl-stack"
+            style={stackLabels(["When", "Who", "Action", "Change"])}
+          >
             <thead>
               <tr className="border-b border-[var(--dz-border)] text-left text-xs text-[var(--dz-muted)]">
                 <th className="p-3 font-medium">When</th>

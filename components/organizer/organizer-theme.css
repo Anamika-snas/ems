@@ -62,7 +62,7 @@
   background: var(--og-ink-2);
 }
 :root:not(.dark) .og .og-rail-btn:hover,
-:root:not(.dark) .og .og-rail-btn[aria-current="page"] {
+:root:not(.dark) .og .og-rail-btn[aria-current] {
   color: var(--og-text);
   background: rgba(15, 15, 20, 0.05);
 }
@@ -188,10 +188,10 @@
   background: #fff;
 }
 :root:not(.dark) .og .st-dots button {
-  background: rgba(15, 15, 20, 0.15);
+  background-color: rgba(15, 15, 20, 0.15);
 }
 :root:not(.dark) .og .st-dots button[aria-current="true"] {
-  background: var(--og-violet-2);
+  background-color: var(--og-violet-2);
 }
 :root:not(.dark) .og .st-orb span:first-child {
   box-shadow: 0 0 0 1px var(--og-line-strong);

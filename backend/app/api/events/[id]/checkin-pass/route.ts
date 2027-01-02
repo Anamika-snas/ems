@@ -10,7 +10,13 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/options";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { eventIdSchema } from "@/lib/api/schemas";
-import { badRequest, notFound, ok, unauthorized } from "@/lib/api/response";
+import {
+  badRequest,
+  notFound,
+  ok,
+  SIGNED_OUT,
+  unauthorized,
+} from "@/lib/api/response";
 import { checkinToken } from "@/lib/events/checkin-token";
 import { statusOf } from "@/lib/events/live-stats";
 import { attendedAt } from "@/lib/student/records";
@@ -22,7 +28,7 @@ export async function GET(_req: Request, { params }: RouteContext) {
   if (!eventIdSchema.safeParse(id).success) return badRequest("Invalid event");
   const session = await getServerSession(authOptions);
   const email = session?.user?.email?.toLowerCase();
-  if (!email) return unauthorized("Not authenticated");
+  if (!email) return unauthorized(SIGNED_OUT);
 
   const { data: reg } = await supabaseAdmin
     .from("event_participants")

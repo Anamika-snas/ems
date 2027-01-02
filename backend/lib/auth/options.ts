@@ -10,7 +10,11 @@ import logger from "@/lib/logger";
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { createOrUpdateUser } from "@/lib/auth/save-user";
-import { authorizeCredentials } from "@/lib/auth/credentials";
+import {
+  authorizeCredentials,
+  type AuthorizedUser,
+} from "@/lib/auth/credentials";
+import { passwordMark } from "@/lib/auth/password";
 import { addressOf } from "@/lib/security/login-limit";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -27,8 +31,11 @@ if (!process.env.NEXTAUTH_SECRET) {
 
 const ACTIVE_CHECK_MS = 60_000;
 
-/** True only when the row says is_active = false. Lookup errors fail open. */
-async function isBlocked(userId: string): Promise<boolean> {
+/**
+ * True when the account is blocked, or its password changed after this
+ * session began. Lookup errors fail open.
+ */
+async function isEnded(userId: string, mark: unknown): Promise<boolean> {
   const { data, error } = await supabaseAdmin
     .from("users")
     .select("*")
@@ -38,7 +45,9 @@ async function isBlocked(userId: string): Promise<boolean> {
     logger.warn("[NextAuth] active check failed; keeping the session");
     return false;
   }
-  return data?.is_active === false;
+  if (data?.is_active === false) return true;
+  // Sessions from before this check carry no mark and run out normally.
+  return !!data && !!mark && mark !== passwordMark(data.password_hash);
 }
 
 export const authOptions: NextAuthOptions = {
@@ -96,16 +105,17 @@ export const authOptions: NextAuthOptions = {
       // Attach the user's stable ID to the token on first sign-in only.
       if (user) {
         token.sub = user.id;
+        token.passwordMark = (user as AuthorizedUser).passwordMark;
         token.activeCheckedAt = Date.now();
         return token;
       }
-      // The admin can block an account. Re-check at most once a minute;
-      // throwing here makes NextAuth drop the session cookie, which signs
-      // the blocked user out.
+      // The admin can block an account, and a new password ends the other
+      // sessions. Re-check at most once a minute; throwing here makes
+      // NextAuth drop the session cookie, which signs that browser out.
       const checkedAt = Number(token.activeCheckedAt ?? 0);
       if (token.sub && Date.now() - checkedAt > ACTIVE_CHECK_MS) {
-        if (await isBlocked(token.sub)) {
-          throw new Error("Account is blocked");
+        if (await isEnded(token.sub, token.passwordMark)) {
+          throw new Error("Account is blocked or the password changed");
         }
         token.activeCheckedAt = Date.now();
       }

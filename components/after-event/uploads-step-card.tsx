@@ -83,7 +83,8 @@ const ImageUploadBox = ({
                 variant="ghost"
                 size="sm"
                 onClick={onRemove}
-                className="absolute -top-2 -right-2 h-6 w-6 p-0 bg-red-500 hover:bg-red-600 text-white rounded-full"
+                aria-label={`Remove image ${index + 1}`}
+                className="absolute -top-2 -right-2 h-6 w-6 max-md:size-9 max-md:min-h-0 p-0 bg-red-500 hover:bg-red-600 text-white rounded-full"
               >
                 <X className="w-3 h-3" />
               </Button>
@@ -107,7 +108,7 @@ const ImageUploadBox = ({
         <button
           type="button"
           onClick={onUpload}
-          className="block w-full rounded-md p-4 text-center focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="block w-full rounded-md p-4 text-center max-md:px-0 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           <ImageIcon className="w-8 h-8 mx-auto mb-2 text-gray-400" />
           <p className="text-xs text-gray-400 mb-2">Image {index + 1}</p>
@@ -165,7 +166,7 @@ export default function UploadsStepCard({
           href="https://www.dropbox.com/scl/fi/fl3nngu4kxaj7jbluw8cc/CIE-Event-report-format-September-2025.docx?rlkey=i1m8irvk1nxf2t3la7te35sow&st=6fi68mec&raw=1"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-2 text-sm text-blue-400 hover:text-blue-300 transition-colors mt-2"
+          className="flex items-center gap-2 text-sm max-md:min-h-11 text-blue-400 hover:text-blue-300 transition-colors mt-2"
         >
           <Link className="w-4 h-4" />
           Download Report Format

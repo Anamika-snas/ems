@@ -6,7 +6,7 @@ import { getSessionUser } from "@/lib/backend";
 import { RoleGate } from "@/components/discover/RoleGate";
 
 export const metadata: Metadata = {
-  title: "Notifications | EMS",
+  title: "Notifications — EMS.MLRIT",
   description: "Your event notifications",
 };
 

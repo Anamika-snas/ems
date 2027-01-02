@@ -1,5 +1,5 @@
 import { CheckCircle2, Clock, Megaphone, Sparkles } from "lucide-react";
-import { StatusBar } from "./parts";
+import { Frame } from "./parts";
 
 const announcements = [
   {
@@ -54,20 +54,15 @@ const notifications = [
 
 export function AnnouncementsScreen() {
   return (
-    <div
-      aria-hidden
-      className="flex h-full w-full flex-col overflow-hidden bg-[#0b0b0f] text-[#ececf1]"
-    >
-      <StatusBar />
-
+    <Frame>
       {/* Header */}
       <div className="px-[16px] pt-[10px]">
         <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8b7cf6]">
           Updates
         </p>
-        <h1 className="mt-[4px] text-[22px] font-semibold tracking-tight">
+        <p className="mt-[4px] text-[22px] font-semibold tracking-tight">
           Notifications
-        </h1>
+        </p>
         <p className="mt-[4px] text-[11px] leading-[15px] text-[#a1a1ad]">
           Your registration updates, upcoming reminders and newly added events.
         </p>
@@ -129,6 +124,6 @@ export function AnnouncementsScreen() {
           </div>
         ))}
       </div>
-    </div>
+    </Frame>
   );
 }

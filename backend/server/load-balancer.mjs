@@ -15,6 +15,7 @@
 
 import { fork } from "node:child_process";
 import { createHash } from "node:crypto";
+import { once } from "node:events";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -162,7 +163,12 @@ function checkHealth() {
   for (const w of workers) {
     if (!w.port || w.child.exitCode !== null) continue;
     const req = http.get(
-      { host: "127.0.0.1", port: w.port, path: "/api/health", timeout: 5000 },
+      {
+        host: "127.0.0.1",
+        port: w.port,
+        path: "/api/health?live",
+        timeout: 5000,
+      },
       (res) => {
         res.resume();
         w.misses = 0;
@@ -227,7 +233,7 @@ function readBody(req) {
       size += c.length;
       if (size > MAX_BODY) {
         fail(Object.assign(new Error("too large"), { status: 413 }));
-        req.pause();
+        req.resume();
       } else parts.push(c);
     });
     req.on("end", () => ok(Buffer.concat(parts)));
@@ -387,7 +393,14 @@ const server = http.createServer(async (req, res) => {
       return res.end(kept.body);
     }
 
-    if (Number(req.headers["content-length"] ?? 0) > MAX_BODY)
+    const size = Number(req.headers["content-length"] ?? 0);
+    // Read a slightly too large upload to its end, or the browser sees a
+    // broken connection instead of the message. Huge ones are cut off.
+    if (size > MAX_BODY && size <= 4 * MAX_BODY) {
+      req.resume();
+      await once(req, "end");
+    }
+    if (size > MAX_BODY)
       throw Object.assign(new Error("too large"), { status: 413 });
     const body = read ? null : await readBody(req);
     const byEmail =

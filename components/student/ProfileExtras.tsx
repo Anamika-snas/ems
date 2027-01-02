@@ -40,6 +40,7 @@ export function PhotoButtons({
         type="file"
         accept="image/jpeg,image/png,image/webp"
         className="sr-only"
+        aria-label="Choose a profile photo"
         tabIndex={-1}
         aria-hidden
         onChange={(e) => {

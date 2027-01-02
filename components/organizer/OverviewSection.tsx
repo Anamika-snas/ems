@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import type { EventLedger } from "./useEventLedger";
 import { formatINR, formatStamp } from "./format";
 import { StatusPill } from "./StatusPill";
+import { stackLabels } from "@/lib/stack-labels";
 
 const SalesChart = dynamic(() => import("./SalesChart"), {
   ssr: false,
@@ -91,7 +92,16 @@ export function OverviewSection({
             </button>
           </div>
           <div className="relative og-paper overflow-x-auto">
-            <table className="og-table">
+            <table
+              className="og-table tbl-stack"
+              style={stackLabels([
+                "Name",
+                "Email",
+                "Registered at",
+                "Amount",
+                "Status",
+              ])}
+            >
               <thead>
                 <tr>
                   <th scope="col">Name</th>

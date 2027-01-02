@@ -2,7 +2,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { act, cleanup, render } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Haze } from "@/components/student/season/sky-gl";
+import { fileOf, LOOKS, mapOf } from "@/components/student/season/scenes";
+import { FOCUS, HAZE_AT, type Haze } from "@/components/student/season/sky-gl";
+import { TALL } from "@/components/student/season/stage";
 import { SEASONS, seasonOf } from "@/lib/student/season";
 
 type Message = { do: string; [key: string]: unknown };
@@ -159,13 +161,12 @@ describe("SeasonSky", () => {
       );
       const files = new Set(css.match(/\/season\/[\w.-]+/g));
       for (const season of SEASONS)
-        for (const theme of ["light", "dark"]) {
-          for (const layer of ["far", "near", "tall"])
-            for (const type of ["avif", "webp"])
-              expect(files).toContain(
-                `/season/${season}-${theme}-${layer}.${type}`
-              );
-          files.add(`/season/${season}-${theme}-map.webp`);
+        for (const theme of ["light", "dark"] as const) {
+          const name = `${season}-${theme}` as const;
+          for (const shape of ["wide", "tall"] as const)
+            for (const type of ["avif", "webp"] as const)
+              expect(files).toContain(fileOf(name, shape, type));
+          files.add(mapOf(name));
         }
       files.add("/season/petals.webp").add("/season/leaves.webp");
       expect([...files].filter((f) => !existsSync(`public${f}`))).toEqual([]);
@@ -175,11 +176,18 @@ describe("SeasonSky", () => {
       );
     });
 
+    it("has a look for every season, by day and by night", () => {
+      expect(Object.keys(LOOKS)).toHaveLength(SEASONS.length * 2);
+      for (const look of Object.values(LOOKS))
+        // Petals and leaves are cut from a sheet of pictures, the rest is drawn.
+        expect(look.bits.kind === 0).toBe(!!look.sprites);
+    });
+
     it.each([
       ["reduced motion", "prefers-reduced-motion"],
       ["phones", "max-width: 760px"],
       ["phones held sideways", "max-height: 480px"],
-      ["upright screens", "max-aspect-ratio: 4/5"],
+      ["upright screens", "max-aspect-ratio: 5/8"],
     ])("is all there is with %s", (_, query) => {
       matching = [query];
       const { container } = render(<SeasonSky />);
@@ -272,37 +280,45 @@ describe("SeasonSky", () => {
       expect(worker.last("size")).toMatchObject({ width: 1905 });
     });
 
-    it("draws its haze where the stylesheet has it for the still picture", () => {
+    it("matches the still picture, so that nobody sees the change-over", () => {
       const css = readFileSync("components/student/season-sky.css", "utf8");
-      // Where each gradient changes, as a share of a page 1536 pixels wide.
-      const [, sides, middle, end, , top, , column] = css
-        .split("linear-gradient(")
-        .map((part) =>
-          [...part.split(";")[0].matchAll(/(\d+)%(?: ([+-]) (\d+)px)?/g)].map(
-            ([, share, sign = "+", pixels = "0"]) =>
-              Number(share) / 100 + Number(sign + pixels) / 1536
-          )
-        );
+      const percent = (share: number) => `${Math.round(share * 100)}%`;
+      // Held at the same point, and upright at the same shape of the window.
+      expect(css).toContain(
+        `background: ${FOCUS.map(percent).join(" ")} / cover`
+      );
+      expect(css).toContain(`@media ${TALL}`);
+      // The haze begins, ends and leaves out the same places.
+      const { from, to, oval } = HAZE_AT;
+      const stops = css.match(/calc\(var\(--(above|below)\).*\d%(?=,|$)/gm);
+      expect(stops?.map((line) => line.split(" ").at(-1))).toEqual([
+        percent(from),
+        percent(to),
+      ]);
+      const [, size, place, inner] =
+        /[^-]mask-image: radial-gradient\(\s*ellipse (.+) at (.+),\s*rgb.* (\d+%),/.exec(
+          css
+        )!;
+      expect(size).toBe(`${percent(oval.width)} ${percent(oval.height)}`);
+      expect(place).toBe(`${percent(oval.x)} ${percent(oval.y)}`);
+      expect(inner).toBe(percent(oval.inner));
+    });
+
+    it("takes the strength of its haze from the stylesheet", () => {
       const { container, worker, rerender } = showMoving();
-      vi.spyOn(sky(container), "clientWidth", "get").mockReturnValue(1536);
-      const same = (drawn: number[], written: number[]) =>
-        expect(drawn.map((n) => n.toFixed(4))).toEqual(
-          written.map((n) => n.toFixed(4))
-        );
-
-      // From wall to wall: on both sides, right up to the edges.
+      const style = sky(container).style;
+      vi.spyOn(sky(container), "clientWidth", "get").mockReturnValue(1680);
+      style.setProperty("--air", "#ff8000");
+      style.setProperty("--top", "0.1");
+      style.setProperty("--low", "0.4");
+      style.setProperty("--rail", "0.3");
+      style.setProperty("--corner", "1");
       rerender(<SeasonSky full />);
-      let haze = worker.last("haze")!.haze as Haze;
-      same(haze.sides, [sides[2], sides[3], sides[5] - sides[3], 1.14]);
-      same(haze.middle, [middle[0], middle[3]]);
-      expect(haze.top[1]).toBe(0);
-
-      // A column: only at its right end, and none beside it.
-      rerender(<SeasonSky />);
-      haze = worker.last("haze")!.haze as Haze;
-      same(haze.sides, [0, end[0], end[1] - end[0], end[3]]);
-      same(haze.middle, [column[0], column[3]]);
-      same(haze.top, top);
+      expect(worker.last("haze")!.haze as Haze).toEqual({
+        colour: [1, 128 / 255, 0],
+        veil: [0.1, 0.4, 0.3, 1],
+        rail: 0.05,
+      });
     });
 
     it("rests while the tab is hidden, and frees its memory after a while", () => {

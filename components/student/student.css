@@ -35,30 +35,15 @@
     .og-rail--labels {
       width: auto;
     }
-    .og-rail--labels .og-rail-btn {
-      width: 62px;
-      height: 50px;
-      flex-shrink: 0;
-    }
-    /* Long menus (admin) scroll sideways instead of widening the page. */
-    .og-rail--labels {
-      max-width: 100vw;
-    }
-    .og-rail--labels .og-rail-nav {
-      min-width: 0;
-      flex: 1 1 auto;
-      justify-content: safe center;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .og-rail--labels .og-rail-nav::-webkit-scrollbar {
-      display: none;
+    .og-rail-label {
+      font-size: 11px;
+      letter-spacing: 0;
     }
     .og-rail--labels ~ .og-main {
       padding-left: 16px;
     }
     .og-rail--labels .og-rail-btn[aria-current="page"]::before {
-      left: 14px;
+      left: calc(50% - 14px);
     }
   }
 
@@ -70,8 +55,8 @@
     display: flex;
     align-items: center;
     gap: 16px;
-    height: 64px;
-    padding: 0 clamp(16px, 4vw, 40px);
+    height: calc(var(--header-h) + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) clamp(16px, 4vw, 40px) 0;
     background: rgba(11, 11, 15, 0.88);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--og-line);
@@ -211,6 +196,8 @@
     right: 0;
     top: calc(100% + 8px);
     min-width: 200px;
+    max-height: calc(100dvh - var(--header-h) - var(--nav-h) - 16px);
+    overflow-y: auto;
     padding: 6px;
     border-radius: 12px;
     background: var(--og-glass-strong);
@@ -241,9 +228,90 @@
       display: none;
     }
   }
-  @media (max-width: 560px) {
-    .st-logo span {
-      display: none;
+  @media (max-width: 767px), (pointer: coarse) {
+    .st-icon {
+      width: 44px;
+      height: 44px;
+    }
+    .st-menu a,
+    .st-menu button {
+      min-height: 44px;
+      font-size: 14px;
+    }
+  }
+  @media (max-width: 767px) {
+    .og-app .st-top {
+      gap: 2px;
+      padding-right: max(10px, env(safe-area-inset-right));
+    }
+    .st-logo {
+      min-height: 44px;
+      margin-right: auto;
+    }
+    .st-top .og-btn {
+      margin-left: 6px;
+    }
+    /* The avatar is the finger-sized button; its picture stays small. */
+    .st-top button.og-avatar {
+      box-sizing: content-box;
+      padding: 4px;
+      background-clip: content-box;
+      box-shadow: none;
+    }
+    .st-top button.og-avatar img {
+      border-radius: 999px;
+    }
+    .st-menu {
+      width: min(280px, calc(100vw - 20px));
+    }
+    /* Search is an icon that opens across the whole bar when tapped. The
+       field is there but see-through until then. */
+    .st-search {
+      flex: none;
+      width: 44px;
+      margin: 0;
+    }
+    .st-search input {
+      height: 44px;
+      padding: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .st-search svg {
+      left: 13px;
+      width: 18px;
+      height: 18px;
+      color: var(--og-muted);
+    }
+    .st-search:is(:focus-within, [data-open="true"]) {
+      position: absolute;
+      inset: env(safe-area-inset-top) 0 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      width: auto;
+      max-width: none;
+      padding: 0 12px;
+      background: var(--og-glass-strong);
+    }
+    .st-search:is(:focus-within, [data-open="true"]) input {
+      padding: 0 14px 0 40px;
+      border-color: var(--og-violet);
+      opacity: 1;
+      cursor: text;
+    }
+    .st-search:is(:focus-within, [data-open="true"]) > svg {
+      left: 25px;
+    }
+    .st-results {
+      top: calc(100% + 4px);
+      left: 12px;
+      right: 12px;
+      max-height: min(360px, 50dvh);
+    }
+    .st-results a {
+      min-height: 48px;
+      font-size: 14px;
     }
   }
 
@@ -302,8 +370,21 @@
   }
   /* Phones get the square poster, with the words along the bottom. */
   @media (max-width: 640px) {
+    .st-track {
+      gap: 16px;
+    }
     .st-slide {
       aspect-ratio: 1;
+    }
+    .st-slide-copy {
+      right: 16px;
+      left: 16px;
+      bottom: 16px;
+      max-width: none;
+    }
+    .st-slide-copy h2 {
+      line-height: 1.1;
+      text-wrap: balance;
     }
     .st-slide::after {
       background: linear-gradient(
@@ -375,6 +456,24 @@
     width: 22px;
     background: var(--og-violet-2);
   }
+  /* Touch: swiping replaces the arrows, and each dot gets room to be hit. */
+  @media (pointer: coarse) {
+    .st-arrow {
+      display: none;
+    }
+    .st-dots {
+      gap: 0;
+      margin-top: 0;
+    }
+    .st-dots button,
+    .st-dots button[aria-current="true"] {
+      box-sizing: content-box;
+      height: 7px;
+      padding: 16px 8px;
+      background-clip: content-box;
+      border-radius: 0;
+    }
+  }
 
   /* ── Section heads ──────────────────────────────────────────────────── */
   .st-head {
@@ -398,6 +497,23 @@
   }
   .st-head a:hover {
     color: #fff;
+  }
+  @media (max-width: 767px), (pointer: coarse) {
+    .st-head {
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .st-head h2 {
+      font-size: 17px;
+    }
+    .st-head a {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      gap: 4px;
+      min-height: 44px;
+      font-size: 13px;
+    }
   }
   .st-display {
     font-family: var(--font-st-display), var(--font-og), sans-serif;
@@ -468,6 +584,37 @@
     margin-top: 4px;
     font-size: 11px;
     color: var(--og-muted);
+  }
+  /* Small tiles: the words cover most of the poster, so the shade does too. */
+  @media (max-width: 767px) {
+    .st-tile::after {
+      background: linear-gradient(
+        180deg,
+        transparent 15%,
+        rgba(11, 11, 15, 0.72) 52%,
+        rgba(11, 11, 15, 0.96) 100%
+      );
+    }
+    .st-tile-copy small {
+      font-size: 12px;
+      line-height: 1.35;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    .st-orbs {
+      gap: 12px;
+      padding-inline: 0;
+      scrollbar-width: none;
+    }
+    .st-orb span:last-child {
+      font-size: 12px;
+      white-space: normal;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
   }
   .st-tile .og-pill {
     position: absolute;
@@ -674,11 +821,26 @@
   }
   @media (max-width: 560px) {
     .st-organizer {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+      padding: 16px;
     }
     .st-organizer-mark {
       order: -1;
       flex-direction: row;
+      justify-self: start;
+      gap: 12px;
+    }
+    .st-organizer-mark span:first-child {
+      flex: none;
+      width: 52px;
+      height: 52px;
+      font-size: 20px;
+    }
+    .st-organizer-mark strong {
+      font-size: 17px;
+      line-height: 1.25;
+      text-align: left;
     }
   }
 
@@ -741,6 +903,21 @@
   }
   .st-footer a:hover {
     color: var(--og-text);
+  }
+  @media (max-width: 767px) {
+    .st-footer {
+      margin-top: 40px;
+      padding: 28px 16px 80px; /* room for the chat button */
+    }
+    .st-footer nav {
+      row-gap: 0;
+    }
+    .st-footer nav a {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      font-size: 14px;
+    }
   }
 
   /* ── Ticket stub (bookings) ─────────────────────────────────────────── */
@@ -878,6 +1055,9 @@
     font-size: 13px;
     color: #1b1640;
     background: #e9e8ef;
+    /* This strip stays light in both themes, so its muted text stays dark. */
+    --og-muted: #55516f;
+    --og-text: #1b1640;
   }
 }
 
@@ -901,12 +1081,17 @@
     flex-direction: column;
   }
   .og-app-main {
-    --gutter: clamp(16px, 4vw, 48px);
+    --gutter: max(
+      clamp(16px, 4vw, 48px),
+      env(safe-area-inset-left),
+      env(safe-area-inset-right)
+    );
+    --main-end: 56px;
     flex: 1;
     display: flex;
     flex-direction: column;
     width: 100%;
-    padding: 28px var(--gutter) 56px;
+    padding: 28px var(--gutter) var(--main-end);
   }
   /* Pages that end in a footer stretch so it sits at the bottom. */
   .og-app-main > .st-page {
@@ -917,7 +1102,7 @@
   .og-app-main .st-footer {
     margin-left: calc(-1 * var(--gutter));
     margin-right: calc(-1 * var(--gutter));
-    margin-bottom: -56px;
+    margin-bottom: calc(-1 * var(--main-end));
   }
   /* Full-bleed carousels inside the padded column. */
   .og-app-main .st-carousel {
@@ -931,18 +1116,12 @@
   @media (max-width: 767px) {
     .og-app {
       padding-left: 0;
-      padding-bottom: 62px;
+      padding-bottom: var(--nav-h);
     }
-    .og-rail--labels .og-rail-nav {
-      overflow-x: auto;
-      scrollbar-width: none;
-      justify-content: flex-start;
-    }
-    .og-rail--labels .og-rail-nav::-webkit-scrollbar {
-      display: none;
-    }
-    .og-rail--labels .og-rail-btn {
-      flex: none;
+    /* The last thing on a page can scroll clear of the chat button. */
+    .og-app-main {
+      --main-end: 84px;
+      padding-top: 16px;
     }
   }
 }
@@ -1020,17 +1199,12 @@
   }
   @media (max-width: 767px) {
     .og-rail--labels {
-      padding: 0 8px;
-      gap: 2px;
+      gap: 0;
+      padding: 0 max(6px, env(safe-area-inset-right))
+        env(safe-area-inset-bottom) max(6px, env(safe-area-inset-left));
     }
-    .og-rail--labels .og-rail-nav {
-      margin: 0;
-      flex: 1;
-    }
-    /* Log out and the account are in the top bar's menu on phones. */
-    .og-rail--labels > .og-rail-btn,
-    .og-rail--labels > .og-avatar {
-      display: none;
+    .og-rail--labels .og-rail-label {
+      max-width: 100%;
     }
   }
 }
@@ -2270,6 +2444,7 @@ html:root[data-ambience="on"] .og::after {
     background: rgba(255, 255, 255, 0.85);
   }
   .st-ev-reg[data-mode="dark"] .st-ev-secondary > * {
+    color: #e1d4ff;
     border-color: rgba(255, 255, 255, 0.24);
     background: rgba(255, 255, 255, 0.08);
   }
@@ -2280,5 +2455,123 @@ html:root[data-ambience="on"] .og::after {
     width: 15px;
     height: 15px;
     flex: none;
+  }
+
+  /* Phones: one reading column with tighter cards and finger-sized actions. */
+  @media (max-width: 767px) {
+    .st-ev-poster {
+      aspect-ratio: 16 / 9;
+    }
+    .st-ev-title {
+      gap: 10px;
+      padding: 16px;
+    }
+    .st-ev-title h1 {
+      font-size: clamp(24px, 6.6vw, 34px);
+      line-height: 1.16;
+      letter-spacing: -0.03em;
+    }
+    .st-ev-tag,
+    .st-ev-chip,
+    .st-ev-tile dt {
+      font-size: 11px;
+    }
+    .st-ev-tag,
+    .st-ev-tile dt {
+      letter-spacing: 0.06em;
+    }
+    .st-ev-org,
+    .st-ev-contact,
+    .st-ev-note {
+      font-size: 13px;
+      line-height: 18px;
+    }
+    .st-ev-card {
+      padding: 16px;
+    }
+    .st-ev-card h2,
+    .st-ev-reg-title {
+      font-size: 18px;
+      line-height: 24px;
+    }
+    .st-ev-tiles {
+      grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+      gap: 10px;
+    }
+    .st-ev-tile {
+      padding: 12px;
+    }
+    .st-ev-reg-body {
+      padding: 16px;
+    }
+    .st-ev-row-main {
+      font-size: 15px;
+      line-height: 20px;
+    }
+    /* A finger-sized link that keeps its place in the list. */
+    .st-ev-link {
+      padding-block: 12px;
+      margin-block: -12px;
+    }
+    .st-evt .st-rcard-btn {
+      min-height: 48px;
+      border-radius: 10px;
+      font-size: 15px;
+    }
+    .st-evt .st-rcard-cancel {
+      min-height: 44px;
+      font-size: 13px;
+    }
+    .st-ev-secondary > * {
+      flex: 1 1 auto;
+      min-height: 44px;
+      font-size: 13px;
+    }
+  }
+
+  /* Price and the register button, above the bottom bar. The chat button
+     sits in the gap on its right. */
+  .st-ev-dock {
+    position: sticky;
+    bottom: calc(var(--nav-h) + 12px);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 20px 64px 0 0;
+    padding: 8px 8px 8px 16px;
+    border: 1px solid var(--og-line-strong);
+    border-radius: 16px;
+    background: var(--og-glass-strong);
+    box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.6);
+  }
+  .st-ev-dock p {
+    flex: none;
+    max-width: 50%;
+  }
+  .st-ev-dock strong,
+  .st-ev-dock p span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .st-ev-dock strong {
+    font-size: 16px;
+    line-height: 20px;
+    font-weight: 700;
+    color: var(--ev-ink);
+  }
+  .st-ev-dock p span {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ev-sub);
+  }
+  .st-ev-dock .st-rcard-btn {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    border-radius: 10px;
+    font-size: 15px;
   }
 }

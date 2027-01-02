@@ -1,6 +1,6 @@
 import { Award, ChevronRight, Clock, MapPin, Megaphone } from "lucide-react";
 import type { ReactNode } from "react";
-import { Frame, TopBar } from "./parts";
+import { Frame } from "./parts";
 
 const STATS = [
   ["Registered", "5"],
@@ -66,8 +66,7 @@ function Row({
 /** The student's home: summary counts, today, next events, notices. */
 export function DashboardScreen() {
   return (
-    <Frame>
-      <TopBar />
+    <Frame tab="Dashboard">
       <div className="px-[16px] pt-[4px]">
         <p className="text-[11px] text-[#85858f]">Your home</p>
         <h2 className="text-[22px] font-bold leading-tight">Welcome back</h2>
@@ -76,7 +75,7 @@ export function DashboardScreen() {
       <dl className="mx-[16px] mt-[12px] grid grid-cols-4 gap-px overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.08]">
         {STATS.map(([k, v]) => (
           <div key={k} className="bg-[#131319] px-[8px] py-[9px]">
-            <dt className="text-[9.5px] text-[#85858f]">{k}</dt>
+            <dt className="text-[10px] text-[#85858f]">{k}</dt>
             <dd className="mt-[2px] text-[18px] font-semibold tabular-nums">
               {v}
             </dd>

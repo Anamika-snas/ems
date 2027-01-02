@@ -230,7 +230,7 @@ export function CertificatesAdmin() {
 
       <Section title="Certificates">
         <div className="mb-3 flex flex-wrap gap-2">
-          <label className="relative min-w-56 flex-1 sm:max-w-xs">
+          <label className="relative min-w-[min(14rem,100%)] flex-1 sm:max-w-xs">
             <span className="sr-only">Search</span>
             <Search
               className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[var(--dz-muted)]"

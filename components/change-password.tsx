@@ -4,6 +4,8 @@ import logger from "@/lib/logger";
 import React, { useId, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 
+import { renewSession } from "@/lib/renew-session";
+
 const MIN_PASSWORD = 8;
 type Field = "current" | "next" | "confirm";
 
@@ -67,6 +69,7 @@ export function ChangePassword() {
         setStatus("idle");
         return;
       }
+      await renewSession(values.next);
       setValues({ current: "", next: "", confirm: "" });
       setStatus("saved");
     } catch (e) {

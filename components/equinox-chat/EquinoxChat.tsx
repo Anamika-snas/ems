@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   CHAT_HISTORY_LIMIT,
   CHAT_MESSAGE_LIMIT,
@@ -98,6 +99,7 @@ function Reply({ reply }: { reply: ChatReply }) {
 
 export function EquinoxChat() {
   const pathname = usePathname();
+  const widget = useRef<HTMLElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
   const composer = useRef<HTMLInputElement>(null);
@@ -109,6 +111,7 @@ export function EquinoxChat() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [away, setAway] = useState(false);
 
   const lastTurn = turns.at(-1);
   const questions =
@@ -126,8 +129,46 @@ export function EquinoxChat() {
 
   useEffect(() => () => pendingRequest.current?.abort(), []);
 
+  // Phones: the launcher steps aside while the page scrolls down, so it never
+  // stays on top of a button or a table cell, and is back on the way up.
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 8) return;
+      setAway(y > last && y > 80);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Keep the whole panel above the on-screen keyboard, which covers fixed
+  // elements instead of moving them. A pinch-zoomed page is left alone.
+  useEffect(() => {
+    const view = window.visualViewport;
+    const box = widget.current;
+    if (!open || !view || !box) return;
+    const fit = () => {
+      const kb = Math.round(window.innerHeight - view.height - view.offsetTop);
+      const up = kb > 120 && view.scale < 1.05;
+      box.style.setProperty("--kb", up ? `${kb}px` : null);
+      box.style.setProperty("--room", up ? `${view.height}px` : null);
+    };
+    fit();
+    view.addEventListener("resize", fit);
+    view.addEventListener("scroll", fit);
+    return () => {
+      view.removeEventListener("resize", fit);
+      view.removeEventListener("scroll", fit);
+      box.style.removeProperty("--kb");
+      box.style.removeProperty("--room");
+    };
+  }, [open]);
+
   function close() {
-    setOpen(false);
+    // Phones hide the launcher while the panel is open: show it, then focus.
+    flushSync(() => setOpen(false));
     launcher.current?.focus();
   }
 
@@ -200,7 +241,12 @@ export function EquinoxChat() {
   }
 
   return (
-    <aside className={styles.widget} aria-label="EMS event chat">
+    <aside
+      ref={widget}
+      className={styles.widget}
+      data-away={away && !open}
+      aria-label="EMS event chat"
+    >
       {open && (
         <section
           ref={panel}

@@ -73,6 +73,8 @@ type Expense = {
 type Data = {
   available: boolean;
   semester: string;
+  /** Requests waiting in other semesters. */
+  elsewhere?: Record<string, number>;
   summary: {
     allocated: number;
     approved: number;
@@ -195,6 +197,19 @@ export function BudgetAdmin() {
           <Download className="size-4" aria-hidden /> Semester report (CSV)
         </Button>
       </div>
+      {Object.entries(d.elsewhere ?? {}).map(([key, n]) => (
+        <p key={key} role="status" className="text-sm text-[var(--dz-warn)]">
+          {n} {n === 1 ? "request is" : "requests are"} waiting in{" "}
+          {semesterLabel(key)}.{" "}
+          <button
+            type="button"
+            className="underline"
+            onClick={() => setSemester(key)}
+          >
+            Show
+          </button>
+        </p>
+      ))}
       <Stats
         items={[
           { label: "Allocated", value: inr(d.summary.allocated) },

@@ -7,11 +7,11 @@
  */
 
 import { getActor, type Actor } from "@/lib/auth/actor";
-import { forbidden, unauthorized } from "@/lib/api/response";
+import { forbidden, SIGNED_OUT, unauthorized } from "@/lib/api/response";
 
 export async function requireStudent() {
   const actor = await getActor();
-  if (!actor) return { error: unauthorized("Not authenticated") };
+  if (!actor) return { error: unauthorized(SIGNED_OUT) };
   if (actor.role !== "student")
     return { error: forbidden("This is for student accounts") };
   return { student: actor as Actor, error: null };

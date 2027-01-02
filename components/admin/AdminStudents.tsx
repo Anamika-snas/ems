@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import type { AdminStudent } from "@/types/api";
 import { BRANCH_OPTIONS } from "@/lib/college/roll";
 import { useSessionState } from "@/lib/session-state";
+import { stackLabels } from "@/lib/stack-labels";
 
 const PAGE = 100;
 
@@ -136,7 +137,18 @@ export function AdminStudents() {
         </p>
       )}
       <div className="relative overflow-x-auto rounded-lg border border-[var(--dz-border)]">
-        <table className="w-full min-w-[760px] text-sm">
+        <table
+          className="w-full min-w-[760px] text-sm tbl-stack tbl-act"
+          style={stackLabels([
+            "Student",
+            "Roll no",
+            "Branch · Year · Sec",
+            "Phone",
+            "Registrations",
+            "Status",
+            "",
+          ])}
+        >
           <thead>
             <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">
               <th className="p-3 font-medium">Student</th>

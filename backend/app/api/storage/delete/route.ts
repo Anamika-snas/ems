@@ -60,12 +60,12 @@ export async function POST(req: NextRequest) {
 
     if (error) {
       logger.error("[delete] storage error:", error.message);
-      return serverError(error.message);
+      return serverError("Could not delete the file");
     }
 
     return ok({ deleted: data });
   } catch (err: unknown) {
-    logger.error("[delete] unexpected error");
-    return serverError(err instanceof Error ? err.message : "Unknown error");
+    logger.error("[delete] unexpected error:", err);
+    return serverError("Could not delete the file");
   }
 }

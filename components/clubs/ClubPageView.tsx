@@ -795,7 +795,7 @@ function Lightbox({
         <img
           src={photo.url}
           alt={photo.caption}
-          className="max-h-[80vh] w-auto rounded-xl object-contain"
+          className="max-h-[80dvh] w-auto rounded-xl object-contain"
         />
         {photo.caption && (
           <figcaption className="mt-3 text-center text-sm text-zinc-300">

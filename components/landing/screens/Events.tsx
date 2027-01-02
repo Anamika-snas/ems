@@ -1,7 +1,6 @@
 import Image from "next/image";
 import {
   ArrowRight,
-  Bell,
   Calendar,
   CalendarDays,
   ChevronRight,
@@ -9,7 +8,7 @@ import {
   Search,
   Users,
 } from "lucide-react";
-import { StatusBar } from "./parts";
+import { Frame } from "./parts";
 
 type MiniEvent = {
   title: string;
@@ -72,28 +71,12 @@ const CATEGORIES = [
 
 export function EventsScreen() {
   return (
-    <div
-      aria-hidden
-      className="flex h-full w-full flex-col overflow-hidden bg-[#0b0b0f] text-[#ececf1]"
-    >
-      <StatusBar />
-      <div className="flex items-center justify-between px-[16px] pb-[10px] pt-[4px]">
-        <p className="text-[16px] font-bold tracking-tight">
-          EMS<span className="font-semibold text-[#85858f]">.MLRIT</span>
-        </p>
-        <div className="relative flex h-[32px] w-[32px] items-center justify-center rounded-full border border-white/[0.08] bg-[#131319]">
-          <Bell size={14} className="text-[#a1a1ad]" />
-          <span className="absolute right-[7px] top-[7px] h-[5px] w-[5px] rounded-full bg-[#8b7cf6]" />
-        </div>
-      </div>
-      <div className="flex-1 overflow-hidden px-[16px]">
+    <Frame tab="Events">
+      <div className="px-[16px] pb-[16px]">
         <div className="flex h-[40px] items-center gap-[8px] rounded-xl border border-white/[0.08] bg-[#131319] px-[12px]">
           <Search size={14} className="text-[#85858f]" />
           <span className="flex-1 text-[12px] text-[#85858f]">
             Search events…
-          </span>
-          <span className="rounded-md border border-white/[0.08] bg-[#191920] px-[6px] py-[1px] text-[10px] text-[#85858f]">
-            ⌘K
           </span>
         </div>
         <div className="relative mt-[12px] h-[180px] overflow-hidden rounded-2xl border border-white/[0.08]">
@@ -235,6 +218,6 @@ export function EventsScreen() {
           ))}
         </div>
       </div>
-    </div>
+    </Frame>
   );
 }

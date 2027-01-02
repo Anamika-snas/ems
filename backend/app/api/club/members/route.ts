@@ -15,6 +15,7 @@
 import { z } from "zod";
 import logger from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAll } from "@/lib/supabase/read-all";
 import { requireClubManager } from "@/lib/auth/require-club";
 import { getActor } from "@/lib/auth/actor";
 import { requireStaff, staffCanSee } from "@/lib/auth/require-staff";
@@ -50,12 +51,16 @@ export async function GET(req: Request) {
   const guard = await readerClub(req);
   if (guard.error) return guard.error;
 
-  const { data, error } = await supabaseAdmin
-    .from("club_members")
-    .select("id, name, email, role, joined_at")
-    .eq("club_id", guard.clubId)
-    .eq("status", "active")
-    .order("joined_at", { ascending: false });
+  const { data, error } = await readAll((from, to) =>
+    supabaseAdmin
+      .from("club_members")
+      .select("id, name, email, role, joined_at")
+      .eq("club_id", guard.clubId)
+      .eq("status", "active")
+      .order("joined_at", { ascending: false })
+      .order("id")
+      .range(from, to)
+  );
   if (error) {
     // Table not created yet: tell the page instead of failing.
     logger.warn("[club/members]", error.message);

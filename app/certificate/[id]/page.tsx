@@ -41,7 +41,11 @@ export default function CertificatePage({
   }, [id]);
 
   return (
-    <main className="cert-page min-h-dvh bg-[#0b0b0f] px-4 py-8 text-[#ececf1] sm:py-12">
+    <main
+      id="main"
+      tabIndex={-1}
+      className="cert-page outline-none min-h-dvh bg-[#0b0b0f] px-4 py-8 text-[#ececf1] sm:py-12"
+    >
       <style>{`
         @page { size: A4 landscape; margin: 0; }
         @media print {
@@ -97,10 +101,10 @@ export default function CertificatePage({
           </div>
         ) : (
           <>
-            <p className="cert-chrome mb-4 flex items-center gap-2 text-sm text-emerald-300">
+            <h1 className="cert-chrome mb-4 flex items-center gap-2 text-sm text-emerald-300">
               <CheckCircle2 className="size-4" aria-hidden />
               Genuine certificate issued through EMS · {cert.serial}
-            </p>
+            </h1>
             <div className="overflow-hidden rounded-lg shadow-2xl shadow-black/40 print:rounded-none print:shadow-none">
               <CertificateSheet
                 c={{

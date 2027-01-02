@@ -7,6 +7,7 @@ import { EmptyCard, Page, Panel } from "@/components/shell/Page";
 import { clubApi } from "@/components/club/clubApi";
 import { RESOURCE_LABEL, type RESOURCE_KINDS } from "@/lib/admin/resources";
 import { useSessionState } from "@/lib/session-state";
+import { stackLabels } from "@/lib/stack-labels";
 
 type Resource = {
   id: string;
@@ -164,7 +165,18 @@ export default function ClubBookingsPage() {
       title="Venues & equipment"
       sub="Ask for a hall, lab or equipment. You'll see here when the college approves it."
     >
-      {!res ? (
+      {!res && msg && !msg.ok ? (
+        <p role="alert" className="og-note og-note--err">
+          {msg.text}
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="ml-auto underline"
+          >
+            Retry
+          </button>
+        </p>
+      ) : !res ? (
         <div
           role="status"
           aria-label="Loading"
@@ -291,8 +303,11 @@ export default function ClubBookingsPage() {
               text="Requests you send show here with their status."
             />
           ) : (
-            <div className="-mx-5 -mb-5 overflow-x-auto">
-              <table className="og-table">
+            <div className="-mx-5 -mb-5 max-md:-mx-4 max-md:-mb-4 overflow-x-auto">
+              <table
+                className="og-table tbl-stack tbl-act"
+                style={stackLabels(["What", "When", "Purpose", "Status", ""])}
+              >
                 <thead>
                   <tr>
                     <th>What</th>

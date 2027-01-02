@@ -228,7 +228,7 @@ export function EventCalendarAdmin({
         type="button"
         onClick={() => openEvent(e.id)}
         title={`${e.name} · ${e.club_name ?? ""} · ${STAGE_LABEL[e.stage]}`}
-        className="flex w-full items-center gap-1.5 truncate rounded px-1 py-0.5 text-left text-[11px] text-[var(--dz-text)] hover:bg-[var(--dz-surface-2)]"
+        className="flex w-full items-center gap-1.5 truncate rounded px-1 py-0.5 text-left text-[11px] text-[var(--dz-text)] hover:bg-[var(--dz-surface-2)] max-md:min-h-10 max-md:text-sm"
       >
         <span
           className={`size-1.5 shrink-0 rounded-full ${g.dot}`}
@@ -275,7 +275,7 @@ export function EventCalendarAdmin({
           </Button>
         </div>
         <h2
-          className="min-w-48 text-base font-semibold text-[var(--dz-text)]"
+          className="text-base font-semibold text-[var(--dz-text)] md:min-w-48"
           aria-live="polite"
         >
           {title}
@@ -287,7 +287,7 @@ export function EventCalendarAdmin({
               type="button"
               aria-pressed={view === v}
               onClick={() => setView(v)}
-              className={`h-8 rounded-md px-3 text-xs capitalize ${view === v ? "bg-[var(--dz-surface-3)] text-[var(--dz-text)]" : "text-[var(--dz-muted)] hover:bg-[var(--dz-surface-1)]"}`}
+              className={`h-8 rounded-md px-3 text-xs capitalize max-md:h-10 max-md:text-sm ${view === v ? "bg-[var(--dz-surface-3)] text-[var(--dz-text)]" : "text-[var(--dz-muted)] hover:bg-[var(--dz-surface-1)]"}`}
             >
               {v}
             </button>
@@ -295,7 +295,7 @@ export function EventCalendarAdmin({
         </div>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {[
           ["club", "All clubs", options.clubs.map(([id, n]) => [id, n])],
           ["dept", "All departments", options.depts.map((d) => [d, d])],
@@ -347,11 +347,11 @@ export function EventCalendarAdmin({
         <Loading />
       ) : view === "month" ? (
         <div className="relative overflow-x-auto">
-          <div className="grid min-w-[700px] grid-cols-7 gap-px overflow-hidden rounded-xl border border-[var(--dz-border)] bg-[var(--dz-border)]">
+          <div className="grid grid-cols-7 gap-px md:min-w-[700px] overflow-hidden rounded-xl border border-[var(--dz-border)] bg-[var(--dz-border)]">
             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
               <div
                 key={d}
-                className="bg-[var(--dz-surface-1)] px-2 py-1.5 text-xs font-medium text-[var(--dz-muted)]"
+                className="bg-[var(--dz-surface-1)] px-2 py-1.5 text-xs font-medium text-[var(--dz-muted)] max-md:px-0 max-md:text-center"
               >
                 {d}
               </div>
@@ -362,7 +362,7 @@ export function EventCalendarAdmin({
               return (
                 <div
                   key={d}
-                  className={`min-h-24 bg-[var(--dz-bg)] p-1 ${out ? "opacity-45" : ""}`}
+                  className={`relative min-h-24 p-1 max-md:min-h-14 ${out ? "bg-[var(--dz-surface-2)]" : "bg-[var(--dz-bg)]"}`}
                 >
                   <button
                     type="button"
@@ -370,14 +370,29 @@ export function EventCalendarAdmin({
                       setAnchor(d);
                       setView("day");
                     }}
-                    className={`mb-0.5 grid size-6 place-items-center rounded-full text-xs tabular-nums ${d === today ? "bg-[var(--dz-accent)] font-semibold text-white" : "text-[var(--dz-muted)] hover:bg-[var(--dz-surface-2)]"}`}
-                    aria-label={`Open ${fmt(d, { day: "numeric", month: "long" })}`}
+                    className={`mb-0.5 grid size-6 place-items-center rounded-full text-xs tabular-nums max-md:mx-auto max-md:size-7 max-md:text-sm max-md:after:absolute max-md:after:inset-0 ${d === today ? "bg-[var(--dz-accent)] font-semibold text-white" : "text-[var(--dz-muted)] hover:bg-[var(--dz-surface-2)]"}`}
+                    aria-label={`Open ${fmt(d, { day: "numeric", month: "long" })}${list.length ? `, ${list.length} event${list.length === 1 ? "" : "s"}` : ""}`}
                   >
                     {Number(d.slice(8))}
                   </button>
-                  {list.slice(0, 3).map((e) => (
-                    <Chip key={e.id} e={e} />
-                  ))}
+                  {/* A phone column is too narrow for names: dots here, the
+                      names in the day view that the cell opens. */}
+                  <span
+                    className="flex justify-center gap-1 md:hidden"
+                    aria-hidden
+                  >
+                    {list.slice(0, 3).map((e) => (
+                      <span
+                        key={e.id}
+                        className={`size-1.5 rounded-full ${clashIds.has(e.id) ? "bg-[var(--dz-warn)]" : GROUP[GROUP_OF[e.stage] ?? "closed"].dot}`}
+                      />
+                    ))}
+                  </span>
+                  <div className="max-md:hidden">
+                    {list.slice(0, 3).map((e) => (
+                      <Chip key={e.id} e={e} />
+                    ))}
+                  </div>
                   {list.length > 3 && (
                     <button
                       type="button"
@@ -385,7 +400,7 @@ export function EventCalendarAdmin({
                         setAnchor(d);
                         setView("day");
                       }}
-                      className="px-1 text-[11px] text-[var(--dz-accent)] hover:underline"
+                      className="px-1 text-[11px] text-[var(--dz-accent)] hover:underline max-md:hidden"
                     >
                       +{list.length - 3} more
                     </button>

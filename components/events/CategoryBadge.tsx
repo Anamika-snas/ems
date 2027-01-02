@@ -15,7 +15,9 @@ export function CategoryBadge({
       title={categoryLabel(category) ?? undefined}
       className={`inline-flex h-5 items-center whitespace-nowrap rounded-md border px-2 text-[10px] font-bold tracking-wider ${className}`}
       style={{
-        color: "var(--dz-accent, #7c3aed)",
+        // Part text colour, so it stays readable on light and dark.
+        color:
+          "color-mix(in srgb, var(--dz-accent, #7c3aed) 50%, currentColor)",
         borderColor:
           "color-mix(in srgb, var(--dz-accent, #7c3aed) 40%, transparent)",
         background:

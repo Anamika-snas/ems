@@ -64,7 +64,7 @@ function Welcome({ clubs }: { clubs: ReturnType<typeof useClubs>["clubs"] }) {
     .filter((c) => c.src)
     .slice(0, 6);
   return (
-    <div className="og-paper mx-auto grid w-[min(1040px,calc(100%-32px))] overflow-hidden md:grid-cols-5">
+    <div className="og-paper mx-auto grid w-[min(1040px,calc(100%-32px))] overflow-hidden max-md:w-full md:grid-cols-5">
       <div
         aria-hidden
         className="grid min-h-52 place-content-center p-8 md:col-span-3 md:min-h-80"
@@ -159,7 +159,7 @@ export function HomePage() {
       <h1 className="sr-only">Discover events and clubs</h1>
       <section aria-label="Featured events">
         {status === "loading" ? (
-          <div className="mx-auto w-[min(1040px,calc(100%-32px))]">
+          <div className="mx-auto w-[min(1040px,calc(100%-32px))] max-md:w-full">
             <div className="og-skel aspect-square min-[641px]:aspect-[21/9]" />
           </div>
         ) : hero.length > 0 ? (
@@ -196,7 +196,7 @@ export function HomePage() {
         ) : null}
       </section>
 
-      <div className="mx-auto mt-14 w-[min(1040px,calc(100%-32px))] space-y-14">
+      <div className="mx-auto mt-14 w-[min(1040px,calc(100%-32px))] space-y-14 max-md:mt-5 max-md:w-full max-md:space-y-7">
         {status === "error" && (
           <p role="alert" className="og-note og-note--err">
             {friendlyError(error)}
@@ -217,7 +217,7 @@ export function HomePage() {
                 All events <ArrowRight className="inline size-3" aria-hidden />
               </Link>
             </div>
-            <div className={`grid gap-4 ${columns}`}>
+            <div className={`grid gap-4 max-md:gap-3 ${columns}`}>
               {status === "loading"
                 ? Array.from({ length: TILE_COUNT }, (_, i) => (
                     <div
@@ -291,7 +291,7 @@ export function HomePage() {
           </div>
         </section>
 
-        <ul className="grid gap-4 sm:grid-cols-3">
+        <ul className="grid gap-4 max-md:gap-3 sm:grid-cols-3">
           {NEXT_STEPS.map(({ href, Icon, title, text }) => (
             <li key={href}>
               <Link

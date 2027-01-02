@@ -14,6 +14,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import {
   forbidden,
   serverError,
+  SIGNED_OUT,
   unauthorized,
   type ApiErrorBody,
 } from "@/lib/api/response";
@@ -27,7 +28,7 @@ type Guard =
 export async function requireAdmin(): Promise<Guard> {
   const session = await getServerSession(authOptions);
   const email = session?.user?.email;
-  if (!email) return { error: unauthorized("Not authenticated") };
+  if (!email) return { error: unauthorized(SIGNED_OUT) };
 
   // select("*") on the server only: works before and after the is_active
   // column exists, and password_hash never leaves this function.

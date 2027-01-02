@@ -201,9 +201,9 @@
   .ps {
     grid-template-columns: 100%;
     grid-template-rows: auto 1fr;
-    padding-block: clamp(1.75rem, 5svh, 4.5rem)
-      calc(1.25rem + env(safe-area-inset-bottom));
-    gap: clamp(1.5rem, 4svh, 3rem);
+    padding-block: clamp(1rem, 2.5svh, 4.5rem)
+      calc(0.5rem + env(safe-area-inset-bottom));
+    gap: clamp(1rem, 2.5svh, 3rem);
   }
 
   .ps-text {
@@ -212,6 +212,7 @@
   }
 
   .ps-product {
+    padding-bottom: 1.5rem;
     min-height: 22rem;
     max-height: 45rem;
   }

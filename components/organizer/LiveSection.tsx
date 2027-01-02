@@ -29,6 +29,7 @@ import {
 import { clubApi } from "@/components/club/clubApi";
 import { QrScanner } from "@/components/organizer/QrScanner";
 import type { LiveStats, Participant } from "@/lib/events/live-stats";
+import { stackLabels } from "@/lib/stack-labels";
 
 type Live = {
   generated_at: string;
@@ -941,8 +942,8 @@ function ParticipantTable({
           Export CSV
         </button>
       </div>
-      <div className="flex flex-wrap gap-2">
-        <label className="og-search w-full max-w-xs [&_input]:h-10">
+      <div className="flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-2">
+        <label className="og-search w-full max-w-xs [&_input]:h-10 max-sm:col-span-2 max-sm:max-w-none">
           <span className="sr-only">Search participants</span>
           <input
             type="search"
@@ -989,7 +990,19 @@ function ParticipantTable({
       </div>
 
       <div className="relative og-paper overflow-x-auto rounded-xl">
-        <table className="og-table w-full min-w-[860px]">
+        <table
+          className="og-table w-full min-w-[860px] tbl-stack tbl-act"
+          style={stackLabels([
+            "Student",
+            "Roll number",
+            "Department",
+            "Year",
+            "Registration",
+            "Attendance",
+            "Registered",
+            "",
+          ])}
+        >
           <thead>
             <tr>
               <th>Student</th>
@@ -1129,7 +1142,7 @@ function Select({
       <select
         value={value}
         onChange={onChange}
-        className="og-input h-10 w-auto"
+        className="og-input h-10 w-auto max-sm:w-full"
       >
         {children}
       </select>

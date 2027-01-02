@@ -143,6 +143,8 @@ export async function POST(req: Request, { params }: RouteContext) {
       break;
     }
     case "hide_results":
+      if (event.results_status !== "published")
+        return conflict("The results are not public");
       update = { results_status: "submitted", results_published_at: null };
       break;
     case "archive":

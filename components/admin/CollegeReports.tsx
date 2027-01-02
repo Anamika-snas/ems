@@ -385,9 +385,14 @@ function Block({
   children: React.ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-2">
+    <section className="flex min-w-0 flex-col gap-2">
       <h3 className="font-semibold text-[var(--dz-text)]">{title}</h3>
-      <div className="max-h-[420px] overflow-auto rounded-xl border border-[var(--dz-border)]">
+      <div
+        role="region"
+        aria-label={title}
+        tabIndex={0}
+        className="max-h-[420px] overflow-auto rounded-xl border border-[var(--dz-border)]"
+      >
         {children}
       </div>
     </section>

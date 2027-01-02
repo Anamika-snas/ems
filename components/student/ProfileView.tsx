@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import logger from "@/lib/logger";
 import { InterestsForm, PhotoButtons } from "./ProfileExtras";
+import { renewSession } from "@/lib/renew-session";
 import { readSessionState, useSessionState } from "@/lib/session-state";
 
 type Profile = {
@@ -380,6 +381,7 @@ function PasswordForm() {
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
+        await renewSession(next);
         setCur("");
         setNext("");
         setNote({ kind: "ok", text: "Password changed." });

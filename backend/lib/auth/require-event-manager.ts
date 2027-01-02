@@ -17,6 +17,7 @@ import {
   forbidden,
   notFound,
   serverError,
+  SIGNED_OUT,
   unauthorized,
   type ApiErrorBody,
 } from "@/lib/api/response";
@@ -42,7 +43,7 @@ export async function requireEventManager(
 
   const session = await getServerSession(authOptions);
   const email = session?.user?.email;
-  if (!email) return { error: unauthorized("Not authenticated") };
+  if (!email) return { error: unauthorized(SIGNED_OUT) };
 
   const [{ data: user, error: userErr }, { data: event, error: eventErr }] =
     await Promise.all([

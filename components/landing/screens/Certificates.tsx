@@ -1,5 +1,5 @@
 import { ArrowRight, Award } from "lucide-react";
-import { StatusBar } from "./parts";
+import { Frame } from "./parts";
 
 function CardFoot({ event, sub }: { event: string; sub: string }) {
   return (
@@ -96,15 +96,9 @@ function ModernSheet() {
 
 export function CertificatesScreen() {
   return (
-    <div
-      aria-hidden
-      className="flex h-full w-full flex-col overflow-hidden bg-[#0b0b0f] text-[#ececf1]"
-    >
-      <StatusBar />
-      <div className="min-h-0 flex-1 overflow-hidden px-[16px] pt-[4px]">
-        <h1 className="text-[24px] font-bold tracking-[-0.3px]">
-          Certificates
-        </h1>
+    <Frame tab="More">
+      <div className="px-[16px] pb-[16px] pt-[4px]">
+        <p className="text-[24px] font-bold tracking-[-0.3px]">Certificates</p>
         <div className="mt-[12px] flex items-baseline gap-[8px]">
           <h2 className="text-[15px] font-semibold">Issued</h2>
           <span className="text-[13px] text-[#85858f]">2</span>
@@ -142,6 +136,6 @@ export function CertificatesScreen() {
           </div>
         </div>
       </div>
-    </div>
+    </Frame>
   );
 }

@@ -23,6 +23,7 @@ import {
   Linkedin,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase/browserClient";
+import { day, when } from "@/components/admin/kit";
 import type { DbClub } from "@/types/database";
 
 export interface AfterEventReportData {
@@ -120,7 +121,7 @@ export function EventReportDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[90vw] xl:max-w-7xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-[90vw] xl:max-w-7xl max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-2xl font-bold">
             Program Details
@@ -199,19 +200,11 @@ export function EventReportDialog({
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">Start Date</p>
-                  <p className="font-medium">
-                    {data?.start_date
-                      ? new Date(data.start_date).toLocaleDateString()
-                      : "—"}
-                  </p>
+                  <p className="font-medium">{day(data?.start_date)}</p>
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">End Date</p>
-                  <p className="font-medium">
-                    {data?.end_date
-                      ? new Date(data.end_date).toLocaleDateString()
-                      : "—"}
-                  </p>
+                  <p className="font-medium">{day(data?.end_date)}</p>
                 </div>
               </CardContent>
             </Card>
@@ -261,7 +254,7 @@ export function EventReportDialog({
             <CardContent>
               <div className="text-2xl font-bold text-green-600">
                 {typeof data?.expenditure_amount === "number"
-                  ? `₹${data.expenditure_amount.toLocaleString()}`
+                  ? `₹${data.expenditure_amount.toLocaleString("en-IN")}`
                   : "—"}
               </div>
               <p className="text-sm text-muted-foreground">
@@ -426,18 +419,8 @@ export function EventReportDialog({
                   <p>Event ID: {data?.event_id ?? "—"}</p>
                 </div>
                 <div>
-                  <p>
-                    Created:{" "}
-                    {data?.created_at
-                      ? new Date(data.created_at).toLocaleString()
-                      : "—"}
-                  </p>
-                  <p>
-                    Updated:{" "}
-                    {data?.updated_at
-                      ? new Date(data.updated_at).toLocaleString()
-                      : "—"}
-                  </p>
+                  <p>Created: {when(data?.created_at)}</p>
+                  <p>Updated: {when(data?.updated_at)}</p>
                 </div>
               </div>
             </CardContent>

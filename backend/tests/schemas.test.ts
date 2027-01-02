@@ -56,7 +56,7 @@ describe("lib/api/schemas.ts — validation edge cases", () => {
       }
     });
 
-    it("rejects passwords longer than 128 characters", () => {
+    it("rejects passwords longer than bcrypt reads (72 bytes)", () => {
       const invalid = {
         email: "user@example.com",
         password: "a".repeat(129),
@@ -65,7 +65,7 @@ describe("lib/api/schemas.ts — validation edge cases", () => {
       const result = registerSchema.safeParse(invalid);
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].message).toBe("Password is too long");
+        expect(result.error.issues[0].message).toMatch("Password is too long");
       }
     });
 

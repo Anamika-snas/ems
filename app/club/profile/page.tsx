@@ -24,7 +24,7 @@ import {
   readCouncilFile,
   type CouncilKind,
 } from "@/lib/excel/council-workbook";
-import Image from "next/image";
+import { SafeImg } from "@/components/student/SafeImg";
 import {
   Dialog,
   DialogContent,
@@ -35,6 +35,7 @@ import {
 import * as Tabs from "@radix-ui/react-tabs";
 import Autoplay from "embla-carousel-autoplay";
 import { useSessionLoading, useSessionState } from "@/lib/session-state";
+import { stackLabels } from "@/lib/stack-labels";
 
 // Dialogs render outside the app frame, so they carry the theme themselves.
 const DIALOG =
@@ -736,12 +737,12 @@ export default function ProfilePage() {
                       {stats.banners.map((bannerUrl, index) => (
                         <CarouselItem key={index}>
                           <div className="relative aspect-video overflow-hidden rounded-lg bg-[var(--og-paper-2)]">
-                            <Image
+                            {/* Not next/image: it refuses hosts that are not listed. */}
+                            <SafeImg
                               src={bannerUrl}
                               alt={`Event banner ${index + 1}`}
-                              fill
-                              className="object-contain"
-                              sizes="(min-width: 1024px) 50vw, 100vw"
+                              className="size-full object-contain"
+                              fallback={null}
                             />
                           </div>
                         </CarouselItem>
@@ -793,7 +794,20 @@ export default function ProfilePage() {
             {councilActions("student", () => openStudentModal())}
           </div>
           <div className="relative og-paper overflow-x-auto">
-            <table className="og-table min-w-[900px]">
+            <table
+              className="og-table min-w-[900px] tbl-stack tbl-act"
+              style={stackLabels([
+                "Role",
+                "Name",
+                "Email",
+                "Discipline",
+                "Semester",
+                "Stream",
+                "Year",
+                "Association",
+                "",
+              ])}
+            >
               <thead>
                 <tr>
                   <th>Role</th>
@@ -864,7 +878,20 @@ export default function ProfilePage() {
             {councilActions("faculty", () => openFacultyModal())}
           </div>
           <div className="relative og-paper overflow-x-auto">
-            <table className="og-table min-w-[900px]">
+            <table
+              className="og-table min-w-[900px] tbl-stack tbl-act"
+              style={stackLabels([
+                "Role",
+                "Name",
+                "Phone",
+                "Email",
+                "Department",
+                "Designation",
+                "Qualification",
+                "Experience (years)",
+                "",
+              ])}
+            >
               <thead>
                 <tr>
                   <th>Role</th>

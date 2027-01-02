@@ -307,7 +307,7 @@ export default function ClubActivityPage() {
               type="button"
               aria-label="Close"
               onClick={() => setDraft(null)}
-              className="grid size-8 place-items-center rounded-md text-[var(--og-paper-muted)] hover:bg-white/5"
+              className="grid size-8 place-items-center rounded-md text-[var(--og-paper-muted)] hover:bg-white/5 max-md:size-11"
             >
               <X className="size-4" />
             </button>
@@ -385,7 +385,7 @@ export default function ClubActivityPage() {
                           media: draft.media.filter((_, j) => j !== i),
                         })
                       }
-                      className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80"
+                      className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-black/60 max-md:size-10 text-white hover:bg-black/80"
                     >
                       <X className="size-3.5" />
                     </button>
@@ -528,7 +528,11 @@ export default function ClubActivityPage() {
 
       {available && (
         <>
-          <div className="og-seg w-fit" role="group" aria-label="Show">
+          <div
+            className="og-seg w-fit max-w-full overflow-x-auto max-md:[&>button]:shrink-0"
+            role="group"
+            aria-label="Show"
+          >
             {(
               [
                 ["all", "All"],
@@ -543,8 +547,7 @@ export default function ClubActivityPage() {
                 aria-pressed={view === v}
                 onClick={() => setView(v)}
               >
-                {label}{" "}
-                <span className="opacity-60">{posts ? count(v) : ""}</span>
+                {label} <span>{posts ? count(v) : ""}</span>
               </button>
             ))}
           </div>
@@ -569,16 +572,19 @@ export default function ClubActivityPage() {
               shown.map((a) => {
                 const live = isLive(a);
                 return (
-                  <li key={a.id} className="flex gap-4 px-4 py-3.5">
+                  <li
+                    key={a.id}
+                    className="flex gap-x-4 gap-y-1 px-4 py-3.5 max-sm:flex-wrap max-sm:gap-x-3"
+                  >
                     {a.media[0] ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={a.media[0].url}
                         alt=""
-                        className="size-16 shrink-0 rounded-lg object-cover"
+                        className="size-16 shrink-0 rounded-lg object-cover max-sm:size-14"
                       />
                     ) : (
-                      <span className="grid size-16 shrink-0 place-items-center rounded-lg bg-white/[0.03] text-[10px] uppercase tracking-wider text-[var(--og-paper-muted)]">
+                      <span className="grid size-16 shrink-0 place-items-center rounded-lg bg-white/[0.03] text-[10px] uppercase tracking-wider text-[var(--og-paper-muted)] max-sm:hidden">
                         {categoryLabel(a.category).slice(0, 8)}
                       </span>
                     )}
@@ -603,14 +609,16 @@ export default function ClubActivityPage() {
                           <span>· {a.media.length} photos</span>
                         )}
                       </p>
-                      <p className="mt-1 truncate font-medium">{a.title}</p>
+                      <p className="mt-1 font-medium max-sm:line-clamp-2 sm:truncate">
+                        {a.title}
+                      </p>
                       {a.event && (
                         <p className="truncate text-xs text-[var(--og-paper-muted)]">
                           Linked to {a.event.name}
                         </p>
                       )}
                     </div>
-                    <div className="flex shrink-0 items-start gap-1">
+                    <div className="flex shrink-0 items-start gap-1 max-sm:-mb-2 max-sm:w-full max-sm:justify-end">
                       <IconBtn
                         label={a.pinned ? "Unpin" : "Pin"}
                         disabled={busy !== null}
@@ -668,7 +676,7 @@ function IconBtn({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className={`grid size-8 place-items-center rounded-md disabled:opacity-40 ${
+      className={`grid size-8 place-items-center rounded-md disabled:opacity-40 max-md:size-11 ${
         active ? "text-[var(--og-violet-2)]" : "text-[var(--og-paper-muted)]"
       } ${danger ? "hover:bg-red-500/10 hover:text-red-300" : "hover:bg-white/5 hover:text-[var(--og-paper-text)]"}`}
     >

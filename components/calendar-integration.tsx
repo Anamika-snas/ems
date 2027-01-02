@@ -25,7 +25,7 @@ export function CalendarIntegration() {
             <>
               <div ref={setSlot} className="flex flex-wrap items-center" />
               <TabsList
-                className={`grid w-fit ${staff ? "grid-cols-2" : "grid-cols-1"}`}
+                className={`grid w-fit max-[359px]:w-full ${staff ? "grid-cols-2" : "grid-cols-1"}`}
               >
                 <TabsTrigger
                   value="enhanced"

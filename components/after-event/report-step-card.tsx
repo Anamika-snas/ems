@@ -49,7 +49,7 @@ export default function ReportStepCard({
       }`}
     >
       <CardHeader>
-        <div className="flex items-start justify-between">
+        <div className="flex items-start justify-between gap-3 max-md:flex-col">
           <div>
             <CardTitle className="flex items-center gap-2">
               <FileText className="w-5 h-5" />
@@ -66,7 +66,7 @@ export default function ReportStepCard({
             href="https://www.dropbox.com/scl/fi/fl3nngu4kxaj7jbluw8cc/CIE-Event-report-format-September-2025.docx?rlkey=i1m8irvk1nxf2t3la7te35sow&e=1&st=27qddcv7&dl=1"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-2 px-4 py-2 text-sm bg-blue-500 hover:bg-blue-600 text-white rounded-md transition-colors"
+            className="flex items-center gap-2 px-4 py-2 text-sm max-md:min-h-11 bg-blue-500 hover:bg-blue-600 text-white rounded-md transition-colors"
           >
             <FileText className="w-4 h-4" />
             Download Report Format
@@ -74,7 +74,7 @@ export default function ReportStepCard({
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 md:grid-cols-2">
           <div>
             <Label htmlFor="program-type">Program Type *</Label>
             <Select
@@ -82,7 +82,7 @@ export default function ReportStepCard({
               onValueChange={(value) => updateFormData("programType", value)}
             >
               <SelectTrigger
-                className={`border-neutral-700 mt-2 ${
+                className={`border-neutral-700 mt-2 max-md:w-full ${
                   validationErrors.programType ? "border-red-500" : ""
                 }`}
               >
@@ -125,7 +125,7 @@ export default function ReportStepCard({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 md:grid-cols-2">
           <div>
             <Label htmlFor="program-theme">Program Theme *</Label>
             <Select
@@ -133,7 +133,7 @@ export default function ReportStepCard({
               onValueChange={(value) => updateFormData("programTheme", value)}
             >
               <SelectTrigger
-                className={`border-neutral-700 mt-2 ${
+                className={`border-neutral-700 mt-2 max-md:w-full ${
                   validationErrors.programTheme ? "border-red-500" : ""
                 }`}
               >
@@ -178,7 +178,7 @@ export default function ReportStepCard({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 md:grid-cols-2">
           <div>
             <Label htmlFor="start-date">Start Date *</Label>
             <div className="relative">
@@ -191,7 +191,7 @@ export default function ReportStepCard({
                   validationErrors.startDate ? "border-red-500" : ""
                 }`}
               />
-              <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 max-md:hidden" />
             </div>
           </div>
           <div>
@@ -206,12 +206,12 @@ export default function ReportStepCard({
                   validationErrors.endDate ? "border-red-500" : ""
                 }`}
               />
-              <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 max-md:hidden" />
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 md:grid-cols-2">
           <div>
             <Label htmlFor="student-participants">
               Number of Student Participants (Minimum 50 Students) *
@@ -282,7 +282,7 @@ export default function ReportStepCard({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 md:grid-cols-2">
           <div>
             <Label htmlFor="external-participants">
               Number of External Participants, if any
@@ -328,7 +328,7 @@ export default function ReportStepCard({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 md:grid-cols-2">
           <div>
             <Label htmlFor="remark">Remark</Label>
             <Textarea
@@ -351,7 +351,7 @@ export default function ReportStepCard({
               }
             >
               <SelectTrigger
-                className={`border-neutral-700 mt-2 ${
+                className={`border-neutral-700 mt-2 max-md:w-full ${
                   validationErrors.sessionDelivery ? "border-red-500" : ""
                 }`}
               >
@@ -393,7 +393,7 @@ export default function ReportStepCard({
 
         <div className="border-t border-neutral-700 pt-6">
           <h3 className="text-lg font-medium mb-4">Overview</h3>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 md:grid-cols-2">
             <div>
               <Label htmlFor="objective">Objective *</Label>
               <Textarea

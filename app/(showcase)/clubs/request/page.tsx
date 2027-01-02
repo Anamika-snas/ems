@@ -198,7 +198,7 @@ function RequestForm() {
         <aside className="flex min-w-0 flex-col gap-4">
           <section className="dz-panel rounded-2xl p-5">
             <h2 className="text-sm font-semibold">What happens next</h2>
-            <ol className="mt-3 list-decimal space-y-2 pl-4 text-sm text-[var(--dz-muted)]">
+            <ol className="mt-3 list-decimal space-y-2 pl-4 text-sm text-[var(--dz-text)]">
               <li>You send the request.</li>
               <li>The college reviews it.</li>
               <li>If approved, the admin sets up the club and its login.</li>

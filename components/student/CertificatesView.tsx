@@ -92,7 +92,10 @@ export function CertificatesView() {
       {certs && certs.length > 0 && (
         <section aria-labelledby="issued">
           <div className="mb-4 flex flex-wrap items-center gap-2">
-            <h2 id="issued" className="mr-auto text-base font-semibold">
+            <h2
+              id="issued"
+              className="mr-auto text-base font-semibold max-sm:basis-full"
+            >
               Issued{" "}
               <span className="font-normal text-[var(--og-muted)]">
                 {shown.length === certs.length
@@ -158,7 +161,7 @@ export function CertificatesView() {
                     </span>
                     <Link
                       href={`/certificate/${c.id}`}
-                      className="flex shrink-0 items-center gap-1 text-xs text-[var(--og-muted)] hover:text-[var(--og-text)]"
+                      className="flex shrink-0 items-center gap-1 text-xs text-[var(--og-muted)] hover:text-[var(--og-text)] max-md:min-h-11 max-md:px-1 max-md:text-sm"
                     >
                       Open
                       <ExternalLink className="size-3.5" aria-hidden />

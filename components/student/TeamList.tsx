@@ -7,7 +7,7 @@ import type { MyTeam } from "@/types/api";
 export function TeamList({ teams }: { teams: MyTeam[] }) {
   const [now] = useState(() => Date.now());
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
+    <ul className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,max(240px,34%)),1fr))]">
       {teams.map((t) => {
         // Once the event starts the team is final: nobody is "needed".
         const open = !t.start_datetime || Date.parse(t.start_datetime) > now;

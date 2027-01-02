@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import logger from "@/lib/logger";
 import type { AdminUserRow } from "@/types/api";
 import { useSessionState } from "@/lib/session-state";
+import { stackLabels } from "@/lib/stack-labels";
 
 const ROLE_LABEL: Record<string, string> = {
   user: "Student",
@@ -143,7 +144,10 @@ export function ManageUsers() {
       )}
 
       <div className="relative overflow-x-auto rounded-xl border border-[var(--dz-border)]">
-        <table className="w-full text-sm">
+        <table
+          className="w-full text-sm tbl-stack tbl-act"
+          style={stackLabels(["Name", "Email", "Role", "Sign-in", ""])}
+        >
           <thead>
             <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">
               <th className="p-3 font-medium">Name</th>

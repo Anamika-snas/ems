@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ADMIN_GROUPS, groupOf } from "@/lib/admin/nav";
+import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { Rail } from "@/components/organizer/Rail";
 import { TopBar } from "@/components/student/TopBar";
 import { EventAmbience } from "@/components/student/EventAmbience";
@@ -245,14 +246,17 @@ function ShellRail() {
   const items = MENUS[role];
   const active = items.find((i) => i.isActive(path, q))?.id ?? "";
   return (
-    <Rail
-      items={items}
-      activeId={active}
-      labels
-      homeHref={HOME_OF[role]}
-      homeLabel="Home"
-      profileHref={PROFILE_OF[role]}
-    />
+    <>
+      {role === "admin" && <AdminSidebar />}
+      <Rail
+        items={items}
+        activeId={active}
+        labels
+        homeHref={HOME_OF[role]}
+        homeLabel="Home"
+        profileHref={PROFILE_OF[role]}
+      />
+    </>
   );
 }
 
@@ -280,7 +284,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </Suspense>
       <div className="og-app">
         <TopBar />
-        <main className="og-app-main">{children}</main>
+        <main id="main" tabIndex={-1} className="og-app-main outline-none">
+          {children}
+        </main>
       </div>
     </>
   );
@@ -291,7 +297,9 @@ export function AppColumn({ children }: { children: React.ReactNode }) {
   return (
     <div className="og-app">
       <TopBar />
-      <main className="og-app-main">{children}</main>
+      <main id="main" tabIndex={-1} className="og-app-main outline-none">
+        {children}
+      </main>
     </div>
   );
 }

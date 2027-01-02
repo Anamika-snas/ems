@@ -458,12 +458,52 @@
   }
 }
 
-/* Phones: the app's nav is a 62px bar along the bottom; sit above it. */
-@media (max-width: 767px) {
+/* Phones: sit above the app's bottom bar, or above the on-screen keyboard.
+   EquinoxChat sets --kb (its height) and --room (what is left above it) only
+   while the keyboard is up. The open panel takes the launcher's place. */
+@media (max-width: 767px), (max-height: 540px) and (pointer: coarse) {
   .widget {
-    bottom: calc(78px + env(safe-area-inset-bottom));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    grid-template-columns: minmax(0, 1fr);
+    bottom: calc(
+      12px + var(--kb, max(var(--nav-h), env(safe-area-inset-bottom)))
+    );
+    pointer-events: none;
+  }
+  .widget > * {
+    pointer-events: auto;
   }
   .panel {
-    height: min(560px, calc(100dvh - 172px - env(safe-area-inset-bottom)));
+    grid-template-columns: minmax(0, 1fr);
+    /* Very little room (keyboard up in landscape): the header gives way, the
+       message field never does. */
+    grid-template-rows: minmax(0, auto) minmax(0, 1fr) auto;
+    width: min(420px, 100%);
+    height: min(
+      560px,
+      calc(var(--room, 100dvh - var(--header-h) - var(--nav-h)) - 24px)
+    );
+  }
+  .header {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .launcher[aria-expanded="true"] {
+    display: none;
+  }
+  .launcher {
+    transition:
+      opacity 180ms ease,
+      transform 180ms ease;
+  }
+  .widget[data-away="true"] .launcher:not(:focus-visible) {
+    opacity: 0;
+    transform: translateY(12px);
+    pointer-events: none;
+  }
+  /* Dialogs, sheets and open pickers own the screen. */
+  :global(body:is([data-scroll-locked], :has([aria-modal="true"]))) .widget {
+    visibility: hidden;
   }
 }

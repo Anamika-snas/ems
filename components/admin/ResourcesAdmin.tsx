@@ -526,10 +526,10 @@ function ResourceList({
     const body = {
       name: f.name.trim(),
       kind: f.kind,
-      location: f.location.trim() || undefined,
+      location: f.location.trim(),
       capacity: f.capacity ? Number(f.capacity) : null,
       quantity: Number(f.quantity) || 1,
-      notes: f.notes.trim() || undefined,
+      notes: f.notes.trim(),
     };
     const r =
       edit === "new"
@@ -601,7 +601,18 @@ function ResourceList({
               className={inputCls}
             />
           </Field>
-          <Field label="Notes" className="sm:col-span-2">
+          <Field label="How many">
+            <input
+              required
+              type="number"
+              min={1}
+              max={1000}
+              value={f.quantity}
+              onChange={(e) => setF({ ...f, quantity: e.target.value })}
+              className={inputCls}
+            />
+          </Field>
+          <Field label="Notes">
             <input
               maxLength={500}
               value={f.notes}
@@ -653,7 +664,7 @@ function ResourceList({
               <td className="text-[var(--dz-muted)]">
                 {RESOURCE_LABEL[r.kind]}
               </td>
-              <td className="text-[var(--dz-muted)]">{r.location ?? "—"}</td>
+              <td className="text-[var(--dz-muted)]">{r.location || "—"}</td>
               <td className="tabular-nums">{r.capacity ?? "—"}</td>
               <td>
                 <Pill tone={r.is_active ? "ok" : "muted"}>

@@ -41,11 +41,11 @@ export function EventWinners({ eventId }: { eventId: string }) {
   }
 
   return (
-    <section className="mt-20" aria-labelledby="winners-h">
+    <section className="mt-20 max-md:mt-8" aria-labelledby="winners-h">
       <h2 id="winners-h" className="st-display inline-flex items-center gap-3">
         <Trophy className="size-7" aria-hidden /> Winners
       </h2>
-      <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ol className="mt-6 grid gap-3 max-md:mt-4 sm:grid-cols-2 lg:grid-cols-3">
         {[...places.entries()].map(([pos, list]) => {
           const prize = list.find((w) => w.prize)?.prize;
           const teams = new Map<string, Winner[]>();

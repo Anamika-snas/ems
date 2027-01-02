@@ -59,6 +59,9 @@ export function validationError(
   );
 }
 
+/** Shown to people whose session ran out while a page was open. */
+export const SIGNED_OUT = "You are signed out. Sign in again to continue.";
+
 /** 401 Unauthorized. */
 export function unauthorized(
   message = "Unauthorized"

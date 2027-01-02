@@ -39,13 +39,14 @@ import {
   notFound,
   ok,
   serverError,
+  SIGNED_OUT,
   unauthorized,
   validationError,
 } from "@/lib/api/response";
 
 export async function GET() {
   const actor = await getActor();
-  if (!actor) return unauthorized("Not authenticated");
+  if (!actor) return unauthorized(SIGNED_OUT);
 
   const college = supabaseAdmin
     .from("announcements")
@@ -170,7 +171,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   const actor = await getActor();
-  if (!actor) return unauthorized("Not authenticated");
+  if (!actor) return unauthorized(SIGNED_OUT);
   if (actor.role !== "club") {
     return forbidden("Only clubs post notices here");
   }
@@ -215,7 +216,7 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   const actor = await getActor();
-  if (!actor) return unauthorized("Not authenticated");
+  if (!actor) return unauthorized(SIGNED_OUT);
   if (actor.role !== "club") return forbidden("Only clubs edit notices here");
   const parsed = updateAnnouncementSchema.safeParse(
     (await req.json().catch(() => null)) ?? {}

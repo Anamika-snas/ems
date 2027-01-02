@@ -8,16 +8,11 @@ import {
   User,
   Users,
 } from "lucide-react";
-import { StatusBar } from "./parts";
+import { Frame } from "./parts";
 
 export function EventDetailScreen() {
   return (
-    <div
-      aria-hidden
-      className="flex h-full w-full flex-col overflow-hidden bg-[#0b0b0f] text-[#ececf1]"
-    >
-      <StatusBar />
-
+    <Frame tab="Events">
       {/* breadcrumb: Events > Event details */}
       <div className="flex shrink-0 items-center gap-[4px] px-[16px] pb-[8px] pt-[4px] text-[10px] text-[#85858f]">
         <span>Events</span>
@@ -38,9 +33,9 @@ export function EventDetailScreen() {
         <span className="inline-flex items-center gap-[4px] rounded-full bg-[rgba(255,255,255,0.16)] px-[9px] py-[3px] text-[10px] font-semibold uppercase tracking-[0.08em] text-[#e1d4ff]">
           Hackathon
         </span>
-        <h1 className="mt-[8px] text-[22px] font-bold leading-[1.15]">
+        <p className="mt-[8px] text-[22px] font-bold leading-[1.15]">
           Metaloop
-        </h1>
+        </p>
         <div className="mt-[7px] flex items-center gap-[7px]">
           <div className="size-[20px] rounded-full bg-[url('/landing/img/club-code.jpg')] bg-cover" />
           <span className="text-[11px] text-[#85858f]">CODE</span>
@@ -146,6 +141,6 @@ export function EventDetailScreen() {
           </div>
         </div>
       </div>
-    </div>
+    </Frame>
   );
 }

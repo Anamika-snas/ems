@@ -117,7 +117,7 @@ export function DashboardView() {
           </span>
           <Link
             href={`/events/${i.event_id}#team`}
-            className="ml-auto shrink-0 underline"
+            className="ml-auto shrink-0 underline max-md:-my-3 max-md:py-3"
           >
             Answer
           </Link>
@@ -128,7 +128,7 @@ export function DashboardView() {
           column. On a phone it is one list in this order. */}
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
-          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-4 max-md:gap-3 sm:grid-cols-4">
             {(
               [
                 ["Registered", data.summary.registered, "/bookings", Ticket],
@@ -303,7 +303,11 @@ function Block({
     >
       <div className="st-head !mb-2">
         <h2>{title}</h2>
-        {href && <Link href={href}>See all</Link>}
+        {href && (
+          <Link href={href} className="py-1">
+            See all
+          </Link>
+        )}
       </div>
       {children}
     </section>
@@ -369,7 +373,7 @@ function EventList({
               )}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold group-hover:underline">
+              <span className="block truncate text-sm font-semibold group-hover:underline max-md:line-clamp-2 max-md:whitespace-normal">
                 {e.name}
               </span>
               <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-[var(--og-muted)]">

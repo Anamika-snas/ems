@@ -11,7 +11,7 @@ import logger from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getActor } from "@/lib/auth/actor";
 import { isMissing } from "@/lib/auth/require-staff";
-import { ok, serverError, unauthorized } from "@/lib/api/response";
+import { ok, serverError, SIGNED_OUT, unauthorized } from "@/lib/api/response";
 import type { MyTeam, MyInvite } from "@/types/api";
 
 const one = (v: unknown) =>
@@ -38,7 +38,7 @@ async function myInvites(userId: string): Promise<MyInvite[]> {
 
 export async function GET() {
   const actor = await getActor();
-  if (!actor) return unauthorized("Not authenticated");
+  if (!actor) return unauthorized(SIGNED_OUT);
 
   const { data: mine, error } = await supabaseAdmin
     .from("event_team_members")

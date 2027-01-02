@@ -174,7 +174,7 @@ export function NotificationCentre() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 max-md:gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold leading-tight tracking-[-0.02em] sm:text-[28px]">
@@ -225,7 +225,7 @@ export function NotificationCentre() {
           <div
             role="group"
             aria-label="Show"
-            className="og-paper flex min-w-0 gap-1 overflow-x-auto p-2 lg:col-span-3 lg:flex-col"
+            className="og-paper flex min-w-0 gap-1 overflow-x-auto p-2 [scrollbar-width:none] max-md:p-1 lg:col-span-3 lg:flex-col"
           >
             {GROUPS.map(([id, label, Icon]) => (
               <button
@@ -236,7 +236,7 @@ export function NotificationCentre() {
                   setGroup(id);
                   setShown(PAGE);
                 }}
-                className={`flex h-10 shrink-0 items-center gap-2.5 rounded-lg px-3 text-sm whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--og-violet-2)] ${
+                className={`flex h-10 shrink-0 items-center gap-2.5 rounded-lg px-3 text-sm max-md:h-11 max-md:gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--og-violet-2)] ${
                   group === id
                     ? "bg-[var(--og-line)] font-semibold"
                     : "text-[var(--og-muted)] hover:bg-[var(--og-paper-2)]"
@@ -283,7 +283,7 @@ export function NotificationCentre() {
                 </Link>
               </div>
             ) : (
-              <ul className="og-paper divide-y divide-[var(--og-paper-line)] px-5 py-1.5">
+              <ul className="og-paper divide-y divide-[var(--og-paper-line)] px-5 py-1.5 max-md:px-4">
                 {list.slice(0, shown).map((n) => (
                   <Row key={`${n.from}-${n.id}`} n={n} onMark={mark} />
                 ))}
@@ -320,7 +320,7 @@ function Row({
     </span>
   );
   return (
-    <li className="flex items-start gap-3.5 py-3.5">
+    <li className="flex items-start gap-3.5 py-3.5 max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-0 max-md:pb-1">
       <span className="relative mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-[var(--og-paper-2)] text-[var(--og-violet-2)]">
         <Icon className="size-4" aria-hidden />
         {!n.read && (
@@ -347,7 +347,7 @@ function Row({
             {n.body}
           </p>
         )}
-        <p className="mt-1 text-xs text-faint">
+        <p className="mt-1 text-xs text-[var(--og-muted)]">
           {n.meta && `${n.meta} · `}
           {fmt.format(new Date(n.at))}
         </p>
@@ -355,7 +355,7 @@ function Row({
       {(!n.read || n.from === "stored") && (
         <button
           type="button"
-          className="shrink-0 py-1 text-xs text-[var(--og-muted)] hover:text-[var(--og-text)]"
+          className="shrink-0 py-1 text-xs text-[var(--og-muted)] hover:text-[var(--og-text)] max-md:min-h-11 max-md:basis-full max-md:pl-12 max-md:text-left max-md:text-[13px] max-md:font-medium"
           onClick={() => onMark([n], !n.read)}
         >
           {n.read ? "Mark unread" : "Mark read"}

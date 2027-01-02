@@ -8,10 +8,14 @@
 
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { isRealDate } from "@/lib/utils/real-date";
 import { readAll } from "@/lib/supabase/read-all";
 import { buildReport } from "@/lib/reports/college-report";
 
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+const day = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD")
+  .refine(isRealDate, "Pick a date that exists");
 export const reportQuerySchema = z
   .object({ from: day, to: day })
   .refine((q) => q.from <= q.to, "From must be on or before To")

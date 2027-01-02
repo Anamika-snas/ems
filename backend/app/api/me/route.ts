@@ -17,6 +17,7 @@ import { toActorRole } from "@/lib/auth/actor";
 import {
   ok,
   serverError,
+  SIGNED_OUT,
   unauthorized,
   validationError,
 } from "@/lib/api/response";
@@ -24,7 +25,7 @@ import {
 export async function GET() {
   // ── 1. Authentication ──────────────────────────────────────────────────────
   const session = await getServerSession(authOptions);
-  if (!session?.user?.email) return unauthorized("Not authenticated");
+  if (!session?.user?.email) return unauthorized(SIGNED_OUT);
 
   // ── 2. Fetch user profile ──────────────────────────────────────────────────
   const supabase = supabaseAdmin;
@@ -70,7 +71,7 @@ export async function GET() {
 export async function PATCH(req: Request) {
   // ── 1. Authentication ──────────────────────────────────────────────────────
   const session = await getServerSession(authOptions);
-  if (!session?.user?.email) return unauthorized("Not authenticated");
+  if (!session?.user?.email) return unauthorized(SIGNED_OUT);
 
   // ── 2. Parse + validate JSON body with Zod ────────────────────────────────
   const body = await req.json().catch(() => ({}));
@@ -83,24 +84,32 @@ export async function PATCH(req: Request) {
   const supabase = supabaseAdmin;
   // Passes, teams and certificates read full_name, so a student's saved name
   // goes there too. A club's full_name is the club's own name: left alone.
-  const full = [first_name, last_name].filter(Boolean).join(" ");
-  const { data: who } = full
+  const renamed = first_name !== undefined || last_name !== undefined;
+  const { data: who } = renamed
     ? await supabase
         .from("users")
-        .select("role")
+        .select("role, first_name, last_name")
         .eq("email", session.user.email)
         .maybeSingle()
     : { data: null };
+  const full = [
+    first_name !== undefined ? first_name : who?.first_name,
+    last_name !== undefined ? last_name : who?.last_name,
+  ]
+    .filter(Boolean)
+    .join(" ");
   const { error } = await supabase
     .from("users")
     .update({
-      ...(who && toActorRole(who.role) === "student"
+      // Only what was sent changes; a missing field keeps its value.
+      ...(full && who && toActorRole(who.role) === "student"
         ? { full_name: full }
         : {}),
-      first_name: first_name ?? null,
-      last_name: last_name ?? null,
-      phone_number: phone_number ?? null,
-      // Only touch section when the form sent it.
+      ...(first_name !== undefined ? { first_name } : {}),
+      ...(last_name !== undefined ? { last_name } : {}),
+      ...(phone_number !== undefined
+        ? { phone_number: phone_number || null }
+        : {}),
       ...(section !== undefined
         ? { section: section ? section.toUpperCase() : null }
         : {}),

@@ -15,6 +15,7 @@
  *   .st-ghost   the previous picture for the second it takes to give way
  */
 
+import { moodOf } from "./mood";
 import { fileOf, LOOKS, mapOf, type SkyName } from "./scenes";
 import type { Haze } from "./sky-gl";
 import type { FromWorker, ToWorker } from "./sky-worker";
@@ -23,20 +24,24 @@ export type SkyState = {
   name: SkyName;
   /** Motion is wanted and allowed right now. */
   moving: boolean;
-  /** The screen is wide enough for the layered pictures the canvas uses. */
+  /** The screen is wide enough for the wide picture, which the canvas uses. */
   wide: boolean;
   /** How long one season takes to give way to the next (0 = at once). */
   fade: number;
 };
 
 /** Screens that get the tall pictures; the same test as in season-sky.css. */
-export const TALL = "(max-aspect-ratio: 4/5)";
+export const TALL = "(max-aspect-ratio: 5/8)";
 /** Paused for this long (hidden tab, event page, other area): free it all. */
 const REST_MS = 20_000;
 /** Nobody touched the computer for this long: the wind dies down. */
 const ALONE_MS = 90_000;
 /** A little longer than the canvas takes to fade in or out (.st-live). */
 const FADED_MS = 900;
+/** How often the light follows the clock. */
+const HOUR_MS = 300_000;
+/** Dev only: the weather or feast to look at (see SeasonSky.tsx). */
+const PICKED = "ems:mood";
 
 type Timer = ReturnType<typeof setTimeout>;
 
@@ -65,6 +70,7 @@ let resting: Timer | undefined;
 let touched = 0;
 let alone = false;
 let watching: Timer | undefined;
+let hours: ReturnType<typeof setInterval> | undefined;
 
 const tell = (message: ToWorker, transfer: Transferable[] = []) =>
   worker?.postMessage(message, transfer);
@@ -136,37 +142,35 @@ function measure() {
   };
 }
 
-/** Width of the sidebar the haze reaches under (see season-sky.css). */
+/** Width of the sidebar (see season-sky.css). */
 const SIDEBAR = 84;
 /**
  * The haze the stylesheet gives the still picture here and now. The strengths
- * are read from it; the places are those of its gradients.
+ * are read from it; the places (HAZE in sky-gl.ts) are those of its gradients.
  */
 function haze(): Haze {
-  const width = holder?.clientWidth || window.innerWidth;
-  const at = (share: number, pixels: number) => share + pixels / width;
-  const column = holder?.dataset.full !== "true";
   const style = holder && getComputedStyle(holder);
   const read = (name: string) => style?.getPropertyValue(name).trim() ?? "";
-  const colour = parseInt(read("--air").slice(1), 16);
-  const strength = (name: string) => parseFloat(read(name)) || 0;
+  const number = (name: string) => parseFloat(read(name)) || 0;
+  const colour = parseInt(read("--air").slice(1), 16) || 0;
   return {
-    colour: Number.isNaN(colour)
-      ? [1, 1, 1]
-      : [
-          (colour >> 16) / 255,
-          ((colour >> 8) & 255) / 255,
-          (colour & 255) / 255,
-        ],
-    veil: [strength("--side"), strength("--middle"), strength("--flat")],
-    sides: column
-      ? [0, at(0.5, 254), 210 / width, at(0.64, 574)]
-      : [0.26, 0.74, 0.14, 1.14],
-    middle: column ? [at(0.36, -498), at(0.64, 582)] : [0.1, 0.92],
-    top: column ? [0.2, 0.36] : [-1, 0],
-    under: SIDEBAR / width,
+    colour: [colour >> 16, (colour >> 8) & 255, colour & 255].map(
+      (c) => c / 255
+    ),
+    veil: ["--top", "--low", "--rail", "--corner"].map(number),
+    rail: SIDEBAR / (holder?.clientWidth || window.innerWidth),
   };
 }
+
+const mood = (name: SkyName) =>
+  moodOf(
+    name,
+    new Date(),
+    process.env.NODE_ENV === "production" ? null : localStorage.getItem(PICKED)
+  );
+const onHour = () => {
+  if (state) tell({ do: "mood", mood: mood(state.name) });
+};
 
 let resizing = 0;
 const onResize = () => {
@@ -176,19 +180,6 @@ const onResize = () => {
     tell({ do: "haze", haze: haze() });
   });
 };
-let pointed = 0;
-const onPointer = (event: PointerEvent) => {
-  // The view follows lazily, so a few messages a second are plenty.
-  if (event.pointerType !== "mouse" || !state?.moving) return;
-  if (event.timeStamp - pointed < 50) return;
-  pointed = event.timeStamp;
-  tell({
-    do: "lean",
-    x: (event.clientX / window.innerWidth) * 2 - 1,
-    y: (event.clientY / window.innerHeight) * 2 - 1,
-  });
-};
-
 /** Asks now and then if anyone is still there. */
 function watch() {
   clearTimeout(watching);
@@ -228,10 +219,11 @@ function start() {
   ruler = new ResizeObserver(onResize);
   ruler.observe(canvas);
   window.addEventListener("resize", onResize, { passive: true });
-  window.addEventListener("pointermove", onPointer, { passive: true });
   // Caught on the way down: scrolling inside the page does not bubble up.
   for (const type of TOUCHES)
     window.addEventListener(type, onTouch, { passive: true, capture: true });
+  hours = setInterval(onHour, HOUR_MS);
+  window.addEventListener("ems:season-pick", onHour);
   alone = false;
   onTouch();
   watch();
@@ -245,9 +237,10 @@ function stop() {
   reveal(false);
   ruler?.disconnect();
   window.removeEventListener("resize", onResize);
-  window.removeEventListener("pointermove", onPointer);
   for (const type of TOUCHES)
     window.removeEventListener(type, onTouch, { capture: true });
+  clearInterval(hours);
+  window.removeEventListener("ems:season-pick", onHour);
   clearTimeout(watching);
   cancelAnimationFrame(resizing);
   worker?.terminate();
@@ -278,20 +271,17 @@ function ask() {
   asked = name;
   const look = LOOKS[name];
   const address = (path: string) => new URL(path, window.location.href).href;
-  const files = (layer: "far" | "near") =>
-    (readsAvif() ? (["avif", "webp"] as const) : (["webp"] as const)).map(
-      (type) => address(fileOf(name, layer, type))
-    );
+  const types = readsAvif() ? (["avif", "webp"] as const) : (["webp"] as const);
   tell({
     do: "show",
     name,
     look,
-    far: files("far"),
-    near: files("near"),
+    picture: types.map((type) => address(fileOf(name, "wide", type))),
     map: address(mapOf(name)),
     sprites: look.sprites ? address(look.sprites) : null,
     fade: shown ? fade : 0,
     haze: haze(),
+    mood: mood(name),
   });
 }
 
@@ -305,16 +295,10 @@ function ghost(old: SkyName, name: SkyName, fade: number) {
   element.style.transitionDuration = `${fade}ms`;
   holder.append(element);
   const type = readsAvif() ? "avif" : "webp";
-  const layers = window.matchMedia(TALL).matches
-    ? (["tall"] as const)
-    : (["far", "near"] as const);
-  const ready = Promise.all(
-    layers.map((layer) => {
-      const image = new Image();
-      image.src = fileOf(name, layer, type);
-      return image.decode?.().catch(() => undefined);
-    })
-  );
+  const shape = window.matchMedia(TALL).matches ? "tall" : "wide";
+  const image = new Image();
+  image.src = fileOf(name, shape, type);
+  const ready = image.decode?.().catch(() => undefined);
   const patience = new Promise((done) => setTimeout(done, 2500));
   Promise.race([ready, patience]).then(() =>
     requestAnimationFrame(() => {
@@ -360,6 +344,7 @@ export function setSky(next: SkyState) {
   if (worker) {
     if (next.wide) ask();
     tell({ do: "haze", haze: haze() });
+    onHour();
     tell({ do: "run", on: next.moving });
     if (!next.moving) rest();
     else {

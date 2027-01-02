@@ -13,7 +13,7 @@ import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { isMissing } from "@/lib/auth/require-staff";
-import { resourceSchema } from "@/lib/admin/resources";
+import { resourceEditSchema, resourceSchema } from "@/lib/admin/resources";
 import { eventIdSchema } from "@/lib/api/schemas";
 import {
   badRequest,
@@ -74,9 +74,9 @@ export async function PATCH(req: Request) {
   const id = new URL(req.url).searchParams.get("id") ?? "";
   if (!eventIdSchema.safeParse(id).success)
     return badRequest("Invalid resource");
-  const parsed = resourceSchema
-    .partial()
-    .safeParse(await req.json().catch(() => null));
+  const parsed = resourceEditSchema.safeParse(
+    await req.json().catch(() => null)
+  );
   if (!parsed.success) return validationError(parsed.error.issues);
 
   const { data: before } = await supabaseAdmin

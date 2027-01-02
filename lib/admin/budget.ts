@@ -39,7 +39,7 @@ export const BUDGET_STATUS_LABEL: Record<string, string> = {
 
 const money = z.coerce
   .number()
-  .positive("Amount must be more than 0")
+  .min(0.01, "Amount must be more than 0")
   .max(10_000_000, "Amount is too large")
   .transform((n) => Math.round(n * 100) / 100);
 

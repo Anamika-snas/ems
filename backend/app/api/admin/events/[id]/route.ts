@@ -74,6 +74,8 @@ export async function PATCH(req: Request, { params }: RouteContext) {
     .eq("id", id)
     .maybeSingle();
   if (!before) return notFound("Event not found");
+  if (change.status && before.status === "cancelled")
+    return conflict("A cancelled event can't be opened again");
   if (change.status)
     Object.assign(update, rememberDetails(before, change.status));
 

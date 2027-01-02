@@ -9,13 +9,18 @@
 import { z } from "zod";
 import { getActor } from "@/lib/auth/actor";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { ok, unauthorized, validationError } from "@/lib/api/response";
+import {
+  ok,
+  SIGNED_OUT,
+  unauthorized,
+  validationError,
+} from "@/lib/api/response";
 
 const schema = z.strictObject({ ids: z.array(z.uuid()).min(1).max(100) });
 
 export async function POST(req: Request) {
   const actor = await getActor();
-  if (!actor) return unauthorized("Not authenticated");
+  if (!actor) return unauthorized(SIGNED_OUT);
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return validationError(parsed.error.issues);
   const { error } = await supabaseAdmin.from("announcement_reads").upsert(

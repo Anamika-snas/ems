@@ -90,7 +90,7 @@ export function HeroBanner({
           <div aria-hidden className="dz-hero-shade @5xl:hidden" />
         </div>
 
-        <div className="relative min-w-0 max-w-[480px] p-6 md:px-8 md:py-6">
+        <div className="relative min-w-0 max-w-[480px] p-6 max-sm:p-4 md:px-8 md:py-6">
           {eyebrow && (
             <p className="flex items-center gap-2 text-ui font-medium text-zinc-300">
               <span

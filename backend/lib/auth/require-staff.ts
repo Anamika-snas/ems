@@ -14,6 +14,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import {
   forbidden,
   serverError,
+  SIGNED_OUT,
   unauthorized,
   type ApiErrorBody,
 } from "@/lib/api/response";
@@ -31,7 +32,7 @@ type Guard =
 
 export async function requireStaff(): Promise<Guard> {
   const actor = await getActor();
-  if (!actor) return { error: unauthorized("Not authenticated") };
+  if (!actor) return { error: unauthorized(SIGNED_OUT) };
   if (actor.role === "admin")
     return { staff: { actor, isAdmin: true, clubIds: null } };
   if (actor.role !== "faculty")

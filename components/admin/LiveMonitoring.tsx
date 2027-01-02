@@ -9,6 +9,7 @@ import type { LiveStats, Participant } from "@/lib/events/live-stats";
 import type { Session } from "@/lib/events/schedule";
 import { formatTime } from "@/lib/events/schedule";
 import {
+  asModal,
   Alert,
   Loading,
   Pill,
@@ -253,15 +254,18 @@ function Inspector({
   const s = live.data?.stats;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={asModal}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
       aria-label={`${event.name} details`}
-      className="fixed inset-0 z-50 flex justify-end bg-black/50"
+      className="fixed inset-0 m-0 flex size-full max-h-none max-w-none justify-end bg-black/50 text-[var(--dz-text)]"
       onClick={onClose}
     >
       <div
-        className="h-full w-full max-w-3xl overflow-y-auto border-l border-[var(--dz-border)] bg-[var(--dz-bg)] p-6"
+        className="h-full w-full max-w-3xl overflow-y-auto border-l border-[var(--dz-border)] bg-[var(--dz-bg)] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-3">
@@ -287,7 +291,7 @@ function Inspector({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="rounded-md p-1 text-[var(--dz-muted)] hover:bg-[var(--dz-surface-1)]"
+              className="rounded-md p-1 text-[var(--dz-muted)] hover:bg-[var(--dz-surface-1)] max-md:-mr-2 max-md:-mt-2 max-md:p-3"
             >
               <X className="size-5" />
             </button>
@@ -484,6 +488,6 @@ function Inspector({
           </div>
         )}
       </div>
-    </div>
+    </dialog>
   );
 }

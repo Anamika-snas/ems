@@ -56,6 +56,11 @@ const C1 = "#6d5ee8";
 const C2 = "#34d399";
 const C3 = "#f59e0b";
 
+/** Names in text colour; the swatch already shows the series colour. */
+const legendText = (name: string) => (
+  <span className="text-[var(--dz-text)]">{name}</span>
+);
+
 /**
  * Club performance from recorded activity only. Each metric is scaled
  * against the best club this semester (best = 100%), weighted by the
@@ -275,7 +280,10 @@ export function ClubPerformance() {
                     fontSize: 12,
                   }}
                 />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Legend
+                  wrapperStyle={{ fontSize: 12 }}
+                  formatter={legendText}
+                />
                 {picked.map((c, i) => (
                   <Bar
                     key={c.club_id}
@@ -310,7 +318,10 @@ export function ClubPerformance() {
                       fontSize: 12,
                     }}
                   />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Legend
+                    wrapperStyle={{ fontSize: 12 }}
+                    formatter={legendText}
+                  />
                   <Line
                     dataKey="registrations"
                     name="Confirmed"
@@ -365,7 +376,10 @@ export function ClubPerformance() {
                       fontSize: 12,
                     }}
                   />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Legend
+                    wrapperStyle={{ fontSize: 12 }}
+                    formatter={legendText}
+                  />
                   <Bar
                     dataKey="registered"
                     name="Registered"

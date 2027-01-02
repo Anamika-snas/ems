@@ -1,0 +1,34 @@
+[
+  {
+    "out": "out/p3/summer-night-tall-5.png",
+    "words": "summer-night",
+    "w": 1024,
+    "h": 2048,
+    "seed": 5,
+    "refs": ["lake/r/summer-night-tall.png"]
+  },
+  {
+    "out": "out/p3/summer-night-tall-8.png",
+    "words": "summer-night",
+    "w": 1024,
+    "h": 2048,
+    "seed": 8,
+    "refs": ["lake/r/summer-night-tall.png"]
+  },
+  {
+    "out": "out/p3/autumn-night-tall-5.png",
+    "words": "autumn-night",
+    "w": 1024,
+    "h": 2048,
+    "seed": 5,
+    "refs": ["lake/r/autumn-night-tall.png"]
+  },
+  {
+    "out": "out/p3/autumn-night-tall-8.png",
+    "words": "autumn-night",
+    "w": 1024,
+    "h": 2048,
+    "seed": 8,
+    "refs": ["lake/r/autumn-night-tall.png"]
+  }
+]

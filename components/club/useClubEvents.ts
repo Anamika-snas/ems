@@ -1,7 +1,7 @@
 "use client";
 import logger from "@/lib/logger";
 
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, useState } from "react";
 import { db } from "@/lib/data/client";
 import type { ClubEvent, CalendarEvent } from "./types";
 import { useSessionLoading, useSessionState } from "@/lib/session-state";
@@ -24,6 +24,8 @@ export function useClubEvents(sessionUserId: string | null) {
     key && `${key}:loading`,
     true
   );
+
+  const [error, setError] = useState<string | null>(null);
 
   const fetchEvents = useCallback(async () => {
     if (!sessionUserId) return;
@@ -68,6 +70,11 @@ export function useClubEvents(sessionUserId: string | null) {
         .eq("club_id", sessionUserId)
         .order("added_at", { ascending: false });
       if (calendarErr) logger.error("Calendar error:", calendarErr.message);
+      setError(
+        iicErr || selfErr || calendarErr
+          ? "Your events didn't load. Check your connection and try again."
+          : null
+      );
 
       // Enrich each calendar entry with its after_event_report
       const enriched = await Promise.all(
@@ -125,7 +132,8 @@ export function useClubEvents(sessionUserId: string | null) {
       return;
     }
 
-    fetchEvents();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void fetchEvents();
   }, [sessionUserId, fetchEvents, setIsLoading]);
 
   // Re-fetch when window regains focus
@@ -203,6 +211,7 @@ export function useClubEvents(sessionUserId: string | null) {
     selfEvents,
     calendarEvents,
     isLoading,
+    error,
     fetchEvents,
     addToCalendar,
     removeFromCalendar,

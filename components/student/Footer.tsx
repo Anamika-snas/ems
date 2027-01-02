@@ -29,7 +29,7 @@ export function Footer() {
           <Link href="/clubs">Clubs</Link>
           {student && <Link href="/certificates">Certificates</Link>}
           <Link href="/calendar">Calendar</Link>
-          <Link href="/login">Login</Link>
+          {!session?.user && <Link href="/login">Login</Link>}
         </nav>
       </div>
       <p className="st-footer-legal mx-auto mt-10 max-w-5xl pt-5 text-xs">

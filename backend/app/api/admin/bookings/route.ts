@@ -17,6 +17,7 @@ import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { isMissing } from "@/lib/auth/require-staff";
+import { isRealDate } from "@/lib/utils/real-date";
 import { overlaps } from "@/lib/admin/governance";
 import { BOOKING_COLS, OVERLAP, bookingSchema } from "@/lib/admin/resources";
 import {
@@ -44,6 +45,8 @@ export async function GET(req: Request) {
   const status = url.searchParams.get("status");
   const from = url.searchParams.get("from");
   const to = url.searchParams.get("to");
+  if ((from && !isRealDate(from)) || (to && !isRealDate(to)))
+    return badRequest("Invalid date");
 
   let q = supabaseAdmin
     .from("resource_bookings")

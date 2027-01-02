@@ -3,7 +3,10 @@
 import type React from "react";
 import { useState } from "react";
 
-/** <img> that swaps to `fallback` when the file is missing or broken. */
+/**
+ * <img> that swaps to `fallback` when the file is missing or broken. Sends no
+ * referrer: Google refuses its profile photos (many club logos) with one.
+ */
 export function SafeImg({
   src,
   fallback,
@@ -18,6 +21,12 @@ export function SafeImg({
   if (!src || broken === src) return <>{fallback}</>;
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt={alt} onError={() => setBroken(src)} {...rest} />
+    <img
+      src={src}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      onError={() => setBroken(src)}
+      {...rest}
+    />
   );
 }

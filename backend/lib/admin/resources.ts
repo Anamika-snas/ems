@@ -44,6 +44,11 @@ export const resourceSchema = z.strictObject({
   is_active: z.boolean().optional(),
 });
 
+/** An edit: only what was sent changes (no default quantity). */
+export const resourceEditSchema = resourceSchema.partial().extend({
+  quantity: z.coerce.number().int().positive().max(1000).optional(),
+});
+
 export const bookingSchema = z
   .strictObject({
     resource_id: z.uuid(),

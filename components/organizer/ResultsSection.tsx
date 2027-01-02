@@ -25,6 +25,7 @@ import {
   type ParsedWorkbook,
 } from "@/lib/excel/results-workbook";
 import { parseRoll, rollProblem } from "@/lib/college/roll";
+import { stackLabels } from "@/lib/stack-labels";
 
 /** "CSE · 3rd yr" from a typed roll, an error for a typo, or nothing. */
 function RollHint({ roll }: { roll: string }) {
@@ -112,7 +113,7 @@ export function ResultsSection({
   // Bumped after an Excel upload so both panels reload what was saved.
   const [version, setVersion] = useState(0);
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
       <ExcelPanel
         eventId={eventId}
         eventName={eventName}
@@ -338,7 +339,15 @@ function ExcelPanel({
           )}
           {!blocked && parsed.attendees.length > 0 && (
             <div className="og-paper mt-3 max-h-56 overflow-auto">
-              <table className="og-table">
+              <table
+                className="og-table tbl-stack"
+                style={stackLabels([
+                  "Name",
+                  "Roll no",
+                  "Branch · Year · Sec",
+                  "Email",
+                ])}
+              >
                 <thead>
                   <tr>
                     <th scope="col">Name</th>
@@ -594,7 +603,18 @@ function WinnersPanel({
       {status === "ready" && (
         <form onSubmit={save} aria-busy={saving}>
           <div className="relative og-paper overflow-x-auto">
-            <table className="og-table">
+            <table
+              className="og-table tbl-stack tbl-act tbl-act-top"
+              style={stackLabels([
+                "Place",
+                "Prize / title",
+                "Name",
+                "Roll no",
+                "Sec",
+                "Team",
+                "",
+              ])}
+            >
               <thead>
                 <tr>
                   <th scope="col" className="w-24">
@@ -972,7 +992,7 @@ function AttendancePanel({
 
       {/* Add one person */}
       <form
-        className="mb-3 flex flex-wrap items-end gap-2 px-1"
+        className="mb-3 flex flex-wrap items-end gap-2 px-1 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_5rem]"
         onSubmit={async (e) => {
           e.preventDefault();
           const ok = await add([
@@ -989,14 +1009,14 @@ function AttendancePanel({
           }
         }}
       >
-        <label className="grid gap-1">
+        <label className="grid gap-1 max-sm:col-span-2">
           <span className="og-label">Name</span>
           <input
             required
             maxLength={120}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="og-input !h-9 w-56"
+            className="og-input !h-9 w-56 max-sm:w-full"
           />
         </label>
         <label className="grid gap-1">
@@ -1006,7 +1026,7 @@ function AttendancePanel({
             value={roll}
             onChange={(e) => setRoll(e.target.value.toUpperCase())}
             placeholder="24R21A0501"
-            className="og-input !h-9 w-40 uppercase"
+            className="og-input !h-9 w-40 uppercase max-sm:w-full"
           />
           <RollHint roll={roll} />
         </label>
@@ -1017,15 +1037,19 @@ function AttendancePanel({
             value={section}
             onChange={(e) => setSection(e.target.value.toUpperCase())}
             placeholder="A"
-            className="og-input !h-9 w-16 uppercase"
+            className="og-input !h-9 w-16 uppercase max-sm:w-full"
           />
         </label>
-        <button type="submit" className="og-btn og-btn--sm" disabled={busy}>
+        <button
+          type="submit"
+          className="og-btn og-btn--sm max-sm:col-span-2"
+          disabled={busy}
+        >
           <Plus className="size-3.5" aria-hidden /> Add
         </button>
         <button
           type="button"
-          className="og-ghost h-[34px] text-sm"
+          className="og-ghost h-[34px] text-sm max-sm:col-span-2"
           aria-expanded={showPaste}
           onClick={() => setShowPaste((v) => !v)}
         >
@@ -1102,8 +1126,18 @@ function AttendancePanel({
               <Search className="size-3.5" aria-hidden />
             </label>
           )}
-          <div className="og-paper max-h-[60vh] overflow-auto">
-            <table className="og-table">
+          <div className="og-paper max-h-[60dvh] overflow-auto">
+            <table
+              className="og-table tbl-stack tbl-act tbl-act-top"
+              style={stackLabels([
+                "Name",
+                "Roll no",
+                "Branch · Year · Sec",
+                "Email",
+                "Source",
+                "",
+              ])}
+            >
               <thead>
                 <tr>
                   <th scope="col">Name</th>

@@ -11,11 +11,11 @@ import { getActor } from "@/lib/auth/actor";
 import { isMissing } from "@/lib/auth/require-staff";
 import { mineFilter } from "@/lib/student/records";
 import { CERT_COLUMNS } from "@/lib/certificates";
-import { ok, serverError, unauthorized } from "@/lib/api/response";
+import { ok, serverError, SIGNED_OUT, unauthorized } from "@/lib/api/response";
 
 export async function GET() {
   const actor = await getActor();
-  if (!actor) return unauthorized("Not authenticated");
+  if (!actor) return unauthorized(SIGNED_OUT);
 
   const query = (hideRevoked: boolean) => {
     let q2 = supabaseAdmin

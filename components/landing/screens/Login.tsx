@@ -1,4 +1,3 @@
-import { StarMark } from "../HeroStar";
 import { StatusBar } from "./parts";
 
 // Static, decorative miniature replica of the EMS /login page for the
@@ -13,7 +12,7 @@ export function LoginScreen() {
 
       {/* Brand, top-left like the real page */}
       <div className="flex shrink-0 items-center px-[24px] pt-[16px]">
-        <StarMark className="size-[20px]" gradientId="lp-mark-login" />
+        <span className="size-[20px] bg-current [mask:url(/ems/mark.svg)_center/contain_no-repeat]" />
         <span className="ml-[8px] text-[14px] font-bold leading-none tracking-[-0.01em]">
           EMS<span className="text-[#7d7d8a]">.MLRIT</span>
         </span>
@@ -22,9 +21,9 @@ export function LoginScreen() {
       {/* Centered auth form */}
       <div className="relative flex min-h-0 flex-1 flex-col justify-center px-[24px] pb-[64px]">
         <div className="relative">
-          <h1 className="text-[27px] font-semibold leading-[1.2] tracking-[-0.025em]">
+          <p className="text-[27px] font-semibold leading-[1.2] tracking-[-0.025em]">
             Sign in to EMS
-          </h1>
+          </p>
           <p className="mt-[8px] text-[13px] leading-[1.5] text-[#a1a1ad]">
             Events, passes and certificates for MLRIT.
           </p>

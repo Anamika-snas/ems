@@ -39,6 +39,7 @@ import { CategoryBadge } from "@/components/events/CategoryBadge";
 import { useCategories } from "@/components/events/useCategories";
 import { hasEnded } from "@/lib/events/lifecycle";
 import { useSessionState } from "@/lib/session-state";
+import { stackLabels } from "@/lib/stack-labels";
 
 const FILTERS = [
   { value: "all", label: "All" },
@@ -293,7 +294,18 @@ export function ManageEvents() {
       )}
 
       <div className="relative overflow-x-auto rounded-xl border border-[var(--dz-border)]">
-        <table className="w-full text-sm">
+        <table
+          className="w-full text-sm tbl-stack tbl-act"
+          style={stackLabels([
+            "Event",
+            "When",
+            "Club",
+            "Registered",
+            "Attended",
+            "Status",
+            "",
+          ])}
+        >
           <thead>
             <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">
               <th className="p-3 font-medium">Event</th>
@@ -340,7 +352,7 @@ export function ManageEvents() {
                       )}
                     </div>
                   </td>
-                  <td className="whitespace-nowrap p-3 text-[var(--dz-muted)]">
+                  <td className="p-3 text-[var(--dz-muted)] 2xl:whitespace-nowrap">
                     {formatWhen(ev.start_datetime)}
                   </td>
                   <td className="p-3 text-[var(--dz-muted)]">
@@ -535,7 +547,7 @@ function EventForm({
 
   return (
     <Dialog open={editing !== null} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{isNew ? "Add event" : "Edit event"}</DialogTitle>
         </DialogHeader>
@@ -816,7 +828,7 @@ function ResultsDialog({
 }) {
   return (
     <Dialog open={!!event} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Results · {event?.name}</DialogTitle>
         </DialogHeader>
@@ -962,7 +974,17 @@ function ResultsBody({ event }: { event: AdminEvent }) {
           <p className="text-[var(--dz-muted)]">No winners declared yet.</p>
         ) : (
           <div className="relative overflow-x-auto rounded-lg border border-[var(--dz-border)]">
-            <table className="w-full">
+            <table
+              className="w-full tbl-stack"
+              style={stackLabels([
+                "Place",
+                "Prize",
+                "Name",
+                "Roll no",
+                "Branch · Year · Sec",
+                "Team",
+              ])}
+            >
               <thead>
                 <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">
                   <th className="p-2 font-medium">Place</th>
@@ -1009,7 +1031,16 @@ function ResultsBody({ event }: { event: AdminEvent }) {
           <p className="text-[var(--dz-muted)]">No attendance list sent yet.</p>
         ) : (
           <div className="relative max-h-80 overflow-auto rounded-lg border border-[var(--dz-border)]">
-            <table className="w-full">
+            <table
+              className="w-full tbl-stack"
+              style={stackLabels([
+                "Name",
+                "Roll no",
+                "Branch · Year · Sec",
+                "Email",
+                "Source",
+              ])}
+            >
               <thead className="sticky top-0 bg-[var(--dz-surface-1,#0e0f2a)]">
                 <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">
                   <th className="p-2 font-medium">Name</th>

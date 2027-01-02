@@ -233,6 +233,17 @@ export const ADMIN_GROUPS: AdminGroup[] = [
   },
 ];
 
+/** Work that waits for the admin, and the section that handles it. */
+export const QUEUES = [
+  { key: "events", label: "Events to review", tab: "approvals" },
+  { key: "clubRequests", label: "Club requests", tab: "club-requests" },
+  { key: "budgets", label: "Budget requests", tab: "budget" },
+  { key: "bookings", label: "Booking requests", tab: "resources" },
+  { key: "reviews", label: "Semester reports", tab: "semester-reviews" },
+  { key: "results", label: "Results to verify", tab: "certificates" },
+] as const;
+export type QueueKey = (typeof QUEUES)[number]["key"];
+
 export const ADMIN_TABS = ADMIN_GROUPS.flatMap((g) => g.tabs);
 export const DEFAULT_TAB = "dashboard";
 

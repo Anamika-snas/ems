@@ -23,6 +23,8 @@ export type SubmitEvent = {
   team_max?: number | null;
   contact_email?: string | null;
   contact_phone?: string | null;
+  registration_fee?: number | string | null;
+  max_participants?: number | null;
 };
 
 const ms = (iso?: string | null) => (iso ? new Date(iso).getTime() : null);
@@ -50,7 +52,15 @@ export function submitProblems(e: SubmitEvent): string[] {
   if (!online && !e.venue?.trim()) out.push("Add the venue.");
   if ((online || hybrid) && !e.meeting_link?.trim()) {
     out.push("Add the online meeting link.");
+  } else if (
+    e.meeting_link?.trim() &&
+    !/^https?:\/\/\S+$/i.test(e.meeting_link.trim())
+  ) {
+    out.push("Use a full meeting link, like https://meet.google.com/…");
   }
+  if (Number(e.registration_fee) < 0) out.push("The fee can't be below 0.");
+  if (e.max_participants != null && e.max_participants < 1)
+    out.push("The participant limit must be 1 or more, or empty.");
 
   const opens = ms(e.registration_opens_at);
   const closes = ms(e.registration_closes_at);

@@ -38,6 +38,8 @@ export async function POST(_req: Request, { params }: RouteContext) {
   }
   if (event.status === "approved")
     return conflict("This event is already approved");
+  if (event.status === "cancelled")
+    return conflict("This event was cancelled, so it can't be submitted");
 
   const problems = submitProblems(event);
   if (problems.length) {
@@ -47,7 +49,7 @@ export async function POST(_req: Request, { params }: RouteContext) {
     );
   }
 
-  const { error: upErr } = await supabaseAdmin
+  const { data: saved, error: upErr } = await supabaseAdmin
     .from("events")
     .update({
       status: "pending_approval",
@@ -55,11 +57,14 @@ export async function POST(_req: Request, { params }: RouteContext) {
       updated_at: new Date().toISOString(),
     })
     .eq("id", id)
-    .in("status", ["draft", "rejected"]);
+    .in("status", ["draft", "rejected"])
+    .select("id");
   if (upErr) {
     logger.error("[submit] update error:", upErr.message);
     return serverError("Could not submit the event");
   }
+  if (!saved?.length)
+    return conflict("The event just changed. Reload the page and try again.");
   const actor = await getActor();
   if (actor) {
     await audit({

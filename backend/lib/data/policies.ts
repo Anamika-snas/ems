@@ -104,6 +104,9 @@ const WORKFLOW_KEYS = [
   "results_published_at",
   "archived_at",
   "approved_details",
+  "cancelled_at",
+  "cancel_reason",
+  "changes_requested_at",
 ];
 
 function eventAsFacts(row: Row): EventFacts {
@@ -162,8 +165,9 @@ function sameValue(a: unknown, b: unknown): boolean {
     if (a === b) return true;
     const ta = Date.parse(a);
     const tb = Date.parse(b);
-    if (/^\d{4}-\d{2}-\d{2}T/.test(a) && !Number.isNaN(ta) && ta === tb)
-      return true;
+    // To the minute: the event form has no seconds.
+    const minute = (t: number) => Math.floor(t / 60_000);
+    if (/^\d{4}-\d{2}-\d{2}T/.test(a) && minute(ta) === minute(tb)) return true;
   }
   if (
     a !== null &&
@@ -243,6 +247,12 @@ export const POLICIES: Record<string, Policy> = {
     // A live event's key facts are what students registered for: a club
     // can't change them without the admin sending the event back.
     checkUpdate: (ctx, before, values) => {
+      if (
+        before.status === "cancelled" &&
+        "status" in values &&
+        values.status !== "cancelled"
+      )
+        throw new Denied("A cancelled event can't be opened again");
       if (ctx.actor.role !== "club" || before.status !== "approved") return;
       const changed = LIVE_LOCKED.filter(
         (k) => k in values && !sameValue(before[k], values[k])
@@ -316,7 +326,18 @@ export const POLICIES: Record<string, Policy> = {
     read: () => false,
     write: (ctx, row) => ownsClub(ctx, row.id),
     prepareUpdate: (ctx, values) =>
-      isAdmin(ctx) ? values : without(values, ["is_active", "owner_id", "id"]),
+      isAdmin(ctx)
+        ? values
+        : without(values, [
+            "is_active",
+            "owner_id",
+            "id",
+            // Set by the admin: who oversees the club and if it may work.
+            "faculty_coordinator_id",
+            "status",
+            "status_reason",
+            "status_changed_at",
+          ]),
   },
 
   student_council: {

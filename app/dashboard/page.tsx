@@ -248,7 +248,7 @@ export default function DashboardPage() {
           </nav>
         </aside>
 
-        <main className="pd-main">
+        <main id="main" tabIndex={-1} className="pd-main outline-none">
           {/* ---------- top bar ---------- */}
           <header className="pd-top pd-rise">
             <nav className="pd-tabs" aria-label="Sections">

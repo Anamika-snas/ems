@@ -11,6 +11,7 @@ import { audit } from "@/lib/audit/log";
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAll, readAllIn } from "@/lib/supabase/read-all";
 import { adminCreateEventSchema } from "@/lib/api/schemas";
 import {
   badRequest,
@@ -25,10 +26,14 @@ import type { AdminEvent } from "@/types/api";
 async function countBy(table: string, ids: string[]) {
   const counts = new Map<string, number>();
   if (!ids.length) return counts;
-  const { data, error } = await supabaseAdmin
-    .from(table)
-    .select("event_id")
-    .in("event_id", ids);
+  const { data, error } = await readAllIn(ids, (part, from, to) =>
+    supabaseAdmin
+      .from(table)
+      .select("event_id")
+      .in("event_id", part)
+      .order("id")
+      .range(from, to)
+  );
   if (error) logger.warn(`[admin/events] ${table} count error:`, error.message);
   for (const r of data ?? []) {
     counts.set(r.event_id, (counts.get(r.event_id) ?? 0) + 1);
@@ -43,10 +48,14 @@ export async function GET() {
   const guard = await requireAdmin();
   if (guard.error) return guard.error;
 
-  const { data, error } = await supabaseAdmin
-    .from("events")
-    .select(COLUMNS)
-    .order("start_datetime", { ascending: false, nullsFirst: false });
+  const { data, error } = await readAll((from, to) =>
+    supabaseAdmin
+      .from("events")
+      .select(COLUMNS)
+      .order("start_datetime", { ascending: false, nullsFirst: false })
+      .order("id")
+      .range(from, to)
+  );
   if (error) {
     logger.error("[admin/events] list error:", error.message);
     return serverError("Could not load events");

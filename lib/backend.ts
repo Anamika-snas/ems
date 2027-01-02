@@ -9,6 +9,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import logger from "@/lib/logger";
+import type { ExploreEvent } from "@/types/api";
 
 const BACKEND_URL = (
   process.env.BACKEND_URL || "http://127.0.0.1:4000"
@@ -32,6 +33,25 @@ async function ask<T>(path: string): Promise<T | null> {
     return null;
   }
 }
+
+/** Public events, the same for every visitor; kept for five minutes. */
+export const getPublicEvents = cache(
+  async (): Promise<ExploreEvent[] | null> => {
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/events/explore`, {
+        next: { revalidate: 300 },
+        signal: AbortSignal.timeout(10_000),
+      });
+      return res.ok ? (await res.json()).data.events : null;
+    } catch (e) {
+      logger.error(
+        "[backend] public events:",
+        e instanceof Error ? e.message : e
+      );
+      return null;
+    }
+  }
+);
 
 type SessionUser = { id: string; name?: string; email?: string };
 

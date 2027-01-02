@@ -29,6 +29,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { useReturnFocus } from "@/components/ui/dialog";
 import { friendlyError, useEvents } from "@/components/discover/useEvents";
 import {
   eventBlurb,
@@ -174,15 +175,27 @@ function MonthView({
     .sort((a, b) => time(a) - time(b));
   const inMonth = monthEvents.length;
   const highlights = monthEvents.slice(0, 4);
+  const heading = (
+    <>
+      <h2 className="cc-display text-2xl sm:text-3xl">
+        {format(date, "MMMM")}{" "}
+        <span className="text-[var(--cc-faint)]">{format(date, "yyyy")}</span>
+      </h2>
+      <p className="cc-eyebrow pb-1 max-sm:mt-2">
+        {inMonth} event{inMonth === 1 ? "" : "s"}
+      </p>
+    </>
+  );
 
   return (
     <div
       className={`cc-tone-${tone} grid overflow-hidden rounded-[var(--cc-r-lg)] border border-[var(--cc-line)] lg:grid-cols-[minmax(0,5fr)_minmax(0,9fr)]`}
     >
-      {/* Artwork side — the illustration carries the month name. */}
-      <div className="flex flex-col border-[var(--cc-line)] bg-[var(--cc-surface)] max-lg:border-b lg:border-r">
+      {/* Artwork side — the illustration carries the month name. On phones it
+          is a small picture beside the heading, so the days stay in view. */}
+      <div className="flex flex-col border-[var(--cc-line)] bg-[var(--cc-surface)] max-lg:border-b max-sm:flex-row max-sm:items-center max-sm:gap-4 max-sm:border-b-0 max-sm:px-4 max-sm:pt-4 lg:border-r">
         {/* Full artwork, never cropped (it is 352×300). */}
-        <div className="relative">
+        <div className="relative max-sm:w-32 max-sm:shrink-0 max-sm:overflow-hidden max-sm:rounded-[10px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={monthArt(date)}
@@ -191,10 +204,11 @@ function MonthView({
             height={300}
             className="block h-auto w-full"
           />
-          <span className="dz-dark-chip absolute bottom-3 right-3 rounded-full px-3 py-1 text-sm font-semibold">
+          <span className="dz-dark-chip absolute bottom-3 right-3 rounded-full px-3 py-1 text-sm font-semibold max-sm:hidden">
             {format(date, "yyyy")}
           </span>
         </div>
+        <div className="min-w-0 sm:hidden">{heading}</div>
         {/* Month highlights fill the rest of the column on desktop. */}
         <div className="hidden flex-1 flex-col p-4 lg:flex">
           <p className="cc-eyebrow">This month</p>
@@ -234,23 +248,15 @@ function MonthView({
       </div>
 
       {/* Date panel */}
-      <div className="cc-panel flex min-w-0 flex-col p-4 sm:p-6">
-        <div className="flex items-end justify-between gap-3">
-          <h2 className="cc-display text-2xl sm:text-3xl">
-            {format(date, "MMMM")}{" "}
-            <span className="text-[var(--cc-faint)]">
-              {format(date, "yyyy")}
-            </span>
-          </h2>
-          <p className="cc-eyebrow pb-1">
-            {inMonth} event{inMonth === 1 ? "" : "s"}
-          </p>
+      <div className="cc-panel flex min-w-0 flex-col p-4 max-sm:px-2 sm:p-6">
+        <div className="flex items-end justify-between gap-3 max-sm:hidden">
+          {heading}
         </div>
 
         <div
           role="grid"
           aria-label={format(date, "MMMM yyyy")}
-          className="mt-5 grid grid-cols-7 gap-1"
+          className="grid grid-cols-7 gap-1 max-sm:gap-x-0 sm:mt-5"
         >
           <div role="row" className="contents">
             {WEEKDAYS.map((d) => (
@@ -277,7 +283,7 @@ function MonthView({
                     aria-selected={isSel}
                     data-outside={!isSameMonth(day, date)}
                     data-selected={isSel}
-                    className="cc-day flex min-h-[52px] min-w-0 flex-col gap-1 p-1 sm:min-h-[84px]"
+                    className="cc-day relative flex min-h-[52px] min-w-0 flex-col gap-1 p-1 sm:min-h-[84px]"
                   >
                     <button
                       type="button"
@@ -287,7 +293,7 @@ function MonthView({
                           ? `, ${list.length} event${list.length === 1 ? "" : "s"}`
                           : ""
                       }`}
-                      className={`grid size-7 place-items-center self-center rounded-full text-sm font-medium tabular-nums sm:self-start ${
+                      className={`grid size-7 place-items-center self-center rounded-full text-sm font-medium tabular-nums max-sm:after:absolute max-sm:after:inset-0 sm:self-start ${
                         isToday(day) ? "cc-today-ring" : ""
                       }`}
                     >
@@ -445,6 +451,7 @@ function EventDialog({
   container: HTMLElement | null;
   onClose: () => void;
 }) {
+  const returnFocus = useReturnFocus();
   const cat = event ? calCategory(event) : "club";
   const venue = event ? venueOf(event) : "";
   const gcal = event ? googleCalendarUrl(event, venue) : null;
@@ -455,7 +462,10 @@ function EventDialog({
       <Dialog.Portal container={container}>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgba(6,7,25,0.75)] backdrop-blur-sm" />
         {event && (
-          <Dialog.Content className="cc fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100%-24px)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[var(--cc-r-lg)] border border-[var(--cc-line-strong)] bg-[var(--cc-surface)] text-[var(--cc-text)] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.7)]">
+          <Dialog.Content
+            {...returnFocus}
+            className="cc fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-24px)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[var(--cc-r-lg)] border border-[var(--cc-line-strong)] bg-[var(--cc-surface)] text-[var(--cc-text)] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.7)]"
+          >
             <div className="relative aspect-[16/9] bg-[var(--cc-raised)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -472,7 +482,7 @@ function EventDialog({
               </span>
               <Dialog.Close
                 aria-label="Close"
-                className="dz-dark-chip absolute right-3 top-3 grid size-9 place-items-center rounded-full"
+                className="dz-dark-chip absolute right-3 top-3 grid size-9 place-items-center rounded-full max-sm:size-11"
               >
                 <X className="size-4" aria-hidden />
               </Dialog.Close>
@@ -527,7 +537,7 @@ function EventDialog({
               <Dialog.Description className="mt-4 text-sm leading-relaxed text-[var(--cc-muted)]">
                 {blurb ?? "No description yet."}
               </Dialog.Description>
-              <div className="mt-6 flex flex-wrap gap-2">
+              <div className="mt-6 flex flex-wrap gap-2 max-sm:[&>*]:flex-1">
                 <Link
                   href={`/events/${event.id}`}
                   className="cc-btn cc-btn--accent"
@@ -651,7 +661,7 @@ export function CampusCalendar({
         </div>
 
         {/* Toolbar */}
-        <div className="relative mt-6 flex flex-wrap items-center gap-2">
+        <div className="relative mt-4 flex flex-wrap items-center gap-2 sm:mt-6">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -681,7 +691,11 @@ export function CampusCalendar({
             {rangeLabel(selected, view)}
           </p>
 
-          <div role="group" aria-label="View" className="cc-seg ml-auto">
+          <div
+            role="group"
+            aria-label="View"
+            className="cc-seg ml-auto max-sm:w-full max-sm:[&>button]:flex-1"
+          >
             {VIEWS.map((v) => (
               <button
                 key={v.key}
@@ -696,7 +710,7 @@ export function CampusCalendar({
         </div>
 
         {/* Search + category filters */}
-        <div className="relative mt-4 flex flex-wrap items-center gap-2">
+        <div className="relative mt-3 flex flex-wrap items-center gap-2 sm:mt-4">
           <label className="cc-input flex h-10 w-full items-center gap-2 rounded-[var(--cc-r-sm)] px-3 sm:w-64">
             <Search
               className="size-4 shrink-0 text-[var(--cc-faint)]"
@@ -737,7 +751,7 @@ export function CampusCalendar({
         </div>
 
         {/* Body */}
-        <div className="relative mt-6">
+        <div className="relative mt-4 sm:mt-6">
           <div aria-busy={status === "loading"} className="grid gap-5">
             {status === "error" && (
               <div

@@ -6,7 +6,8 @@
  *     available, semester,
  *     summary: { allocated, approved, pending, pending_count, spent, remaining },
  *     clubs:   [{ club_id, name, allocated, approved, pending, spent, remaining }],
- *     requests, expenses
+ *     requests, expenses,
+ *     elsewhere: { [semester]: requests waiting there }
  *   }
  *   PUT   { club_id, semester, allocated, note? }      set a club's allocation
  *   PATCH { kind: "request", id, action: approve | partial | reject,
@@ -20,6 +21,7 @@ import { audit } from "@/lib/audit/log";
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAll, readAllIn } from "@/lib/supabase/read-all";
 import { isMissing } from "@/lib/auth/require-staff";
 import { semesterOf } from "@/lib/admin/governance";
 import { EXPENSE_COLS, REQUEST_COLS, SEMESTER_KEY } from "@/lib/admin/budget";
@@ -48,11 +50,15 @@ export async function GET(req: Request) {
       .from("club_budgets")
       .select("club_id, allocated, note")
       .eq("semester", semester),
-    supabaseAdmin
-      .from("budget_requests")
-      .select(REQUEST_COLS)
-      .eq("semester", semester)
-      .order("created_at", { ascending: false }),
+    readAll((from, to) =>
+      supabaseAdmin
+        .from("budget_requests")
+        .select(REQUEST_COLS)
+        .eq("semester", semester)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to)
+    ),
   ]);
   const err = clubs.error ?? allocs.error ?? requests.error;
   if (err) {
@@ -61,13 +67,21 @@ export async function GET(req: Request) {
     return serverError("Could not load budgets");
   }
   const reqIds = (requests.data ?? []).map((r) => r.id as string);
-  const { data: expenses } = reqIds.length
-    ? await supabaseAdmin
+  const { data: expenses, error: expErr } = await readAllIn(
+    reqIds,
+    (part, from, to) =>
+      supabaseAdmin
         .from("budget_expenses")
         .select(EXPENSE_COLS)
-        .in("request_id", reqIds)
+        .in("request_id", part)
         .order("created_at", { ascending: false })
-    : { data: [] };
+        .order("id")
+        .range(from, to)
+  );
+  if (expErr) {
+    logger.error("[admin/budget] bills:", expErr.message);
+    return serverError("Could not load budgets");
+  }
 
   const per = new Map<
     string,
@@ -120,9 +134,20 @@ export async function GET(req: Request) {
   const sum = (k: "allocated" | "approved" | "pending" | "spent") =>
     rows.reduce((s, r) => s + r[k], 0);
 
+  // The menu badge counts every semester; say where the others are.
+  const { data: waiting } = await supabaseAdmin
+    .from("budget_requests")
+    .select("semester")
+    .eq("status", "pending")
+    .neq("semester", semester);
+  const elsewhere: Record<string, number> = {};
+  for (const w of waiting ?? [])
+    elsewhere[w.semester] = (elsewhere[w.semester] ?? 0) + 1;
+
   return ok({
     available: true,
     semester,
+    elsewhere,
     summary: {
       allocated: sum("allocated"),
       approved: sum("approved"),

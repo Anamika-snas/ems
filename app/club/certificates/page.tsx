@@ -15,6 +15,7 @@ import {
   type Certificate,
 } from "@/lib/certificates";
 import { useSessionState } from "@/lib/session-state";
+import { stackLabels } from "@/lib/stack-labels";
 
 type EventInfo = {
   id: string;
@@ -35,9 +36,11 @@ type Source = "attended" | "registered" | "none";
 /** Club certificates: generate from records, preview, publish to students. */
 export default function ClubCertificatesPage() {
   const { data: session, status: auth } = useSession();
-  const { selfEvents, isLoading } = useClubEvents(
-    auth === "loading" ? null : (session?.user?.id ?? null)
-  );
+  const {
+    selfEvents,
+    isLoading,
+    error: eventsError,
+  } = useClubEvents(auth === "loading" ? null : (session?.user?.id ?? null));
   const [now] = useState(() => Date.now());
   const ended = useMemo(
     () =>
@@ -185,9 +188,11 @@ export default function ClubCertificatesPage() {
             <option value="">
               {isLoading
                 ? "Loading your events…"
-                : ended.length
-                  ? "Pick an event that has ended"
-                  : "No finished approved events yet"}
+                : eventsError && !ended.length
+                  ? "Your events didn't load"
+                  : ended.length
+                    ? "Pick an event that has ended"
+                    : "No finished approved events yet"}
             </option>
             {ended.map((e) => (
               <option key={e.id} value={e.id}>
@@ -198,7 +203,13 @@ export default function ClubCertificatesPage() {
         </label>
       </div>
 
-      {!eventId && !isLoading && (
+      {eventsError && (
+        <p role="alert" className="text-sm text-red-300">
+          {eventsError}
+        </p>
+      )}
+
+      {!eventId && !isLoading && !(eventsError && !ended.length) && (
         <EmptyCard
           Icon={Award}
           title={
@@ -376,7 +387,10 @@ export default function ClubCertificatesPage() {
                 </button>
               </div>
               <div className="relative overflow-x-auto">
-                <table className="og-table w-full min-w-[640px]">
+                <table
+                  className="og-table w-full min-w-[640px] tbl-stack tbl-act"
+                  style={stackLabels(["Name", "Type", "Serial", "Status", ""])}
+                >
                   <thead>
                     <tr>
                       <th>Name</th>

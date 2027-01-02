@@ -1,0 +1,66 @@
+[
+  {
+    "out": "out/p2/spring-day-tall-5.png",
+    "words": "spring-day",
+    "w": 1024,
+    "h": 2048,
+    "seed": 5,
+    "refs": ["lake/r/spring-day-tall.png"]
+  },
+  {
+    "out": "out/p2/spring-night-tall-5.png",
+    "words": "spring-night",
+    "w": 1024,
+    "h": 2048,
+    "seed": 5,
+    "refs": ["lake/r/spring-night-tall.png"]
+  },
+  {
+    "out": "out/p2/summer-day-tall-5.png",
+    "words": "summer-day",
+    "w": 1024,
+    "h": 2048,
+    "seed": 5,
+    "refs": ["lake/r/summer-day-tall.png"]
+  },
+  {
+    "out": "out/p2/summer-night-tall-5.png",
+    "words": "summer-night",
+    "w": 1024,
+    "h": 2048,
+    "seed": 5,
+    "refs": ["lake/r/summer-night-tall.png"]
+  },
+  {
+    "out": "out/p2/autumn-day-tall-5.png",
+    "words": "autumn-day",
+    "w": 1024,
+    "h": 2048,
+    "seed": 5,
+    "refs": ["lake/r/autumn-day-tall.png"]
+  },
+  {
+    "out": "out/p2/autumn-night-tall-5.png",
+    "words": "autumn-night",
+    "w": 1024,
+    "h": 2048,
+    "seed": 5,
+    "refs": ["lake/r/autumn-night-tall.png"]
+  },
+  {
+    "out": "out/p2/winter-day-tall-5.png",
+    "words": "winter-day",
+    "w": 1024,
+    "h": 2048,
+    "seed": 5,
+    "refs": ["lake/r/winter-day-tall.png"]
+  },
+  {
+    "out": "out/p2/winter-night-tall-5.png",
+    "words": "winter-night",
+    "w": 1024,
+    "h": 2048,
+    "seed": 5,
+    "refs": ["lake/r/winter-night-tall.png"]
+  }
+]

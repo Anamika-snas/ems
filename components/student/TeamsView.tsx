@@ -68,7 +68,7 @@ export function TeamsView() {
           <ul className="divide-y divide-[var(--og-line)]">
             {invites.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-3 py-3">
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 max-sm:basis-full">
                   <strong>{i.team_name}</strong>
                   <span className="og-sub block text-xs">{i.event_name}</span>
                 </span>
@@ -128,7 +128,7 @@ export function TeamsView() {
           <ul className="divide-y divide-[var(--og-line)]">
             {open.map((e) => (
               <li key={e.id} className="flex flex-wrap items-center gap-3 py-3">
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 max-sm:basis-full">
                   <strong>{e.name}</strong>
                   <span className="og-sub block text-xs">
                     {[

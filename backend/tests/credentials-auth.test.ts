@@ -81,6 +81,7 @@ describe("authorizeCredentials", () => {
       password: PASSWORD,
     });
     expect(user).toEqual({
+      passwordMark: expect.stringMatching(/^[\w-]{16}$/),
       id: googleSubToUuid(EMAIL),
       name: "Student One",
       email: EMAIL,
@@ -119,11 +120,11 @@ describe("authorizeCredentials", () => {
     expect(maybeSingle).not.toHaveBeenCalled();
   });
 
-  it("rejects on DB error", async () => {
+  it("reports a DB error as a fault, not as a wrong password", async () => {
     maybeSingle.mockResolvedValue({ data: null, error: { message: "boom" } });
-    expect(
-      await authorizeCredentials({ email: EMAIL, password: PASSWORD })
-    ).toBeNull();
+    await expect(
+      authorizeCredentials({ email: EMAIL, password: PASSWORD })
+    ).rejects.toThrow("Unavailable");
   });
 });
 

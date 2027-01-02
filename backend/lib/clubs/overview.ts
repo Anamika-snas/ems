@@ -76,6 +76,17 @@ const istDay = new Intl.DateTimeFormat("en-CA", {
 /** YYYY-MM-DD in India. */
 export const dayKey = (d: string | number | Date) => istDay.format(new Date(d));
 
+/** How many of these times fall on each of the last 30 days, ending today. */
+export function trendOf(times: (string | null)[], now = Date.now()) {
+  const perDay = new Map<string, number>();
+  for (const t of times)
+    if (t) perDay.set(dayKey(t), (perDay.get(dayKey(t)) ?? 0) + 1);
+  return Array.from({ length: TREND_DAYS }, (_, i) => {
+    const day = dayKey(now - (TREND_DAYS - 1 - i) * DAY);
+    return { day, count: perDay.get(day) ?? 0 };
+  });
+}
+
 export function buildOverview(
   events: EventRow[],
   regs: RegistrationRow[],
@@ -116,7 +127,6 @@ export function buildOverview(
 
   const total = new Map<string, number>();
   const held = new Map<string, number>();
-  const perDay = new Map<string, number>();
   const add = (m: Map<string, number>, k: string, n = 1) =>
     m.set(k, (m.get(k) ?? 0) + n);
   const registrations = { total: regs.length, confirmed: 0, waitlist: 0 };
@@ -126,7 +136,6 @@ export function buildOverview(
     else if (r.registration_status === "approved") registrations.confirmed++;
     if (!waiting && r.registration_status !== "rejected") add(held, r.event_id);
     add(total, r.event_id);
-    if (r.registration_date) add(perDay, dayKey(r.registration_date));
   }
 
   // Ticket quantities set the limit; without any, the expected headcount.
@@ -153,10 +162,10 @@ export function buildOverview(
           ? Number(next.e.estimated_participants)
           : null),
     },
-    trend: Array.from({ length: TREND_DAYS }, (_, i) => {
-      const day = dayKey(now - (TREND_DAYS - 1 - i) * DAY);
-      return { day, count: perDay.get(day) ?? 0 };
-    }),
+    trend: trendOf(
+      regs.map((r) => r.registration_date),
+      now
+    ),
     top: events
       .map((e) => ({
         id: e.id,

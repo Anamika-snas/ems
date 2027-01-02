@@ -178,6 +178,15 @@
   .dz-input::placeholder {
     color: var(--dz-faint);
   }
+  @media (max-width: 767px), (pointer: coarse) {
+    .dz-btn {
+      min-height: 44px;
+    }
+    .dz-icon-btn {
+      width: 44px;
+      height: 44px;
+    }
+  }
   .dz-input:focus,
   .dz-input:focus-within {
     border-color: var(--dz-accent);
@@ -346,7 +355,8 @@
 /* shadcn tokens for this theme. The global `.dark` theme intentionally
    mirrors the light palette, so components rendered inside the shell
    (calendar, selects, popovers) get dark values here. */
-.dz.dark {
+.dz.dark,
+.dark .dz-tokens {
   --background: transparent;
   --foreground: #f4f4f5;
   --card: #131319;

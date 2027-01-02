@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AdminHome } from "@/components/admin/AdminHome";
 import { ADMIN_GROUPS, findTab } from "@/lib/admin/nav";
@@ -133,8 +132,9 @@ const SCREENS: Record<string, () => React.ReactNode> = {
 };
 
 /**
- * The college admin console: a grouped section menu on the left (a picker
- * on phones) and the chosen section, picked by ?tab=. Every section's API
+ * The college admin console: the chosen section, picked by ?tab=. The menu is
+ * AdminSidebar (a picker here on smaller screens). The dashboard brings its
+ * own cards; every other section sits in one panel. Every section's API
  * checks the admin role on the server; this page only arranges them.
  */
 export default function AdminPage() {
@@ -142,76 +142,41 @@ export default function AdminPage() {
   const current = findTab(useSearchParams().get("tab"));
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
-      <nav aria-label="Admin sections" className="max-lg:hidden">
-        <div className="sticky top-20 space-y-5">
-          {ADMIN_GROUPS.map((g) => (
-            <div key={g.id}>
-              <p className="px-2 text-[11px] font-medium uppercase tracking-wider text-[var(--dz-faint)]">
-                {g.label}
-              </p>
-              <ul className="mt-1.5 space-y-0.5">
-                {g.tabs.map((t) => {
-                  const on = t.tab === current.tab;
-                  return (
-                    <li key={t.tab}>
-                      <Link
-                        href={`/admin?tab=${t.tab}`}
-                        aria-current={on ? "page" : undefined}
-                        className={`block rounded-md px-2 py-1.5 text-[13px] transition-colors ${
-                          on
-                            ? "bg-[var(--dz-surface-2)] font-medium text-[var(--dz-text)]"
-                            : "text-[var(--dz-muted)] hover:bg-[var(--dz-surface-1)] hover:text-[var(--dz-text)]"
-                        }`}
-                      >
-                        {t.label}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </nav>
-
-      <div className="flex min-w-0 flex-col gap-6">
-        <div>
-          <label className="mb-4 block lg:hidden">
-            <span className="sr-only">Section</span>
-            <select
-              value={current.tab}
-              onChange={(e) => router.push(`/admin?tab=${e.target.value}`)}
-              className="h-10 w-full rounded-lg border border-[var(--dz-border)] bg-[var(--dz-surface-1)] px-3 text-sm text-[var(--dz-text)] [&>optgroup]:bg-[var(--dz-surface-2)]"
-            >
-              {ADMIN_GROUPS.map((g) => (
-                <optgroup key={g.id} label={g.label}>
-                  {g.tabs.map((t) => (
-                    <option key={t.tab} value={t.tab}>
-                      {t.label}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-          <p className="text-ui font-medium text-[var(--dz-accent)]">
-            Admin console
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold leading-tight tracking-[-0.02em] sm:text-[28px]">
-            {current.title}
-          </h1>
-          <p className="mt-1.5 max-w-3xl text-sm text-[var(--dz-muted)]">
-            {current.subtitle}
-          </p>
-        </div>
-
-        {/* The shell's `dark` class switches the shadcn pieces to dark tokens;
-            dz-calendar trims the older components' own page wrappers. */}
-        <section className="dz-panel dz-calendar min-w-0 rounded-2xl p-5 text-ui [overflow-wrap:anywhere] max-md:p-3.5 [&_table]:[overflow-wrap:break-word]">
-          {SCREENS[current.tab]?.()}
-        </section>
+    <div className="adm-page flex min-w-0 flex-col gap-6">
+      <div>
+        <label className="mb-4 block lg:hidden">
+          <span className="sr-only">Section</span>
+          <select
+            value={current.tab}
+            onChange={(e) => router.push(`/admin?tab=${e.target.value}`)}
+            className="h-10 w-full rounded-lg border border-[var(--dz-border)] bg-[var(--dz-surface-1)] px-3 text-sm text-[var(--dz-text)] [&>optgroup]:bg-[var(--dz-surface-2)]"
+          >
+            {ADMIN_GROUPS.map((g) => (
+              <optgroup key={g.id} label={g.label}>
+                {g.tabs.map((t) => (
+                  <option key={t.tab} value={t.tab}>
+                    {t.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        <h1 className="text-2xl font-semibold leading-tight tracking-[-0.02em] sm:text-[28px]">
+          {current.title}
+        </h1>
+        <p className="mt-1.5 max-w-3xl text-sm text-[var(--dz-muted)]">
+          {current.subtitle}
+        </p>
       </div>
+
+      {/* The shell's `dark` class switches the shadcn pieces to dark tokens;
+            dz-calendar trims the older components' own page wrappers. */}
+      <section
+        className={`min-w-0 [overflow-wrap:anywhere] ${current.tab === "dashboard" ? "" : "dz-panel dz-calendar rounded-2xl p-5 text-ui max-md:p-3.5 [&_table]:[overflow-wrap:break-word]"}`}
+      >
+        {SCREENS[current.tab]?.()}
+      </section>
     </div>
   );
 }

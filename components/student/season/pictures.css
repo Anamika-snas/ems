@@ -2,192 +2,156 @@
    wide and for upright screens; season-sky.css picks one and only that one is
    loaded. "-soft" is the picture shrunk to a few dozen pixels, which shows
    until the real one is there; "-old" is for browsers without AVIF.
-   Written by cook/seasons/encode.py. */
+   Written by cook/seasons-v2/finish.py. */
 :is(.st-season, .st-ghost)[data-season="spring"] {
-  --day-wide-soft: url("data:image/webp;base64,UklGRp4AAABXRUJQVlA4IJIAAADwBQCdASokABQAPqlCm0mmI6KhOrM4AMAVCWMAxNgKH7fgrOQYhm3E7hgLKkI0TGbRzt29X+ZiAAD+wn68CNF2ALWcwPVEraLwJYAFX090jBliL4w2bTdspFDWpwWiOhi9rxH5EGiIGop6oljLotCX01+kXtVR4Re8OvvO+3FSDhsOg+Ykl6gPkLcSAGHhRwQAAA==");
+  --day-wide-soft: url("data:image/webp;base64,UklGRtIAAABXRUJQVlA4IMYAAACwBgCdASokABQAPrFSpE0nJKOiJWmY4BYJQBUk6fAMAx9+v8Yc5TfBFLTOA1ZpvG8Wl3Xb678g9VrM5v2oUADOKIxuxVF886XCKX6lHyuUJrzk3NTKyX6ojQWMRjoRXLMdTgid1jW3THqflRLPR/YEMPuTs5jDLUfMlx4pPThedesH3ba20skvtV3BrO8CjoIjfSTJIN1yYw5+h3eOib4ghkcDIKbJZ3GWZs6Tkl7fW7LExDK6qY38hcewG4TmCfM3ls4AAAA=");
   --day-wide:
     image-set(
-      url("/season/spring-light-near.avif") type("image/avif"),
-      url("/season/spring-light-near.webp") type("image/webp")
-    ),
-    image-set(
-      url("/season/spring-light-far.avif") type("image/avif"),
-      url("/season/spring-light-far.webp") type("image/webp")
+      url("/season/lake-spring-light-wide.avif") type("image/avif"),
+      url("/season/lake-spring-light-wide.webp") type("image/webp")
     ),
     var(--day-wide-soft);
   --day-wide-old:
-    url("/season/spring-light-near.webp"), url("/season/spring-light-far.webp"),
-    var(--day-wide-soft);
-  --day-tall-soft: url("data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAADwBACdASoSACQAPrFKnUmnJKKhMAgA4BYJZy2ACYG27CMKQdvV/+AagyD1EcSY/IAA/gjrO4heea9tLwDJCfoNx6CCATyIDrbCUfwLOvGwIqYqxuaEDRDC3kgcRcTFYFLQ6drtDUS7XfRmQ+n+uaqY81x1VyelEk5Ljs4YAAA=");
+    url("/season/lake-spring-light-wide.webp"), var(--day-wide-soft);
+  --day-tall-soft: url("data:image/webp;base64,UklGRtIAAABXRUJQVlA4IMYAAACwBgCdASoSACQAPrFKoEunJCMhsBVYAOAWCWMAs7ODwEJxwKb4vjRvL7aiaoG/zioWz4UO6cSFi9Hge1+sgADifdQ3qG9FwRpbvw2KxbpuNDs5amTrKf4i/GuSUIcKCxwRtvz3y/GSBgKSUX0Esa6U2IFG1uWi42z5JoM7q5sVq3go8isTv/biLT5kbObYBruNQu2N3OSd81S+dkQMMlnEm9Rhg6/gIpt+lzOTPuhP2vye07wjdecg1X5oxE/gcNZyeBz1AAA=");
   --day-tall:
     image-set(
-      url("/season/spring-light-tall.avif") type("image/avif"),
-      url("/season/spring-light-tall.webp") type("image/webp")
+      url("/season/lake-spring-light-tall.avif") type("image/avif"),
+      url("/season/lake-spring-light-tall.webp") type("image/webp")
     ),
     var(--day-tall-soft);
-  --day-tall-old: url("/season/spring-light-tall.webp"), var(--day-tall-soft);
-  --night-wide-soft: url("data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAACwBQCdASokABQAPrFInkqnJCKhsBVaqOAWCWUAv2u+QRvdrJzm9JHxFGnrDJL8n8BpRDx5ygAA/vSt1Nnp6kRcT4EyWDVfPFW073+0m2MgidmGlg+ANqgMOvKjPh8Ub0i/SIrkdBLIzGqQxyP254ciWRl4aDX+kxv4S4AAAAA=");
+  --day-tall-old:
+    url("/season/lake-spring-light-tall.webp"), var(--day-tall-soft);
+  --night-wide-soft: url("data:image/webp;base64,UklGRqgAAABXRUJQVlA4IJwAAACQBQCdASokABQAPrFIn0unI6KhsBVYAOAWCWUAx+QLLV+a8mtOoyWEJDDHeBeGu60gnuTAAAD+8RXefkxZE3Hn666roVC0IhLKsVCa7xtkh8wr5oS1C24U02+24XDF/D+FECvJ/ql3lypy9DHgltYow5ML6+xMCU3o/2LPcAF4cpoCkKz57F7vPKINCECXeYPgzf5XsaZZ0y8AAAA=");
   --night-wide:
     image-set(
-      url("/season/spring-dark-near.avif") type("image/avif"),
-      url("/season/spring-dark-near.webp") type("image/webp")
-    ),
-    image-set(
-      url("/season/spring-dark-far.avif") type("image/avif"),
-      url("/season/spring-dark-far.webp") type("image/webp")
+      url("/season/lake-spring-dark-wide.avif") type("image/avif"),
+      url("/season/lake-spring-dark-wide.webp") type("image/webp")
     ),
     var(--night-wide-soft);
   --night-wide-old:
-    url("/season/spring-dark-near.webp"), url("/season/spring-dark-far.webp"),
-    var(--night-wide-soft);
-  --night-tall-soft: url("data:image/webp;base64,UklGRoAAAABXRUJQVlA4IHQAAAAQBACdASoSACQAPrFKoUqnJCMhqqoA4BYJZQDE2BZukfZf3Pc5wkY+QAD+7zzf/ME62doCGogfO0c/YdL3iWCFHq4U1GfklABIS0p4jzmpMyxTOwlBUif5IQ0Ad6alK705RbyBK1PajeAjdrN0Wfl/K9iAAA==");
+    url("/season/lake-spring-dark-wide.webp"), var(--night-wide-soft);
+  --night-tall-soft: url("data:image/webp;base64,UklGRqAAAABXRUJQVlA4IJQAAACwBQCdASoSACQAPqVAmkmmI6KhNVv4AMAUiWUcAA3X4mJBnkhRIDue00dMBfsYcUy+yVGdfQAA/u8+NlkLLnv930AthrZsB4Mtth412Vsn2rhTfhiyO3I95O2Ma2c0rzfvwXhhRM5uRPs6JwSJfE9sBSNLuz/q7FF0UghWdt2UQGlYTW2MJln54Bh+Lhb/dZJTJAAA");
   --night-tall:
     image-set(
-      url("/season/spring-dark-tall.avif") type("image/avif"),
-      url("/season/spring-dark-tall.webp") type("image/webp")
+      url("/season/lake-spring-dark-tall.avif") type("image/avif"),
+      url("/season/lake-spring-dark-tall.webp") type("image/webp")
     ),
     var(--night-tall-soft);
   --night-tall-old:
-    url("/season/spring-dark-tall.webp"), var(--night-tall-soft);
+    url("/season/lake-spring-dark-tall.webp"), var(--night-tall-soft);
 }
 :is(.st-season, .st-ghost)[data-season="summer"] {
-  --day-wide-soft: url("data:image/webp;base64,UklGRrQAAABXRUJQVlA4IKgAAAAwBgCdASokABQAPrFGnUmnI6KhMBqqqOAWCUAWo3LXQA/inB6T/cUYwx5inA6QXBPkGZmFQ6ZRufk0AP7qy7M9qbgbERDKhAM5BOcZ2AJIBKpOy/0uQ458S22Vo+k7PTo5MiDD6LB5SwK/le0dMpIufIhKPoJozjpclGyoF3mgJWI8+6fMd+Z/sZS+2PNUiJYtniX0k9YW0dGEPIFBPMVZl6OVNvvAAAA=");
+  --day-wide-soft: url("data:image/webp;base64,UklGRvwAAABXRUJQVlA4IPAAAAAwBwCdASokABQAPq1GnUmmI6KhKq34wBWJZACdMoR6eRwsK+bq7gH/08mBokIjwne8q9I5SnRUPOgoqJ3F1lxlrCgA/u0Qt7/OtBaJf0wSYfT0r9Tw+q5c9j1i4NaUGYGtNXmveScUZ6WSJg9V4CcCp2jLn0ENPutCI6baMqnVv7R4vw32qfBLqVyElJQ9juRLtxKBNgllKT9p8x8l9rl20A6ZKtM5jeq3eTEPfG0VqD9AeHCv+uC+uuhQtYajc7zwfKTLXLTcF1/vbyk6/Di50GhdYxV7CfdkQuTCfAGLhzApq8TlN7uVT39XyiEwIAA=");
   --day-wide:
     image-set(
-      url("/season/summer-light-near.avif") type("image/avif"),
-      url("/season/summer-light-near.webp") type("image/webp")
-    ),
-    image-set(
-      url("/season/summer-light-far.avif") type("image/avif"),
-      url("/season/summer-light-far.webp") type("image/webp")
+      url("/season/lake-summer-light-wide.avif") type("image/avif"),
+      url("/season/lake-summer-light-wide.webp") type("image/webp")
     ),
     var(--day-wide-soft);
   --day-wide-old:
-    url("/season/summer-light-near.webp"), url("/season/summer-light-far.webp"),
-    var(--day-wide-soft);
-  --day-tall-soft: url("data:image/webp;base64,UklGRpoAAABXRUJQVlA4II4AAACQBQCdASoSACQAPqVCm0mmI6KhNVgMAMAUiWMAxxVMAdkzznTngP06UcmZ6lmCwbfnE/XEgAD+sKdbsOsRJ8lxqrLmVe+KYO+vpy1KEaMthIviK77s4WIL5+gFSKLuxxocH83OUdG9WNvS8+ah8yANOJXuuMfDUOosRhes1Ut1JipjY8S9f4qUeAbfwAAA");
+    url("/season/lake-summer-light-wide.webp"), var(--day-wide-soft);
+  --day-tall-soft: url("data:image/webp;base64,UklGRvwAAABXRUJQVlA4IPAAAABQBwCdASoSACQAPrFQoEwnJKMiKrgKAOAWCWQAnTMTBndUvAAMNh4U9sKMLtfdqB5BWCEexdhsYplLIKFItQRb5nIAAP7m6GB9c50TWhrF46wA1JAi+z+nDwBH6VQuM3QUK6CgM552xAwh2DBVV27jFGFlWgHAPW+Qk2+Zr/k0TfY3W4lhgtNwuFhsMPTaSCmXbKcWjGQeqGpXAc/cN9mPMTVN+FXbnwWcjJO+F1Xy1+8/uzcUO4z/vAwZ3oVW63xLW2+0RRvQDe7TD5ELIiMhdvcx+U6uC/6LBzVWhiMMdG+6K3guMClMZ3jBWoAAAAA=");
   --day-tall:
     image-set(
-      url("/season/summer-light-tall.avif") type("image/avif"),
-      url("/season/summer-light-tall.webp") type("image/webp")
+      url("/season/lake-summer-light-tall.avif") type("image/avif"),
+      url("/season/lake-summer-light-tall.webp") type("image/webp")
     ),
     var(--day-tall-soft);
-  --day-tall-old: url("/season/summer-light-tall.webp"), var(--day-tall-soft);
-  --night-wide-soft: url("data:image/webp;base64,UklGRpgAAABXRUJQVlA4IIwAAABwBgCdASokABQAPrFKoEonJCMhsBVaqOAWCUATpzG64AP1fQNdtg9nF/KVi3zwP3uZIVei/0t0m8/3YUAA/vWTVLS99SmtpoUy2VvRYePlyC+A5aOzApwUNiWmtegzEBmfiDs+Ka7jXHW0vn0WDgnuSevpyPhdzt9amyTYFvd2XhwhyXCEKro0fxAAAA==");
+  --day-tall-old:
+    url("/season/lake-summer-light-tall.webp"), var(--day-tall-soft);
+  --night-wide-soft: url("data:image/webp;base64,UklGRroAAABXRUJQVlA4IK4AAAAQBgCdASokABQAPrFIokwnI6MiKrgKAOAWCWMAgvIC9Xxnk6Qi2GrftGKZpqtDAGLOVbfEDSZ0ggAA/vXaNlbzj5A1LsBrx9sOLN00uzi0usq7ggYHm3kBJ+tciqWVvoy0NlzddvPgfbknK+aRDdz98gvop0A8S4EUJfYu21ukd8tIgYXgs/v6SMmDxkdGxBIKXov6KmAPW+5fQpsMN/2GUosAh2fL2ssY7AGAAAA=");
   --night-wide:
     image-set(
-      url("/season/summer-dark-near.avif") type("image/avif"),
-      url("/season/summer-dark-near.webp") type("image/webp")
-    ),
-    image-set(
-      url("/season/summer-dark-far.avif") type("image/avif"),
-      url("/season/summer-dark-far.webp") type("image/webp")
+      url("/season/lake-summer-dark-wide.avif") type("image/avif"),
+      url("/season/lake-summer-dark-wide.webp") type("image/webp")
     ),
     var(--night-wide-soft);
   --night-wide-old:
-    url("/season/summer-dark-near.webp"), url("/season/summer-dark-far.webp"),
-    var(--night-wide-soft);
-  --night-tall-soft: url("data:image/webp;base64,UklGRoAAAABXRUJQVlA4IHQAAACwBQCdASoSACQAPqFEnEmmJCYhNVgMAMAUCWMAtRvRQjeZWQhKCUP2tyb7xB5ToLkpLthjiAAA/vadSUSpZZiiMSo+6ktkMtGxT8dCHZXykAzdQQtZ9RT9zrgo1I4SkK07BOsnliwPqCC7XQK0C1jcNjAAAA==");
+    url("/season/lake-summer-dark-wide.webp"), var(--night-wide-soft);
+  --night-tall-soft: url("data:image/webp;base64,UklGRqYAAABXRUJQVlA4IJoAAACwBQCdASoSACQAPrFIn0qnJCKhsBVaqOAWCWUAsOwLTI5TA15tqt5JBHu7fnHPB+7oa87fV5gA/vSdP6qJSY2WKH9JuPStddbiaX+ZciGwuVog2bSd6UlEjGNDt0TPMvyuAkaPMjGityLpKrHLfI2VncDih51XuUqHhfHw0keorSvn/MSDsau9hMBO+oLsrAejtBrxqNn0AAAA");
   --night-tall:
     image-set(
-      url("/season/summer-dark-tall.avif") type("image/avif"),
-      url("/season/summer-dark-tall.webp") type("image/webp")
+      url("/season/lake-summer-dark-tall.avif") type("image/avif"),
+      url("/season/lake-summer-dark-tall.webp") type("image/webp")
     ),
     var(--night-tall-soft);
   --night-tall-old:
-    url("/season/summer-dark-tall.webp"), var(--night-tall-soft);
+    url("/season/lake-summer-dark-tall.webp"), var(--night-tall-soft);
 }
 :is(.st-season, .st-ghost)[data-season="autumn"] {
-  --day-wide-soft: url("data:image/webp;base64,UklGRq4AAABXRUJQVlA4IKIAAAAQBgCdASokABQAPrFEnUmnI6KhMBVdUOAWCWMArDOIfsgRfgMVEsIde/BzmVVh3zEvKLiuHFF9yAAA/uZgGKyXObHqn6MjH3seuLOgjKFoPJthvKl2sIcgVL/GmVU0an7KFFV1Tq/HWX5/QGrGeBHqZ0J7XUNTYdk3dJpdwHm4qgkMBzYBIkVyPe2r3+mwdmjCVj5+ApN+uGufUGVQPCLgAAA=");
+  --day-wide-soft: url("data:image/webp;base64,UklGRuwAAABXRUJQVlA4IOAAAAAwBwCdASokABQAPrFGm0onI6IhsBVdUOAWCUATpl/XBIM7e5xeWXHKO2/1fYylCDSRw+SgaNJQS8bH/TvqRupiTcAA/u+pU4dCNBKhm/u1Jc6YPJ9xUgNGFBbOK+V27BYuUluUFbj4UZ3vI541gB+mVF6SH0aq8KD0rwRp0GewFxuxlk28zXootFs9LxWf+Q44TDVcOfTlVuF5w9EXvJjqv70fAIuaM1BV+drWnbT8QVN7caHluVlOoSZVApkYzOb1FjrXwEa0xP7bz752YAKMW7kR1G5Q6CtQurXpK7yAAA==");
   --day-wide:
     image-set(
-      url("/season/autumn-light-near.avif") type("image/avif"),
-      url("/season/autumn-light-near.webp") type("image/webp")
-    ),
-    image-set(
-      url("/season/autumn-light-far.avif") type("image/avif"),
-      url("/season/autumn-light-far.webp") type("image/webp")
+      url("/season/lake-autumn-light-wide.avif") type("image/avif"),
+      url("/season/lake-autumn-light-wide.webp") type("image/webp")
     ),
     var(--day-wide-soft);
   --day-wide-old:
-    url("/season/autumn-light-near.webp"), url("/season/autumn-light-far.webp"),
-    var(--day-wide-soft);
-  --day-tall-soft: url("data:image/webp;base64,UklGRpQAAABXRUJQVlA4IIgAAABQBQCdASoSACQAPrFKnkonJCKhsBVaqOAWCWUArwwLTZAiqE1MSPd/9aQ6EhzI/QJyhgAA/QJFkbimRuDzl3Jp70oTl/1KeCRu+iaZBSLvu3xtd5gJCPouoepf7E+qsM0+kz9BaQlTZje3tDLJP4ZWuyeuLaFgdomdDAtLvn+V2y8cGZO0AAAA");
+    url("/season/lake-autumn-light-wide.webp"), var(--day-wide-soft);
+  --day-tall-soft: url("data:image/webp;base64,UklGRtYAAABXRUJQVlA4IMoAAABwBgCdASoSACQAPqlInUmmJKMhKq34wBUJQBOmaCbzhh5wKET8RvS+rIOcPNTJmunQq44P4e69hQRYL0AA/tKm+DCGueOna3HPHZ1NW62fAt11uI/Y7TrvuuGUKChFT5KwrnOFDSU/3oD/l8jvj4f1k/M8PBXO0aa7rCUvvrkPiI+bgf4nYb19PxbmSFgsojmrJuwbPEbHbmRryIGXE1bTL3VZWgYiidq6FC0xDS2laeFlHfnCzoYgDY3Dvv4uMdh0s+ACwAeurAAA");
   --day-tall:
     image-set(
-      url("/season/autumn-light-tall.avif") type("image/avif"),
-      url("/season/autumn-light-tall.webp") type("image/webp")
+      url("/season/lake-autumn-light-tall.avif") type("image/avif"),
+      url("/season/lake-autumn-light-tall.webp") type("image/webp")
     ),
     var(--day-tall-soft);
-  --day-tall-old: url("/season/autumn-light-tall.webp"), var(--day-tall-soft);
-  --night-wide-soft: url("data:image/webp;base64,UklGRpYAAABXRUJQVlA4IIoAAADwBQCdASokABQAPrFIn0onJCKhpW5g4BYJQBUkf+ATYLKaK7+q+pXryKeNwtgNuS/jryqCRfvDAAD+9ek2PfmHI76sVmFwTkyZ2Zb5rhT2v8G9z0Tei0Kcgye0mHQ389VCWQYCipA87mO2LK2lQVb4IORuGb2EZt42lPUA08p7rAcF5xjh5KnFwAA=");
+  --day-tall-old:
+    url("/season/lake-autumn-light-tall.webp"), var(--day-tall-soft);
+  --night-wide-soft: url("data:image/webp;base64,UklGRpoAAABXRUJQVlA4II4AAABwBQCdASokABQAPrFKoEunJCMhsBVYAOAWCWcAxvQLTfPXvJVxPRxWJ+Jm7seJV5CyJvGAAP712jZW6qdwVg34MiAA+4EJUdCsNjNc6dzEnDC+plwa/FOP01jpnvdtdA72mBIusCCWu/OJLyH2IIPhJea3MYELTdOUJDnl4jd45MN8MmLom2Bq/AVdOwAA");
   --night-wide:
     image-set(
-      url("/season/autumn-dark-near.avif") type("image/avif"),
-      url("/season/autumn-dark-near.webp") type("image/webp")
-    ),
-    image-set(
-      url("/season/autumn-dark-far.avif") type("image/avif"),
-      url("/season/autumn-dark-far.webp") type("image/webp")
+      url("/season/lake-autumn-dark-wide.avif") type("image/avif"),
+      url("/season/lake-autumn-dark-wide.webp") type("image/webp")
     ),
     var(--night-wide-soft);
   --night-wide-old:
-    url("/season/autumn-dark-near.webp"), url("/season/autumn-dark-far.webp"),
-    var(--night-wide-soft);
-  --night-tall-soft: url("data:image/webp;base64,UklGRogAAABXRUJQVlA4IHwAAADwBQCdASoSACQAPq1Gn0mmI6MhMBqqqMAViWMAv2vpAi32RrTQOTAT1ssJThIkBL7Ukh3w0KfE4AD+81q9t/fQf2nOFp2Dfnvvel20IowboI66NFpK9rhDZ6i1feXDHxGG2yf/JiVEn/d4gll1olTlym2WIhbIeCcgAAAA");
+    url("/season/lake-autumn-dark-wide.webp"), var(--night-wide-soft);
+  --night-tall-soft: url("data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAACwBQCdASoSACQAPrFIoEonJCMhsBVaqOAWCWcAxcgLPHsoMVRN6+r20H1xK2F6dsjrdLo6IOAA/vGAdz14QAnh+MCc4zh3apOrHRyMtRrgiTbOOY4+MbcVjtjPNMChlRx+tm/wlmISn4BE8Fq5OPVBSnjH6iIg++rBXu600AA=");
   --night-tall:
     image-set(
-      url("/season/autumn-dark-tall.avif") type("image/avif"),
-      url("/season/autumn-dark-tall.webp") type("image/webp")
+      url("/season/lake-autumn-dark-tall.avif") type("image/avif"),
+      url("/season/lake-autumn-dark-tall.webp") type("image/webp")
     ),
     var(--night-tall-soft);
   --night-tall-old:
-    url("/season/autumn-dark-tall.webp"), var(--night-tall-soft);
+    url("/season/lake-autumn-dark-tall.webp"), var(--night-tall-soft);
 }
 :is(.st-season, .st-ghost)[data-season="winter"] {
-  --day-wide-soft: url("data:image/webp;base64,UklGRqIAAABXRUJQVlA4IJYAAACwBQCdASokABQAPrFGnUmnI6KhMBVdUOAWCWcAg0ACpHtx2tdRBfHne6tYV2dUlWKf2xl9JpAA+3AlvgWmHMZS+RA1e/WFvC4XtUyRm7eLbG/Q+EcTbcy7m6qpdy7PEz175R6NSNpLtKdO4Dpd/eyLh128pPNuIZLVG4+sWX3Z56L3tVl3HfOjSVW/PMsJjm9AQqWWAAA=");
+  --day-wide-soft: url("data:image/webp;base64,UklGRuwAAABXRUJQVlA4IOAAAABQBgCdASokABQAPq1InUmmJCKhKq34wBWJZQC1A0zAMDaFBtGtl1ieHBOPglaTpeWml402ZYZD8DN5AADOP6h/zKdG1vdcTmtjxnMrbcqdsef+YKYDWdsYY1GVUVpZIPvgrpQ/FMgHhe9lE7RCkxrDyqe9vsoJkoDOcq1Cj2PyBXSS12PA2BMW0DH3aOt4ORE7bitB/xtBsk99+JJebSlmOJTpuQJc/sL5iOzZDu/Xplo4zeHAZvJ/yOhPrdTWqJ7L/f/1fcnB5HUNZnU7bBInhoL31fRVvC3ZitCQEloQAA==");
   --day-wide:
     image-set(
-      url("/season/winter-light-near.avif") type("image/avif"),
-      url("/season/winter-light-near.webp") type("image/webp")
-    ),
-    image-set(
-      url("/season/winter-light-far.avif") type("image/avif"),
-      url("/season/winter-light-far.webp") type("image/webp")
+      url("/season/lake-winter-light-wide.avif") type("image/avif"),
+      url("/season/lake-winter-light-wide.webp") type("image/webp")
     ),
     var(--day-wide-soft);
   --day-wide-old:
-    url("/season/winter-light-near.webp"), url("/season/winter-light-far.webp"),
-    var(--day-wide-soft);
-  --day-tall-soft: url("data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAABQBQCdASoSACQAPq1MmkmmJKIhMBqqqMAViWcAuDAUG9jw5ieHto95JJIj10oxZbVvh0AA/P9BcYggtA/+KRsn9sJaOiosC6bp6LG0o6XGE0mxnyW5uirCzOJ0RZCrtFyhAkrhgAA=");
+    url("/season/lake-winter-light-wide.webp"), var(--day-wide-soft);
+  --day-tall-soft: url("data:image/webp;base64,UklGRs4AAABXRUJQVlA4IMIAAABQBgCdASoSACQAPrFKoUunJCMhqrgKAOAWCWUAtsgizHSt7hfw6EAbHlDKEn5o9JmpUbgwzYyTN+fOAAD+ymjNwQOMLZtYLD6fGdASNDXlQG9Y6iv7Qi6t2KTI9GU3k8tRzx6kxBnJzVpdqdfkjOM8si5ymfFFvPuw835mkjqMXeCf78aS46mefeNshX5J0ZOrY2Ypz4BNAAMElgCHwAXdk+xb5M/wpiksDM6OT8k+lrJL6rlt5/rsMikQdrrKyI+AAA==");
   --day-tall:
     image-set(
-      url("/season/winter-light-tall.avif") type("image/avif"),
-      url("/season/winter-light-tall.webp") type("image/webp")
+      url("/season/lake-winter-light-tall.avif") type("image/avif"),
+      url("/season/lake-winter-light-tall.webp") type("image/webp")
     ),
     var(--day-tall-soft);
-  --day-tall-old: url("/season/winter-light-tall.webp"), var(--day-tall-soft);
-  --night-wide-soft: url("data:image/webp;base64,UklGRogAAABXRUJQVlA4IHwAAACwBQCdASokABQAPrFKnUunJCKhqrgMAOAWCWUAvKQLNt6BBZ06mR2mwtEpk77VU+8Niv7H0AAA/uw/z5us41/s2udtop/oltiFUsJizyAQDqC6kFw9ISv4Nf7H9cgldfIeBxlqexSAgRPbd6+RNMU4x5Is7Lq/SSDUTQAA");
+  --day-tall-old:
+    url("/season/lake-winter-light-tall.webp"), var(--day-tall-soft);
+  --night-wide-soft: url("data:image/webp;base64,UklGRr4AAABXRUJQVlA4ILIAAABQBgCdASokABQAPqU+nkmmIyMhMBqtUMAUiWUAvOAUKnd0N9nmYw5xraPqNMe3qLCrxsszHxbFye/O8AD+7t7H2xkEZsmRrdXZXAmj6S0Gsz/Em8/dLdzDmQLnWFzB3R9XrA8EPfdU3ZsYeB8DISfAminsGp1vbkSh9+Rj4ERY2X/yk3eNZEZbYFI/V06q4lin9Kj7NiXZiFYjWVSBHAU4dxvnOtB+g+KJnZ4yFxvEmxgA");
   --night-wide:
     image-set(
-      url("/season/winter-dark-near.avif") type("image/avif"),
-      url("/season/winter-dark-near.webp") type("image/webp")
-    ),
-    image-set(
-      url("/season/winter-dark-far.avif") type("image/avif"),
-      url("/season/winter-dark-far.webp") type("image/webp")
+      url("/season/lake-winter-dark-wide.avif") type("image/avif"),
+      url("/season/lake-winter-dark-wide.webp") type("image/webp")
     ),
     var(--night-wide-soft);
   --night-wide-old:
-    url("/season/winter-dark-near.webp"), url("/season/winter-dark-far.webp"),
-    var(--night-wide-soft);
-  --night-tall-soft: url("data:image/webp;base64,UklGRoAAAABXRUJQVlA4IHQAAADwBACdASoSACQAPrFMoUsnJCMhpWzI4BYJZQDKAAt2ssGq+VVdrkH6Me7zQ6XjoxgA/u6Ee4NO7RC7bsUlPdLCFo2taRD6vNoqfGUqvQfUWCvAiDxktBcGv6pgg8C6zBXOeA/N43uwbCWuqYSqpHtcAuAAAA==");
+    url("/season/lake-winter-dark-wide.webp"), var(--night-wide-soft);
+  --night-tall-soft: url("data:image/webp;base64,UklGRsYAAABXRUJQVlA4ILoAAABwBgCdASoSACQAPrFSn0unJSKhqrgKAOAWCWUAuxH/4D7CGpuzmI0bB2ZOqr2abkdNqBtKscH29ahg+4AA/u9BujidWP4cehkFgiVV35RRIkFkYnHVlqo1UrFxhNK6Vq8z0kd/KrLgZNb/phoB2yJp3P1GrZrmyEEQVrIYAXWX30GW6HtBr9SPwugqpG4UntChMaMV9ZnpPAuTAMJAZz4Dn7KHxH6aXs/NoMHOtSr4iHtlLGrzwAAAAAA=");
   --night-tall:
     image-set(
-      url("/season/winter-dark-tall.avif") type("image/avif"),
-      url("/season/winter-dark-tall.webp") type("image/webp")
+      url("/season/lake-winter-dark-tall.avif") type("image/avif"),
+      url("/season/lake-winter-dark-tall.webp") type("image/webp")
     ),
     var(--night-tall-soft);
   --night-tall-old:
-    url("/season/winter-dark-tall.webp"), var(--night-tall-soft);
+    url("/season/lake-winter-dark-tall.webp"), var(--night-tall-soft);
 }

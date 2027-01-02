@@ -62,14 +62,14 @@ export function FeedbackPanel({ eventId }: { eventId: string }) {
   return (
     <section
       id="feedback"
-      className="mt-16 scroll-mt-24"
+      className="mt-16 scroll-mt-24 max-md:mt-8"
       aria-labelledby="feedback-h"
     >
       <h2 id="feedback-h" className="st-display">
         Your feedback
       </h2>
       {s.mine ? (
-        <div className="st-dash mt-6 p-5">
+        <div className="st-dash mt-6 p-5 max-md:mt-4">
           <p className="text-sm">
             Thanks. The organizers have your feedback
             {s.mine.anonymous ? ", without your name" : ""}.
@@ -94,7 +94,10 @@ export function FeedbackPanel({ eventId }: { eventId: string }) {
       ) : !s.can_give ? (
         <p className="og-sub mt-4">{s.reason}</p>
       ) : (
-        <form onSubmit={submit} className="st-dash mt-6 space-y-5 p-5">
+        <form
+          onSubmit={submit}
+          className="st-dash mt-6 space-y-5 p-5 max-md:mt-4"
+        >
           <div className="grid gap-5 sm:grid-cols-2">
             {RATINGS.map(([k, label]) => (
               <Stars

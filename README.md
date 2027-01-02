@@ -25,15 +25,10 @@ cd ..
 npm install
 ```
 
-Then use two terminals:
+Then start both apps with one command:
 
 ```powershell
-# Terminal 1: backend
-cd backend
-npm run dev                  # http://127.0.0.1:4000
-
-# Terminal 2: frontend
-npm run dev                  # http://localhost:3000
+npm run dev                  # site on :3000, backend on :4000
 ```
 
 Open http://localhost:3000. `npm run dev` prepares each page the first time it
@@ -81,6 +76,7 @@ environment if those services are needed.
 | Doc                                                              | Description                                                                           |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | [docs/architecture.md](docs/architecture.md)                     | Tech stack, directory layout, auth & auth-z model, API routes, env vars, dev commands |
+| [docs/deployment.md](docs/deployment.md)                         | Release steps, server settings, migrations, backup, restore, roll back                |
 | [docs/club-dashboard.md](docs/club-dashboard.md)                 | Club dashboard structure, Calendar tab, DB schema for `club_event_calendar`           |
 | [docs/supabase-storage-setup.md](docs/supabase-storage-setup.md) | Storage buckets, RLS policies, DB migrations, troubleshooting                         |
 

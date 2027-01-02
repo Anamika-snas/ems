@@ -9,7 +9,7 @@
 
 import logger from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { verifyPassword } from "@/lib/auth/password";
+import { passwordMark, verifyPassword } from "@/lib/auth/password";
 import {
   loginBlocked,
   loginFailed,
@@ -21,6 +21,8 @@ export type AuthorizedUser = {
   name: string;
   email: string;
   image: string | null;
+  /** Changes with the password; see lib/auth/options.ts. */
+  passwordMark: string;
 };
 
 export async function authorizeCredentials(
@@ -49,7 +51,8 @@ export async function authorizeCredentials(
 
   if (error) {
     logger.error("[auth] DB lookup error during authorize");
-    return null;
+    // Not a wrong password: the sign-in page shows a "try later" message.
+    throw new Error("Unavailable");
   }
 
   // verifyPassword does the same bcrypt work when the user or hash is
@@ -69,5 +72,6 @@ export async function authorizeCredentials(
     name: user.full_name || email.split("@")[0] || "User",
     email: user.email,
     image: user.avatar_url ?? null,
+    passwordMark: passwordMark(user.password_hash),
   };
 }

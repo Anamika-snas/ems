@@ -251,7 +251,7 @@ function Row({
       )}
       {open && (
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          <label className="min-w-[200px] flex-1">
+          <label className="min-w-[200px] flex-1 max-sm:basis-full">
             <span className="og-label">Note to the student (optional)</span>
             <input
               className="og-input"

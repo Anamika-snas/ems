@@ -64,7 +64,7 @@ function SearchBox() {
   };
 
   return (
-    <div ref={box} className="st-search">
+    <div ref={box} className="st-search" data-open={open && !!q.trim()}>
       <label htmlFor={`${ids}-q`} className="sr-only">
         Search events
       </label>
@@ -96,6 +96,7 @@ function SearchBox() {
             setActive((a) => Math.max(a - 1, 0));
           } else if (e.key === "Escape") {
             setOpen(false);
+            e.currentTarget.blur();
           } else if (e.key === "Enter") {
             e.preventDefault();
             if (hits[active]) go(`/events/${hits[active].id}`);

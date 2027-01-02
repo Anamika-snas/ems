@@ -11,6 +11,7 @@ import { audit } from "@/lib/audit/log";
 import logger from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAll } from "@/lib/supabase/read-all";
 import { createDepartmentSchema } from "@/lib/api/schemas";
 import {
   conflict,
@@ -30,10 +31,14 @@ export async function GET() {
       .from("departments")
       .select("id, code, name, branch_codes, is_active")
       .order("code"),
-    supabaseAdmin
-      .from("events")
-      .select("organising_department_id")
-      .not("organising_department_id", "is", null),
+    readAll((from, to) =>
+      supabaseAdmin
+        .from("events")
+        .select("organising_department_id")
+        .not("organising_department_id", "is", null)
+        .order("id")
+        .range(from, to)
+    ),
   ]);
   if (error) {
     logger.error("[admin/departments] list error:", error.message);

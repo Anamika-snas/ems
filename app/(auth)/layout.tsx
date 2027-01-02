@@ -21,5 +21,9 @@ export const metadata = {
 export default function AuthLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  return <div className={host.variable}>{children}</div>;
+  return (
+    <main id="main" tabIndex={-1} className={`${host.variable} outline-none`}>
+      {children}
+    </main>
+  );
 }

@@ -6,11 +6,11 @@
  */
 
 import { getActor, type Actor } from "@/lib/auth/actor";
-import { forbidden, unauthorized } from "@/lib/api/response";
+import { forbidden, SIGNED_OUT, unauthorized } from "@/lib/api/response";
 
 export async function requireClub() {
   const actor = await getActor();
-  if (!actor) return { error: unauthorized("Not authenticated") };
+  if (!actor) return { error: unauthorized(SIGNED_OUT) };
   if (actor.role !== "club")
     return { error: forbidden("Only club accounts can do this") };
   return { club: actor as Actor, error: null };
@@ -22,7 +22,7 @@ export async function requireClub() {
  */
 export async function requireClubManager(clubId?: string | null) {
   const actor = await getActor();
-  if (!actor) return { error: unauthorized("Not authenticated") };
+  if (!actor) return { error: unauthorized(SIGNED_OUT) };
   if (actor.role === "club") return { actor, clubId: actor.id, error: null };
   if (actor.role === "admin") {
     if (!clubId) return { error: forbidden("Pick a club first") };

@@ -29,7 +29,8 @@ export function StageBadge({
     <span
       className={`inline-flex h-5 items-center whitespace-nowrap rounded-md border px-2 text-[10px] font-bold uppercase tracking-wide ${className}`}
       style={{
-        color: TONE_COLOR[STAGE_TONE[s]],
+        // Part text colour, so it stays readable on light and dark.
+        color: `color-mix(in srgb, ${TONE_COLOR[STAGE_TONE[s]]} 50%, currentColor)`,
         borderColor: `color-mix(in srgb, ${TONE_COLOR[STAGE_TONE[s]]} 35%, transparent)`,
         background: `color-mix(in srgb, ${TONE_COLOR[STAGE_TONE[s]]} 12%, transparent)`,
       }}

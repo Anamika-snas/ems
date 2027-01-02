@@ -121,7 +121,7 @@ function Tile({
           style={{ background: ink, opacity: 0.5 }}
         />
       </div>
-      <span className="absolute left-2 top-2 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-medium capitalize text-white">
+      <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium capitalize text-white">
         {mode}
       </span>
     </div>

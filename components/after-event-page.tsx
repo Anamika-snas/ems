@@ -42,9 +42,9 @@ export function AfterEventPage({ eventId }: AfterEventPageProps) {
   return (
     <div className="bg-white dark:bg-[#141414]">
       {/* Sticky Header Section */}
-      <div className="sticky top-18 z-40 bg-white dark:bg-[#141414] border-b border-neutral-200 dark:border-neutral-800">
-        <div className="px-6 pt-6">
-          <div className="flex items-center gap-3 mb-6">
+      <div className="sticky top-18 z-40 max-md:static bg-white dark:bg-[#141414] border-b border-neutral-200 dark:border-neutral-800">
+        <div className="px-4 pt-4 md:px-6 md:pt-6">
+          <div className="flex items-center gap-3 mb-4 md:mb-6">
             <CalendarCheck className="w-6 h-6 text-[#b57cff]" />
             <h1
               className={`${anton.className} text-neutral-900 dark:text-white text-2xl tracking-wide`}
@@ -63,7 +63,7 @@ export function AfterEventPage({ eventId }: AfterEventPageProps) {
       </div>
 
       {/* Scrollable step cards */}
-      <div className="p-6 space-y-6 bg-transparent">
+      <div className="p-3 space-y-4 md:p-6 md:space-y-6 bg-transparent">
         <ReportStepCard
           isActive={isStepActive(0)}
           isCompleted={isStepCompleted(0)}

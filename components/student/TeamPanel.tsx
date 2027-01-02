@@ -118,7 +118,7 @@ export function TeamPanel({
   return (
     <section
       id="team"
-      className="st-dash mt-6 scroll-mt-24 p-5"
+      className="st-dash mt-6 scroll-mt-24 p-5 max-md:mt-4"
       aria-labelledby="team-h"
     >
       <h3 id="team-h" className="flex items-center gap-2 text-sm font-semibold">

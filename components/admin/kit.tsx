@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { semesters, semesterOf } from "@/lib/admin/governance";
 import { readSessionState, useSessionState } from "@/lib/session-state";
+import { stackLabels } from "@/lib/stack-labels";
 
 // ── Data ───────────────────────────────────────────────────────────────────
 
@@ -126,7 +127,7 @@ export function Stats({
   }[];
 }) {
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--dz-border)] bg-[var(--dz-border)] sm:grid-cols-3 lg:grid-cols-6">
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--dz-border)] bg-[var(--dz-border)] max-sm:[&>:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3 lg:grid-cols-6">
       {items.map((s) => (
         <div key={s.label} className="bg-[var(--dz-surface-1)] px-4 py-3">
           <dt className="text-xs text-[var(--dz-muted)]">{s.label}</dt>
@@ -213,7 +214,10 @@ export function Table({
     );
   return (
     <div className="relative overflow-x-auto rounded-xl border border-[var(--dz-border)]">
-      <table className="w-full text-sm">
+      <table
+        className={`tbl-stack w-full text-sm ${head[0] ? "" : "tbl-check"} ${head.at(-1) ? "" : "tbl-act"}`}
+        style={stackLabels(head)}
+      >
         <thead>
           <tr className="border-b border-[var(--dz-border)] text-left text-xs text-[var(--dz-muted)]">
             {head.map((h, i) => (
@@ -328,3 +332,13 @@ export function SemesterPicker({
 }
 
 export const currentSemester = () => semesterOf(new Date());
+
+/**
+ * ref for a side panel made with <dialog>: the browser moves the focus in,
+ * keeps it there, and gives it back when the panel goes.
+ */
+export const asModal = (d: HTMLDialogElement | null) => {
+  if (!d) return;
+  d.showModal();
+  return () => d.close();
+};

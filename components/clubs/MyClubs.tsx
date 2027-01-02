@@ -63,15 +63,15 @@ export function MyClubs() {
       <h2 id="my-clubs-h" className="text-lg font-semibold">
         Your clubs
       </h2>
-      <ul className="mt-2 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((r) => (
           <li
             key={r.key}
-            className="border-b border-[var(--dz-border)] py-2.5 text-sm"
+            className="border-b border-[var(--dz-border)] py-2.5 text-sm max-md:py-0.5"
           >
             <Link
               href={clubHref(r.name)}
-              className="flex items-baseline justify-between gap-3 hover:underline"
+              className="flex items-baseline justify-between gap-3 hover:underline max-md:min-h-11 max-md:items-center"
             >
               <span className="min-w-0 truncate font-medium">{r.name}</span>
               <span className="shrink-0 text-xs text-[var(--dz-muted)]">
@@ -79,7 +79,9 @@ export function MyClubs() {
               </span>
             </Link>
             {r.note && (
-              <p className="mt-0.5 text-xs text-[var(--dz-muted)]">{r.note}</p>
+              <p className="mt-0.5 text-xs text-[var(--dz-muted)] max-md:mb-2">
+                {r.note}
+              </p>
             )}
           </li>
         ))}

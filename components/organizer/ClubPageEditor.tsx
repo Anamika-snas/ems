@@ -180,6 +180,15 @@ export function ClubPageEditor({
     [draft, saved]
   );
 
+  // Warn before closing or reloading with unsaved changes. Inside the app the
+  // draft stays in memory.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
   // Alt+Shift+P (⌥⇧P on Mac) opens/closes the preview; Esc closes it.
   // e.code, so it works on Mac too (⌥ changes the typed letter).
   useEffect(() => {
@@ -360,7 +369,7 @@ export function ClubPageEditor({
             <Link
               href={`/clubs/${encodeURIComponent(club.name)}`}
               target="_blank"
-              className="flex items-center gap-1 text-sm text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white"
+              className="flex items-center gap-1 text-sm text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white max-md:min-h-11"
             >
               Open public page
               <ExternalLink className="size-3.5" aria-hidden />
@@ -373,12 +382,14 @@ export function ClubPageEditor({
             >
               <Eye className="mr-2 size-4" aria-hidden />
               Preview
-              <Keys mac={isMac} />
+              <span className="max-md:hidden">
+                <Keys mac={isMac} />
+              </span>
             </Button>
           </div>
         </div>
 
-        <p className="flex flex-wrap items-center gap-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-black/[0.03] dark:bg-white/[0.03] px-3 py-2 text-sm text-neutral-700 dark:text-neutral-300">
+        <p className="flex flex-wrap items-center gap-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 max-md:hidden bg-black/[0.03] dark:bg-white/[0.03] px-3 py-2 text-sm text-neutral-700 dark:text-neutral-300">
           Tip: press <Keys mac={isMac} /> anytime to see your page as students
           will. Press <Kbd>Esc</Kbd> to come back.
         </p>
@@ -671,6 +682,7 @@ export function ClubPageEditor({
                   addHighlight();
                 }
               }}
+              aria-label="New highlight"
               placeholder="e.g. Founded 2019"
               className="border-neutral-300 dark:border-neutral-600"
             />
@@ -1070,7 +1082,9 @@ export function ClubPageEditor({
           />
         </Group>
 
-        <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white/95 dark:bg-neutral-900/95 p-3 backdrop-blur">
+        <div
+          className={`sticky bottom-4 z-10 flex flex-wrap items-center gap-3 max-md:gap-2 ${dirty ? "max-md:bottom-[calc(var(--nav-h)+8px)] max-md:mr-[68px]" : "max-md:static"} rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white/95 dark:bg-neutral-900/95 p-3 backdrop-blur`}
+        >
           <GradientButton onClick={save} disabled={!dirty || busy !== null}>
             {busy === "save" ? "Saving…" : "Save club page"}
           </GradientButton>
@@ -1125,14 +1139,14 @@ export function ClubPageEditor({
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 dark:border-neutral-800 px-4 py-3">
             <div>
               <p className="text-sm font-semibold">Preview: {club.name}</p>
-              <p className="text-xs text-neutral-600 dark:text-neutral-400">
+              <p className="text-xs text-neutral-600 dark:text-neutral-400 max-md:hidden">
                 {noColumn
                   ? "This is how students will see your page."
                   : "Hover a block, drag its ⋮⋮ grip to move it, even to the other column."}{" "}
                 <Keys mac={isMac} /> or <Kbd>Esc</Kbd> to close.
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <div
                 role="group"
                 aria-label="Preview size"
@@ -1149,7 +1163,7 @@ export function ClubPageEditor({
                     type="button"
                     aria-pressed={device === id}
                     onClick={() => setDevice(id)}
-                    className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs ${device === id ? "bg-black/10 dark:bg-white/10 text-black dark:text-white" : "text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white"}`}
+                    className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs max-md:min-h-10 ${device === id ? "bg-black/10 dark:bg-white/10 text-black dark:text-white" : "text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white"}`}
                   >
                     <Icon className="size-3.5" aria-hidden />
                     {label}
@@ -1244,7 +1258,7 @@ function Group({
 }) {
   return (
     <section className="rounded-xl border border-neutral-300 dark:border-neutral-700 p-4">
-      <div className="mb-3 flex items-baseline justify-between gap-2">
+      <div className="mb-3 flex items-baseline justify-between gap-x-4 gap-y-1 max-sm:flex-col">
         <h3 className="font-semibold">{title}</h3>
         {hint && (
           <span className="text-xs text-neutral-600 dark:text-neutral-400">

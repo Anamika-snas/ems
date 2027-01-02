@@ -89,10 +89,10 @@ function OptionsForm({
         Rules for students
       </h2>
       <div className="mt-3 space-y-4 text-sm">
-        <label className="flex items-center gap-2.5">
+        <label className="flex items-center gap-2.5 max-md:min-h-11">
           <input
             type="checkbox"
-            className="size-4"
+            className="size-4 max-md:size-5"
             checked={allow}
             onChange={(e) => setAllow(e.target.checked)}
           />
@@ -111,10 +111,10 @@ function OptionsForm({
             />
           </label>
         )}
-        <label className="flex items-center gap-2.5">
+        <label className="flex items-center gap-2.5 max-md:min-h-11">
           <input
             type="checkbox"
-            className="size-4"
+            className="size-4 max-md:size-5"
             checked={anon}
             onChange={(e) => setAnon(e.target.checked)}
           />

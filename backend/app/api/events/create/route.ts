@@ -121,7 +121,7 @@ export async function POST(req: Request) {
 
     if (uploadErr) {
       logger.error("[events/create] storage upload error:", uploadErr.message);
-      return badRequest(`Upload failed: ${uploadErr.message}`);
+      return serverError("Could not save the event plan. Try again.");
     }
 
     const { data: publicUrlData } = supabaseAdmin.storage
@@ -157,12 +157,12 @@ export async function POST(req: Request) {
 
     if (insertErr) {
       logger.error("[events/create] DB insert error:", insertErr.message);
-      return badRequest(insertErr.message);
+      return serverError("Could not create the event");
     }
 
     return created({ id: data.id, event_blueprint: publicUrlData.publicUrl });
   } catch (err: unknown) {
-    logger.error("[events/create] unexpected error");
-    return serverError(err instanceof Error ? err.message : "Unexpected error");
+    logger.error("[events/create] unexpected error:", err);
+    return serverError("Could not create the event");
   }
 }

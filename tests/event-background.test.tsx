@@ -1,6 +1,7 @@
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { AppShell } from "@/components/shell/AppShell";
+import { ThemeProvider } from "@/components/theme-provider";
 import { useEventAmbience } from "@/components/student/event-ambience";
 
 vi.mock("next/navigation", () => ({
@@ -34,6 +35,12 @@ it("paints the event sky behind the app shell only while an event is open", asyn
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   }));
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+    }
+  );
   // Keep the real cloud renderer, replacing only the missing jsdom canvas.
   const paint = vi.fn();
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
@@ -43,7 +50,9 @@ it("paints the event sky behind the app shell only while an event is open", asyn
     putImageData: paint,
   } as unknown as CanvasRenderingContext2D);
 
-  const { container, rerender } = render(<AppShell>Events</AppShell>);
+  const { container, rerender } = render(<AppShell>Events</AppShell>, {
+    wrapper: ThemeProvider,
+  });
   expect(container.querySelector(".st-neb")).toBeNull();
   rerender(
     <AppShell>

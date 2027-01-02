@@ -18,6 +18,7 @@ import {
   notFound,
   ok,
   serverError,
+  SIGNED_OUT,
   unauthorized,
 } from "@/lib/api/response";
 
@@ -62,7 +63,7 @@ export async function GET(_req: Request, { params }: RouteContext) {
 export async function DELETE(_req: Request, { params }: RouteContext) {
   const { id } = await params;
   const actor = await getActor();
-  if (!actor) return unauthorized("Not authenticated");
+  if (!actor) return unauthorized(SIGNED_OUT);
   if (!eventIdSchema.safeParse(id).success) return badRequest("Invalid club");
 
   // Soft leave: the row stays (status removed) so history isn't lost.

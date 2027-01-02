@@ -4,6 +4,7 @@ import { ArrowRight, ChevronRight, Menu } from "lucide-react";
 import "@/components/discover/discover.css";
 import "./landing.css";
 import { getMyRole, getSessionUser } from "@/lib/backend";
+import { SHARE_IMAGE } from "@/lib/site";
 import { PhoneStage, type StageScreen } from "@/components/landing/PhoneStage";
 import { LoginScreen } from "@/components/landing/screens/Login";
 import { HomeScreen } from "@/components/landing/screens/Home";
@@ -36,7 +37,9 @@ export const metadata = {
     title: "EMS.MLRIT: campus events at MLR Institute of Technology",
     description:
       "Workshops, hackathons, fests and club events at MLRIT, in one place.",
+    siteName: "EMS.MLRIT",
     type: "website",
+    images: SHARE_IMAGE,
   },
 };
 
@@ -132,27 +135,29 @@ export default async function LandingPage() {
         </div>
       </header>
 
-      <PhoneStage screens={screens}>
-        <h1 className="lp-title">
-          <span className="lp-ems">EMS</span>{" "}
-          <span className="lp-name">Event Management System for MLRIT</span>
-        </h1>
-        <p className="lp-description">
-          Hackathons, fests, workshops, club events. Pick one, register, and
-          walk in with the QR pass on your phone.
-        </p>
-        <div className="lp-actions">
-          <Link href={go} className="lp-cta">
-            {signedIn ? "Open app" : "See what’s on"}
-            <ArrowRight size={18} aria-hidden />
-          </Link>
-          {!signedIn && (
-            <Link href="/signup/student" className="lp-sign-up">
-              Create an account <ChevronRight size={17} aria-hidden />
+      <main id="main" tabIndex={-1} className="grid outline-none">
+        <PhoneStage screens={screens}>
+          <h1 className="lp-title">
+            <span className="lp-ems">EMS</span>{" "}
+            <span className="lp-name">Event Management System for MLRIT</span>
+          </h1>
+          <p className="lp-description">
+            Hackathons, fests, workshops, club events. Pick one, register, and
+            walk in with the QR pass on your phone.
+          </p>
+          <div className="lp-actions">
+            <Link href={go} className="lp-cta">
+              {signedIn ? "Open app" : "See what’s on"}
+              <ArrowRight size={18} aria-hidden />
             </Link>
-          )}
-        </div>
-      </PhoneStage>
+            {!signedIn && (
+              <Link href="/signup/student" className="lp-sign-up">
+                Create an account <ChevronRight size={17} aria-hidden />
+              </Link>
+            )}
+          </div>
+        </PhoneStage>
+      </main>
     </div>
   );
 }

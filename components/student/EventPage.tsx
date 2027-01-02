@@ -200,7 +200,15 @@ export function EventPage({ eventId }: { eventId: string }) {
           .lt("start_datetime", new Date().toISOString())
           .order("start_datetime", { ascending: false })
           .limit(8);
-        if (!cancelled) setPast(toDiscoverEvents(more));
+        // Started is not past: leave out events that are still running.
+        if (!cancelled)
+          setPast(
+            toDiscoverEvents(more).filter(
+              (e) =>
+                Date.parse(e.end_datetime ?? e.start_datetime ?? "") <
+                Date.now()
+            )
+          );
       }
     })();
     return () => {
@@ -224,12 +232,12 @@ export function EventPage({ eventId }: { eventId: string }) {
   if (loading) {
     return (
       <>
-        <div className="mx-auto mt-14 grid w-[min(980px,calc(100%-32px))] gap-6 md:grid-cols-[1fr_280px]">
+        <div className="mx-auto mt-14 grid w-[min(980px,calc(100%-32px))] gap-6 max-md:mt-0 max-md:w-full max-md:gap-4 md:grid-cols-[1fr_280px]">
           <div className="space-y-4">
             <div className="og-skel h-16 w-2/3" />
             <div className="og-skel h-40" />
           </div>
-          <div className="og-skel aspect-square" />
+          <div className="og-skel aspect-square max-md:order-first max-md:aspect-video" />
         </div>
       </>
     );
@@ -238,7 +246,7 @@ export function EventPage({ eventId }: { eventId: string }) {
   if (!event) {
     return (
       <>
-        <div className="og-glass mx-auto mt-24 max-w-md p-8 text-center">
+        <div className="og-glass mx-auto mt-24 max-w-md p-8 text-center max-md:mt-10">
           <p className="text-lg font-semibold">
             {cancelledNote ??
               (failed ? "This event didn't load" : "Event not found")}
@@ -356,9 +364,11 @@ function EventBody({
     setDetails(detailsFrom(r.info?.profile ?? null));
     setTimeout(
       () =>
-        document
-          .getElementById("reg-form")
-          ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+        document.getElementById("reg-form")?.scrollIntoView({
+          behavior: "smooth",
+          // Taller than a phone: centred, its first fields sit off-screen.
+          block: matchMedia("(max-width: 767px)").matches ? "start" : "center",
+        }),
       50
     );
   };
@@ -461,9 +471,20 @@ function EventBody({
   const showPasses =
     student && (r.passes.length > 0 || !!details || teamsToo || !!r.loadError);
 
+  const register = (
+    <CardActionButton
+      action={state.action}
+      onRegister={openForm}
+      disabled={r.busy || (r.passes.length > 0 && !r.selected && !r.full)}
+    />
+  );
+  // Phones and tablets: until you register, the button stays at the bottom of
+  // the screen instead of in the card, which scrolls away.
+  const docked = showDeadline && !!r.info && !details;
+
   return (
     <div className="relative flex flex-1 flex-col">
-      <article className="st-evt relative z-10 mx-auto mt-4 w-[min(1160px,100%)]">
+      <article className="st-evt relative z-10 mx-auto mt-4 w-[min(1160px,100%)] max-md:mt-0">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-[14px] lg:grid-cols-[minmax(0,1fr)_minmax(300px,424px)] lg:items-start lg:gap-9">
           {/* Left column: breadcrumb, title, about, participation */}
           <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-[18px]">
@@ -527,7 +548,7 @@ function EventBody({
 
           <EventRail
             palette={palette}
-            poster={<Poster event={event} prefer="21:9" eager />}
+            poster={<Poster event={event} prefer="21:9" phone="16:9" eager />}
             dateLabel={dateRange(event.start_datetime, event.end_datetime)}
             startPill={untilLabel(start, now, "In")}
             timeLabel={timeLabel}
@@ -581,13 +602,9 @@ function EventBody({
             }
             action={
               !student ? null : r.info ? (
-                <CardActionButton
-                  action={state.action}
-                  onRegister={openForm}
-                  disabled={
-                    r.busy || (r.passes.length > 0 && !r.selected && !r.full)
-                  }
-                />
+                <div className={docked ? "max-lg:hidden" : undefined}>
+                  {register}
+                </div>
               ) : r.loadError ? null : (
                 <div className="og-skel st-ev-action-skel" />
               )
@@ -641,11 +658,11 @@ function EventBody({
         {student && r.signedIn && <FeedbackPanel eventId={event.id} />}
 
         {event.clubs && (
-          <section className="mt-20" aria-labelledby="org-h">
+          <section className="mt-20 max-md:mt-8" aria-labelledby="org-h">
             <h2 id="org-h" className="st-display">
               About the Organizer
             </h2>
-            <div className="st-dash st-organizer mt-6">
+            <div className="st-dash st-organizer mt-6 max-md:mt-3">
               <p className="whitespace-pre-line text-sm leading-[1.7] text-[var(--og-muted)]">
                 {event.clubs.about ||
                   `${event.clubs.name} runs events for students at MLRIT.`}
@@ -663,13 +680,27 @@ function EventBody({
             </div>
           </section>
         )}
+
+        {docked && (
+          <div className="st-ev-dock lg:hidden">
+            <p>
+              <strong>{price ? inr(price) : "Free"}</strong>
+              <span>
+                {r.passes.length > 0 && !chosen
+                  ? "Choose a pass"
+                  : (deadline?.title ?? dayMonthYearFmt.format(start))}
+              </span>
+            </p>
+            {register}
+          </div>
+        )}
       </article>
 
       {past.length > 0 && (
-        <section className="mt-20" aria-labelledby="past-h">
+        <section className="mt-20 max-md:mt-8" aria-labelledby="past-h">
           <h2
             id="past-h"
-            className="st-display mx-auto mb-6 w-[min(980px,calc(100%-32px))]"
+            className="st-display mx-auto mb-6 w-[min(980px,calc(100%-32px))] max-md:mb-3 max-md:w-full"
           >
             Past Events
           </h2>
@@ -715,7 +746,7 @@ function PassesSection({
   return (
     <section
       id="passes"
-      className="mt-16 scroll-mt-24"
+      className="mt-16 scroll-mt-24 max-md:mt-8"
       aria-labelledby="passes-h"
     >
       <h2 id="passes-h" className="st-display">
@@ -737,7 +768,7 @@ function PassesSection({
         <div
           role="radiogroup"
           aria-label="Choose a pass"
-          className="mt-6 grid gap-4 md:max-w-[560px]"
+          className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 max-md:mt-3 max-md:gap-3 md:max-w-[560px]"
         >
           {r.passes.map((p, i) => {
             const mine = r.reg?.ticket_id === p.id;
@@ -786,7 +817,7 @@ function PassesSection({
       {details && !r.reg && r.info?.profile && (
         <form
           id="reg-form"
-          className="st-dash mt-6 p-5"
+          className="st-dash mt-6 p-5 max-md:mt-4 max-md:scroll-mt-[72px]"
           aria-labelledby="reg-form-h"
           onSubmit={(e) => {
             e.preventDefault();

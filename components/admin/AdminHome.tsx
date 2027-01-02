@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import {
@@ -10,14 +11,15 @@ import {
 } from "@/lib/admin/governance";
 import { STAGE_LABEL } from "@/lib/events/lifecycle";
 import type { OversightEvent } from "@/types/api";
-import { Alert, Loading, Pill, Section, Stats, num, useApi, when } from "./kit";
+import { QUEUES, type QueueKey } from "@/lib/admin/nav";
+import { RegistrationsChart } from "@/components/club/overview/RegistrationsChart";
+import { Widget } from "@/components/club/overview/Widget";
+import { Alert, Loading, Pill, num, useApi, when } from "./kit";
 
 type Overview = {
   semester: string;
-  queues: Record<
-    "events" | "clubRequests" | "budgets" | "bookings" | "reviews" | "results",
-    number | null
-  >;
+  queues: Record<QueueKey, number | null>;
+  trend: { day: string; count: number }[] | null;
   budget: { allocated: number; approved: number; pending: number } | null;
   clubs: Record<string, number>;
   recent: {
@@ -55,16 +57,6 @@ type Perf = {
     attended: number;
   }[];
 };
-
-const QUEUES: { key: keyof Overview["queues"]; label: string; tab: string }[] =
-  [
-    { key: "events", label: "Events to review", tab: "approvals" },
-    { key: "clubRequests", label: "Club requests", tab: "club-requests" },
-    { key: "budgets", label: "Budget requests", tab: "budget" },
-    { key: "bookings", label: "Booking requests", tab: "resources" },
-    { key: "reviews", label: "Semester reports", tab: "semester-reviews" },
-    { key: "results", label: "Results to verify", tab: "certificates" },
-  ];
 
 /** What each audit area is called, for the activity list. */
 const AREA: Record<string, string> = {
@@ -106,136 +98,196 @@ function describe(r: Overview["recent"][number]) {
   return `${label} · ${what}${name ? ` · ${name}` : ""}`;
 }
 
+/** What waits for the admin. A queue that couldn't be read says so. */
+function Decisions({ queues }: { queues: Overview["queues"] }) {
+  const cards = QUEUES.filter((x) => queues[x.key] !== 0);
+  return (
+    <section aria-labelledby="decisions">
+      <h2 id="decisions" className="mb-3 text-base font-semibold">
+        Needs your decision
+      </h2>
+      {cards.length === 0 ? (
+        <p className="og-paper p-5 text-sm text-[var(--dz-muted)]">
+          Nothing waiting. All queues are clear.
+        </p>
+      ) : (
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-4 max-sm:grid-cols-2 max-sm:gap-3">
+          {cards.map((x) => (
+            <li key={x.key}>
+              <Link
+                href={`/admin?tab=${x.tab}`}
+                className="og-paper block h-full p-5 hover:!border-[var(--dz-accent)]"
+              >
+                {queues[x.key] === null ? (
+                  <span className="block text-sm text-[var(--dz-muted)]">
+                    Not available
+                  </span>
+                ) : (
+                  <span className="block text-3xl font-semibold tabular-nums text-[var(--dz-warn)] max-sm:text-2xl">
+                    {num(queues[x.key])}
+                  </span>
+                )}
+                <span className="mt-1 block text-sm font-medium">
+                  {x.label}
+                </span>
+                <span className="mt-3 flex items-center gap-1.5 text-sm text-[var(--dz-accent)] max-sm:mt-1.5">
+                  Review <ArrowRight className="size-4" aria-hidden />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Budget({ budget }: { budget: Overview["budget"] }) {
+  if (!budget)
+    return (
+      <p className="text-sm text-[var(--dz-muted)]">
+        Budgets are not set up yet.
+      </p>
+    );
+  const { allocated, approved, pending } = budget;
+  const over = approved > allocated;
+  return (
+    <>
+      <p className="text-sm">
+        <strong className="text-2xl font-semibold">{inr(approved)}</strong>{" "}
+        <span className="text-[var(--dz-muted)]">
+          approved of {inr(allocated)}
+        </span>
+      </p>
+      <div
+        aria-hidden
+        className="my-3 h-2 overflow-hidden rounded-full bg-[var(--dz-surface-3)]"
+      >
+        <div
+          className={`h-full rounded-full ${over ? "bg-[var(--dz-err)]" : "bg-[var(--dz-accent)]"}`}
+          style={{
+            width: `${over ? 100 : allocated ? (approved / allocated) * 100 : 0}%`,
+          }}
+        />
+      </div>
+      <Rows
+        rows={[
+          [
+            over ? "Over budget by" : "Remaining",
+            inr(Math.abs(allocated - approved)),
+          ],
+          ["Pending requests", inr(pending)],
+        ]}
+      />
+    </>
+  );
+}
+
+function Rows({ rows }: { rows: [string, React.ReactNode][] }) {
+  return (
+    <dl className="space-y-2 text-sm">
+      {rows.map(([k, v]) => (
+        <div key={k} className="flex justify-between gap-3">
+          <dt className="text-[var(--dz-muted)]">{k}</dt>
+          <dd className="tabular-nums">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function AdminHome() {
   const ov = useApi<Overview>("/api/admin/overview");
   const mon = useApi<Monitor>("/api/oversight/monitor", { every: 30_000 });
   const perf = useApi<Perf>("/api/oversight/performance");
 
-  if (ov.error || mon.error) return <Alert>{ov.error ?? mon.error}</Alert>;
-  if (!ov.data || !mon.data) return <Loading />;
+  if (!ov.data || !mon.data) {
+    const error = ov.error ?? mon.error;
+    return error ? <Alert>{error}</Alert> : <Loading />;
+  }
   const t = mon.data.totals;
-  const q = ov.data.queues;
-  const waiting = QUEUES.filter((x) => (q[x.key] ?? 0) > 0);
   const top = [...(perf.data?.facts ?? [])]
+    .filter((c) => c.events)
     .sort((a, b) => b.registrations - a.registrations || b.events - a.events)
     .slice(0, 5);
+  const numbers: [string, string, string][] = [
+    ["Happening now", num(t.ongoing), `${num(t.today)} today`],
+    ["Upcoming events", num(t.upcoming), `${num(t.events)} approved in all`],
+    ["Registrations", num(t.registrations), `${num(t.confirmed)} confirmed`],
+    [
+      "Attendance",
+      t.confirmed ? `${Math.round((t.attendance / t.confirmed) * 100)}%` : "—",
+      `${num(t.attendance)} checked in`,
+    ],
+  ];
 
   return (
-    <div className="flex flex-col gap-8">
-      <Stats
-        items={[
-          {
-            label: "Events (approved)",
-            value: num(t.events),
-            sub: `${num(t.upcoming)} upcoming`,
-          },
-          {
-            label: "Happening now",
-            value: num(t.ongoing),
-            sub: `${num(t.today)} today`,
-            tone: t.ongoing ? "ok" : undefined,
-          },
-          {
-            label: "Waiting for review",
-            value: num(t.pending),
-            tone: t.pending ? "warn" : undefined,
-          },
-          {
-            label: "Registrations",
-            value: num(t.registrations),
-            sub: `${num(t.confirmed)} confirmed`,
-          },
-          {
-            label: "Attendance",
-            value: num(t.attendance),
-            sub: t.confirmed
-              ? `${Math.round((t.attendance / t.confirmed) * 100)}% of confirmed`
-              : "—",
-          },
-          {
-            label: "Seats left",
-            value: num(t.seats_left),
-            sub: "upcoming + running",
-          },
-        ]}
-      />
+    <div className="flex flex-col gap-6">
+      <Decisions queues={ov.data.queues} />
 
-      <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-8">
-          <Section title="Needs your decision">
-            {waiting.length === 0 ? (
-              <p className="text-sm text-[var(--dz-muted)]">
-                Nothing waiting. All queues are clear.
-              </p>
-            ) : (
-              <ul className="divide-y divide-[var(--dz-border)] rounded-xl border border-[var(--dz-border)]">
-                {waiting.map((x) => (
-                  <li key={x.key}>
-                    <Link
-                      href={`/admin?tab=${x.tab}`}
-                      className="flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-[var(--dz-surface-1)]"
-                    >
-                      <span className="text-[var(--dz-text)]">{x.label}</span>
-                      <span className="flex items-center gap-3">
-                        <span className="font-semibold tabular-nums text-[var(--dz-warn)]">
-                          {q[x.key]}
-                        </span>
-                        <ArrowRight
-                          className="size-4 text-[var(--dz-muted)]"
-                          aria-hidden
-                        />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
+      <dl className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        {numbers.map(([label, value, sub]) => (
+          <div key={label} className="og-paper p-5">
+            <dt className="text-sm text-[var(--dz-muted)]">{label}</dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums">
+              {value}
+            </dd>
+            <dd className="mt-0.5 text-xs text-[var(--dz-muted)]">{sub}</dd>
+          </div>
+        ))}
+      </dl>
 
-          <Section
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex min-w-0 flex-col gap-6">
+          {ov.data.trend?.some((d) => d.count) ? (
+            <RegistrationsChart trend={ov.data.trend} />
+          ) : (
+            <Widget title="Registrations per day">
+              {ov.data.trend ? (
+                <p className="text-sm text-[var(--dz-muted)]">
+                  No registrations in the last 30 days.
+                </p>
+              ) : (
+                <Alert>
+                  Could not load registrations. Reload to try again.
+                </Alert>
+              )}
+            </Widget>
+          )}
+          <Widget
             title={`Today · ${mon.data.today.length}`}
-            action={
-              <Link
-                href="/admin?tab=monitoring"
-                className="text-xs text-[var(--dz-accent)] hover:underline"
-              >
-                Live monitoring
-              </Link>
-            }
+            href="/admin?tab=monitoring"
+            linkLabel="Live monitoring"
           >
             <EventList events={mon.data.today} empty="No events today." />
-          </Section>
-
-          <Section
+          </Widget>
+          <Widget
             title="Coming up (14 days)"
-            action={
-              <Link
-                href="/admin?tab=calendar"
-                className="text-xs text-[var(--dz-accent)] hover:underline"
-              >
-                Calendar
-              </Link>
-            }
+            href="/admin?tab=calendar"
+            linkLabel="Calendar"
           >
             <EventList
               events={mon.data.upcoming.slice(0, 8)}
               empty="Nothing scheduled in the next two weeks."
             />
-          </Section>
-
-          <Section title="Recent admin activity">
+          </Widget>
+          <Widget
+            title="Recent admin activity"
+            href="/admin?tab=audit"
+            linkLabel="Full audit log"
+          >
             {ov.data.recent.length === 0 ? (
               <p className="text-sm text-[var(--dz-muted)]">
                 No activity recorded yet.
               </p>
             ) : (
-              <ol className="space-y-2 text-sm">
+              <ol className="space-y-3 text-sm">
                 {ov.data.recent.map((r) => (
                   <li
                     key={r.id}
                     className="flex flex-wrap justify-between gap-x-4"
                   >
-                    <span className="text-[var(--dz-text)]">{describe(r)}</span>
+                    <span>{describe(r)}</span>
                     <span className="text-xs text-[var(--dz-muted)]">
                       {r.actor_email ?? "system"} · {when(r.created_at)}
                     </span>
@@ -243,85 +295,52 @@ export function AdminHome() {
                 ))}
               </ol>
             )}
-            <Link
-              href="/admin?tab=audit"
-              className="mt-3 inline-block text-xs text-[var(--dz-accent)] hover:underline"
-            >
-              Full audit log
-            </Link>
-          </Section>
+          </Widget>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-8">
-          <Section title={`Budget · ${semesterLabel(ov.data.semester)}`}>
-            {ov.data.budget ? (
-              <dl className="space-y-2 text-sm">
-                {[
-                  ["Allocated", inr(ov.data.budget.allocated)],
-                  ["Approved", inr(ov.data.budget.approved)],
-                  [
-                    "Remaining",
-                    inr(ov.data.budget.allocated - ov.data.budget.approved),
-                  ],
-                  ["Pending requests", inr(ov.data.budget.pending)],
-                ].map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-3">
-                    <dt className="text-[var(--dz-muted)]">{k}</dt>
-                    <dd className="tabular-nums text-[var(--dz-text)]">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : (
-              <p className="text-sm text-[var(--dz-muted)]">
-                Budgets are not set up yet.
-              </p>
-            )}
-          </Section>
-
-          <Section title="Clubs by status">
-            <dl className="space-y-1.5 text-sm">
-              {Object.entries(ov.data.clubs).map(([k, v]) => (
-                <div key={k} className="flex justify-between">
-                  <dt className="text-[var(--dz-muted)]">
-                    {CLUB_STATUS_LABEL[k as ClubStatus] ?? k}
-                  </dt>
-                  <dd className="tabular-nums text-[var(--dz-text)]">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </Section>
-
-          <Section
-            title="Most active clubs (this semester)"
-            action={
-              <Link
-                href="/admin?tab=performance"
-                className="text-xs text-[var(--dz-accent)] hover:underline"
-              >
-                Details
-              </Link>
-            }
+        <div className="flex min-w-0 flex-col gap-6">
+          <Widget
+            title={`Budget · ${semesterLabel(ov.data.semester)}`}
+            href="/admin?tab=budget"
+            linkLabel="Details"
           >
-            {top.length === 0 || top.every((c) => !c.events) ? (
+            <Budget budget={ov.data.budget} />
+          </Widget>
+          <Widget title="Clubs by status" href="/admin?tab=clubs">
+            <Rows
+              rows={Object.entries(ov.data.clubs).map(([k, v]) => [
+                CLUB_STATUS_LABEL[k as ClubStatus] ?? k,
+                num(v),
+              ])}
+            />
+          </Widget>
+          <Widget
+            title="Most active clubs (this semester)"
+            href="/admin?tab=performance"
+            linkLabel="Details"
+          >
+            {perf.error && !perf.data ? (
+              <Alert>{perf.error}</Alert>
+            ) : !perf.data ? (
+              <Loading />
+            ) : top.length === 0 ? (
               <p className="text-sm text-[var(--dz-muted)]">
                 No events held yet this semester.
               </p>
             ) : (
-              <ol className="space-y-1.5 text-sm">
+              <ol className="space-y-3 text-sm">
                 {top.map((c) => (
-                  <li key={c.club_id} className="flex justify-between gap-3">
-                    <span className="truncate text-[var(--dz-text)]">
-                      {c.name}
-                    </span>
-                    <span className="shrink-0 text-xs tabular-nums text-[var(--dz-muted)]">
+                  <li key={c.club_id}>
+                    <span className="block truncate">{c.name}</span>
+                    <span className="text-xs tabular-nums text-[var(--dz-muted)]">
                       {c.events} events · {num(c.registrations)} joined
                     </span>
                   </li>
                 ))}
               </ol>
             )}
-          </Section>
-        </aside>
+          </Widget>
+        </div>
       </div>
     </div>
   );
@@ -343,7 +362,7 @@ export function EventList({
           key={e.id}
           className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm"
         >
-          <div className="min-w-0 flex-1 basis-full sm:basis-auto">
+          <div className="min-w-0 flex-1 basis-full sm:basis-0">
             <Link
               href={`/events/${e.id}`}
               className="font-medium text-[var(--dz-text)] hover:underline"

@@ -304,7 +304,7 @@ export function ReviewDialog({
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-[95vw] overflow-y-auto xl:max-w-3xl">
+      <DialogContent className="max-h-[90dvh] max-w-[95vw] overflow-y-auto xl:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-3 text-xl">
             {event.name}

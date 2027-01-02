@@ -226,6 +226,21 @@
   color: #fff;
 }
 
+/* Touch screens: 44px controls. */
+@media (max-width: 767px) {
+  .cc-btn,
+  .cc-seg > button {
+    height: 44px;
+  }
+  .cc-icon-btn {
+    width: 44px;
+  }
+  .cc-filter {
+    height: 40px;
+    font-size: 13px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cc-btn,
   .cc-day,

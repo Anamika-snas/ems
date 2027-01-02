@@ -1,5 +1,5 @@
 import { CalendarPlus, MapPin } from "lucide-react";
-import { Frame, TopBar } from "./parts";
+import { Frame } from "./parts";
 
 const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
 // December 2026 starts on a Tuesday; days with events carry a dot.
@@ -14,8 +14,7 @@ export function CalendarScreen() {
     ...Array.from({ length: 31 }, (_, i) => i + 1),
   ];
   return (
-    <Frame tab="Calendar">
-      <TopBar />
+    <Frame tab="More">
       <div className="flex items-center justify-between px-[16px] pt-[2px]">
         <h2 className="text-[22px] font-bold leading-tight">Calendar</h2>
         <div className="flex rounded-full border border-white/[0.08] bg-[#131319] p-[2px] text-[11px] font-semibold">

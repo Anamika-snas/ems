@@ -219,7 +219,18 @@ export default function SemesterReportPage() {
         </select>
       }
     >
-      {!data ? (
+      {!data && msg && !msg.ok ? (
+        <p role="alert" className="og-note og-note--err">
+          {msg.text}
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="ml-auto underline"
+          >
+            Retry
+          </button>
+        </p>
+      ) : !data ? (
         <div
           role="status"
           aria-label="Loading"

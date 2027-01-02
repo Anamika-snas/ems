@@ -95,6 +95,11 @@
 :root {
   --radius: 0.375rem;
 
+  /* App frame: height of the top bar, and of the phone bottom bar where a
+     page has one. Used by the frame, sticky parts and the chat button. */
+  --header-h: 64px;
+  --nav-h: 0px;
+
   /* Legacy scrapbook palette — kept (unchanged) so pages not yet ported
      to the EMS-NEW-AG visual system (raw --paper/--ink/--hotpink classes,
      the paper-grain, torn-edge, washi-tape, polaroid and marker-highlight
@@ -226,6 +231,245 @@
 }
 
 @plugin 'tailwind-scrollbar';
+
+@media (max-width: 767px) {
+  :root {
+    --header-h: 56px;
+  }
+  :root:has(.og-rail) {
+    --nav-h: calc(60px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Touch screens: 16px fields (iOS zooms the page into anything smaller) and
+   fields tall enough for a thumb. Unlayered, so it also wins over utilities. */
+@media (max-width: 767px), (pointer: coarse) {
+  /* :root outranks the admin pages' 15px text rule. */
+  :root
+    :is(
+      input:not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="color"],
+        [type="file"]
+      ),
+      select,
+      textarea
+    ) {
+    min-width: 0;
+    font-size: 16px;
+  }
+  :is(
+    input:not(
+      [type="checkbox"],
+      [type="radio"],
+      [type="range"],
+      [type="color"],
+      [type="file"]
+    ),
+    select,
+    [data-slot="select-trigger"]
+  ) {
+    min-height: 44px;
+  }
+  [data-slot="button"] {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    min-width: 20px;
+    min-height: 20px;
+  }
+  input[type="range"] {
+    min-height: 32px;
+  }
+  /* The browser's calendar icon is black unless told the field is dark
+     (.og-input inverts it itself). */
+  .dark
+    :is([type="date"], [type="time"], [type="datetime-local"]):not(.og-input) {
+    color-scheme: dark;
+  }
+}
+
+/* Phones: desktop cards ask for 20–32px of padding; here they all get 16px. */
+@media (max-width: 767px) {
+  :is(.og-paper, .og-glass, .dz-panel, .st-dash):is(.p-5, .p-6, .p-8) {
+    padding: 16px;
+  }
+  :is(.og-btn, .og-ghost, .dz-btn).text-xs {
+    font-size: 13px;
+  }
+}
+
+/* Phones: a table becomes a list of records. Each cell is labelled from the
+   table's --h1, --h2… (see stackLabels in lib/stack-labels.ts). */
+@media (max-width: 767px) {
+  :has(> .tbl-stack) {
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
+  .tbl-stack {
+    min-width: 0;
+  }
+  .tbl-stack > thead {
+    display: none;
+  }
+  .tbl-stack,
+  .tbl-stack > tbody,
+  .tbl-stack > tbody > tr {
+    display: block;
+    width: 100%;
+  }
+  .tbl-stack > tbody > tr {
+    position: relative;
+    padding: 12px 14px;
+  }
+  .tbl-stack > tbody > tr > td {
+    display: flow-root;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    min-height: 26px;
+    padding: 3px 0 3px 38%;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+  /* The label floats into the cell's left padding (61.3% and 56.4% of the
+     content box are 38% and 35% of the cell), so a long one adds height. */
+  .tbl-stack > tbody > tr > td::before {
+    float: left;
+    width: 56.4%;
+    margin-left: -61.3%;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.5;
+    opacity: 0.72;
+  }
+  .tbl-stack td:nth-child(2)::before {
+    content: var(--h2);
+  }
+  .tbl-stack td:nth-child(3)::before {
+    content: var(--h3);
+  }
+  .tbl-stack td:nth-child(4)::before {
+    content: var(--h4);
+  }
+  .tbl-stack td:nth-child(5)::before {
+    content: var(--h5);
+  }
+  .tbl-stack td:nth-child(6)::before {
+    content: var(--h6);
+  }
+  .tbl-stack td:nth-child(7)::before {
+    content: var(--h7);
+  }
+  .tbl-stack td:nth-child(8)::before {
+    content: var(--h8);
+  }
+  .tbl-stack td:nth-child(9)::before {
+    content: var(--h9);
+  }
+  .tbl-stack td:nth-child(10)::before {
+    content: var(--h10);
+  }
+  .tbl-stack td:nth-child(11)::before {
+    content: var(--h11);
+  }
+  .tbl-stack td .truncate {
+    white-space: normal;
+  }
+  /* The record's name, whole-row messages and the row's buttons use the full
+     width, without a label. */
+  .tbl-stack > tbody > tr > td:is(:first-child, [colspan]),
+  .tbl-act > tbody > tr > td:last-child {
+    padding-left: 0;
+  }
+  .tbl-stack > tbody > tr > td:is(:first-child, [colspan])::before,
+  .tbl-act > tbody > tr > td:last-child::before {
+    content: none;
+  }
+  .tbl-stack:not(.tbl-check) > tbody > tr > td:first-child:not([colspan]),
+  .tbl-check > tbody > tr > td:nth-child(2) {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .tbl-stack > tbody > tr + tr {
+    border-top: 1px solid var(--dz-border, var(--border));
+  }
+  /* tbl-act: the last column holds the row's buttons. */
+  .tbl-act > tbody > tr > td:last-child:not([colspan]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .tbl-act > tbody > tr > td:last-child:empty {
+    display: none;
+  }
+  .tbl-act td:last-child :is(button, a):not([class*="og-"], [class*="dz-"]) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid var(--dz-border-strong, var(--border));
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  /* tbl-act-top: a single icon button sits beside the record's name. */
+  .tbl-act-top > tbody > tr > td:last-child:not([colspan]) {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    padding: 0;
+  }
+  .tbl-act-top > tbody > tr > td:first-child:not([colspan]) {
+    padding-right: 48px;
+  }
+  /* tbl-check: the first column is a checkbox, kept beside the record's name;
+     the "select all" one stays above the list. */
+  .tbl-check > thead,
+  .tbl-check > thead > tr {
+    display: block;
+  }
+  .tbl-check > thead > tr > th:not(:first-child),
+  .tbl-check > thead > tr:not(:has(input)) {
+    display: none;
+  }
+  .tbl-check > thead > tr > th:first-child {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: auto;
+    min-height: 44px;
+    padding: 0 14px;
+  }
+  .tbl-check > thead > tr > th:first-child::after {
+    content: "Select all";
+    font-size: 13px;
+  }
+  .tbl-check > tbody > tr {
+    padding-left: 46px;
+  }
+  .tbl-check > tbody > tr > td:first-child:not([colspan]) {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+  }
+  .tbl-check > tbody > tr > td:nth-child(2) {
+    padding-left: 0;
+  }
+  .tbl-check > tbody > tr > td:nth-child(2)::before {
+    content: none;
+  }
+}
 
 /* Respect the OS "reduce motion" setting for every CSS animation and
    transition in the app. Durations collapse to ~0 instead of being removed so

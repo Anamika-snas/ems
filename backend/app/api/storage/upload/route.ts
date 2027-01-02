@@ -70,6 +70,11 @@ export async function POST(req: NextRequest) {
       ]);
     }
 
+    if (file.size === 0) {
+      return validationError([
+        { code: "custom", path: ["file"], message: "This file is empty" },
+      ]);
+    }
     if (file.size > MAX_FILE) {
       return validationError([
         { code: "custom", path: ["file"], message: "Files can be up to 5 MB" },
@@ -121,7 +126,7 @@ export async function POST(req: NextRequest) {
 
     if (error) {
       logger.error("[upload] storage error:", error.message);
-      return serverError(error.message);
+      return serverError("Could not save the file");
     }
 
     const { data: pub } = supabaseAdmin.storage
@@ -151,20 +156,20 @@ export async function POST(req: NextRequest) {
             .update({ theme_colors: { ...theme, ...picked } })
             .eq("id", eventId);
           if (themeError) {
-            console.error(
+            logger.error(
               "[upload] Failed to save theme_colors:",
               themeError.message
             );
           }
         }
       } catch (err) {
-        console.error("[upload] Theme extraction failed:", err);
+        logger.error("[upload] Theme extraction failed:", err);
       }
     }
 
     return ok({ path: data.path, publicUrl: pub.publicUrl });
   } catch (err: unknown) {
-    logger.error("[upload] unexpected error");
-    return serverError(err instanceof Error ? err.message : "Unknown error");
+    logger.error("[upload] unexpected error:", err);
+    return serverError("Could not save the file");
   }
 }

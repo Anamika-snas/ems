@@ -8,11 +8,14 @@
  *   budget:  this semester's allocated / approved / pending (INR)
  *   clubs:   how many clubs per status
  *   recent:  the last 8 audit entries
+ *   trend:   registrations per day, last 30 days; null if they can't be read
  * Read only.
  */
 
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAll } from "@/lib/supabase/read-all";
+import { TREND_DAYS, trendOf } from "@/lib/clubs/overview";
 import { clubStatusOf, semesterOf } from "@/lib/admin/governance";
 import { ok } from "@/lib/api/response";
 
@@ -30,6 +33,7 @@ export async function GET() {
   const guard = await requireAdmin();
   if (guard.error) return guard.error;
   const semester = semesterOf(new Date());
+  const since = new Date(Date.now() - TREND_DAYS * 86_400_000).toISOString();
 
   const [
     events,
@@ -42,6 +46,7 @@ export async function GET() {
     budgetRows,
     allocs,
     recent,
+    regs,
   ] = await Promise.all([
     count("events", (q) =>
       q.in("status", ["pending_approval", "under_review"])
@@ -67,6 +72,14 @@ export async function GET() {
       )
       .order("created_at", { ascending: false })
       .limit(8),
+    readAll<{ registration_date: string | null }>((from, to) =>
+      supabaseAdmin
+        .from("event_participants")
+        .select("registration_date")
+        .gte("registration_date", since)
+        .order("id")
+        .range(from, to)
+    ),
   ]);
 
   const byStatus: Record<string, number> = {};
@@ -96,5 +109,6 @@ export async function GET() {
       : null,
     clubs: byStatus,
     recent: recent.data ?? [],
+    trend: regs.data && trendOf(regs.data.map((r) => r.registration_date)),
   });
 }

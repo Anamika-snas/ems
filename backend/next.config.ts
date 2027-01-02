@@ -9,6 +9,16 @@ const nextConfig: NextConfig = {
   turbopack: { root: __dirname },
   // Native module (bcrypt on worker threads); must not be bundled.
   serverExternalPackages: ["@node-rs/bcrypt"],
+  // The backend has no pages: opening its bare address goes to the site.
+  async redirects() {
+    return [
+      {
+        source: "/",
+        destination: process.env.NEXTAUTH_URL || "http://localhost:3000",
+        permanent: false,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

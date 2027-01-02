@@ -9,6 +9,7 @@ import { CategoryBadge } from "@/components/events/CategoryBadge";
 import { useCategories } from "@/components/events/useCategories";
 import { formatINR } from "@/components/organizer/format";
 import { useSessionState } from "@/lib/session-state";
+import { stackLabels } from "@/lib/stack-labels";
 
 const PAGE = 100;
 const STATUS: Record<string, string> = {
@@ -187,7 +188,18 @@ export function AdminRegistrations() {
         tabIndex={0}
         className="relative overflow-x-auto rounded-lg border border-[var(--dz-border)]"
       >
-        <table className="w-full min-w-[860px] text-sm">
+        <table
+          className="w-full min-w-[860px] text-sm tbl-stack"
+          style={stackLabels([
+            "Student",
+            "Roll · Dept · Year",
+            "Event",
+            "Club",
+            "Fee",
+            "Status",
+            "When",
+          ])}
+        >
           <thead>
             <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">
               <th className="p-3 font-medium">Student</th>

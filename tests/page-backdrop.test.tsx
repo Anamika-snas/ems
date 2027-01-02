@@ -67,9 +67,9 @@ describe("PageBackdrop", () => {
     ["/clubs/robotics", "true"],
     ["/calendar", "true"],
     ["/student", "false"],
-    ["/discover", "false"],
+    ["/discover", "true"],
     ["/club/overview", "false"],
-  ])("tones the sides down behind wall to wall pages: %s", (at, full) => {
+  ])("has more haze where text lies right on the picture: %s", (at, full) => {
     const c = show(at);
     expect(c.querySelector<HTMLElement>(".st-season")?.dataset.full).toBe(full);
   });

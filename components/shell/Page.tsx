@@ -14,7 +14,7 @@ export function Page({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6 max-md:gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] sm:text-[28px]">
@@ -52,8 +52,8 @@ export function Panel({
       aria-label={title}
       className={`og-paper flex min-w-0 flex-col p-5 ${className}`}
     >
-      <div className="mb-4 flex min-h-7 flex-wrap items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">
+      <div className="mb-4 flex min-h-7 flex-wrap items-center justify-between gap-3 max-md:mb-3">
+        <h2 className="text-sm font-semibold max-md:text-[15px]">
           {title}
           {count !== undefined && (
             <span className="ml-2 font-normal text-[var(--og-paper-muted)]">
@@ -85,7 +85,9 @@ export function EmptyCard({
   return (
     <div
       className={`grid place-content-center justify-items-center gap-1.5 text-center ${
-        bare ? "my-auto py-8" : "og-paper min-h-72 p-6"
+        bare
+          ? "my-auto py-8 max-md:py-4"
+          : "og-paper min-h-72 p-6 max-md:min-h-60"
       }`}
     >
       <span className="mb-2 grid size-12 place-items-center rounded-full bg-[var(--og-paper-2)] text-[var(--og-violet-2)]">
@@ -109,10 +111,10 @@ export function StatCards({
   className?: string;
 }) {
   return (
-    <dl className={`grid grid-cols-2 gap-4 ${className}`}>
+    <dl className={`grid grid-cols-2 gap-4 max-md:gap-3 ${className}`}>
       {items.map(({ label, value, Icon }) => (
         <div key={label} className="og-paper min-w-0 p-5">
-          <dt className="flex justify-between gap-2 text-xs text-[var(--og-paper-muted)]">
+          <dt className="flex justify-between gap-2 text-xs text-[var(--og-paper-muted)] [overflow-wrap:anywhere]">
             {label}
             <Icon
               className="size-4 shrink-0 text-[var(--og-violet-2)]"

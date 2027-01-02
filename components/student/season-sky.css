@@ -28,18 +28,18 @@
   }
 }
 
-/* The season as a plain picture: a far and a near painting over a tiny soft
-   preview of both. season/pictures.css has them all; here the theme and the
-   shape of the screen pick one. It reaches a little past the edges, exactly as
-   far as the moving version does, so the change-over cannot be seen. */
+/* The season as a plain picture over a tiny soft preview of itself.
+   season/pictures.css has them all; here the theme and the shape of the screen
+   pick one. It is held right of the middle, where boathouse, jetty and boat
+   are: FOCUS in season/sky-gl.ts is the same for the moving version. */
 .st-still {
   --wide: var(--day-wide);
   --wide-old: var(--day-wide-old);
   --tall: var(--day-tall);
   --tall-old: var(--day-tall-old);
   position: absolute;
-  inset: -1.25%;
-  background: center / cover no-repeat;
+  inset: 0;
+  background: 90% 45% / cover no-repeat;
   background-image: var(--wide-old);
 }
 html.dark .st-still {
@@ -48,7 +48,7 @@ html.dark .st-still {
   --tall: var(--night-tall);
   --tall-old: var(--night-tall-old);
 }
-@media (max-aspect-ratio: 4/5) {
+@media (max-aspect-ratio: 5/8) {
   .st-still {
     background-image: var(--tall-old);
   }
@@ -57,7 +57,7 @@ html.dark .st-still {
   .st-still {
     background-image: var(--wide);
   }
-  @media (max-aspect-ratio: 4/5) {
+  @media (max-aspect-ratio: 5/8) {
     .st-still {
       background-image: var(--tall);
     }
@@ -112,71 +112,123 @@ html .st-ghost[data-theme="dark"] {
 }
 
 /* Haze, so that the pages' own text reads well on the painting. It has the
-   colour of the season's light and lies only where text can be, so that the
-   rest of the painting keeps its colours:
-     ::after    a light touch behind the middle of the page and the sidebar
-     ::before   stronger, where text comes close to the busy sides: on both
-                sides of pages that run from wall to wall (data-full), and at
-                the right end of the column all others have, on laptops
+   colour of the season's light and lies like mist on the lake: hardly any in
+   the sky, where the titles are, and more of it in the lower half, where the
+   painting is darker (by day) or brighter (on ice) than text can bear.
+     ::before   behind the sidebar
+     ::after    on the lake. Pages with cards leave the corner with boathouse
+                and boat clear (--corner: 1); pages with text right on the
+                picture, from wall to wall (data-full), need more of it, and
+                by night some more on that corner (below 0)
    The strengths are measured, not guessed: grey text keeps a contrast of 4.5
    to 1 (WCAG AA) all year. The moving picture draws the same haze itself; it
-   reads --air, --side, --middle and --flat from here, and has the shapes of
-   the gradients in season/stage.ts. */
+   reads --air, --rail, --top, --low and --corner from here, and has the shapes
+   of the gradients in season/stage.ts. */
 .st-season[data-season="spring"] {
-  --day: #fcf6f8;
-  --day-side: 0.56;
-  --day-end: 0.35;
-  --night: #0a0e22;
-  --night-side: 0.3;
-  --night-end: 0;
+  --day: #fdf7f6;
+  --day-sky: 0.07;
+  --day-cards: 0.3;
+  --day-text: 0.62;
+  --night: #0c0d22;
+  --night-cards: 0;
+  --night-text: 0.3;
 }
 .st-season[data-season="summer"] {
-  --day: #fbfaf3;
-  --day-side: 0.62;
-  --day-end: 0.25;
-  --night: #120d1a;
-  --night-side: 0.48;
-  --night-end: 0.38;
+  --day: #fbfaf2;
+  --day-sky: 0.2;
+  --day-cards: 0.38;
+  --day-text: 0.68;
+  --night: #0a0f1c;
+  --night-cards: 0;
+  --night-text: 0.32;
 }
 .st-season[data-season="autumn"] {
   --day: #fdf6eb;
-  --day-side: 0.64;
-  --day-end: 0.4;
+  --day-sky: 0.07;
+  --day-cards: 0.38;
+  --day-text: 0.7;
   --night: #120d14;
-  --night-side: 0.25;
-  --night-end: 0;
+  --night-cards: 0;
+  --night-text: 0.3;
 }
 .st-season[data-season="winter"] {
-  --day: #f4f8fd;
-  --day-side: 0.6;
-  --day-end: 0.45;
-  --night: #0a1228;
-  --night-side: 0.54;
-  --night-end: 0.48;
+  --day: #f6f9fd;
+  --day-sky: 0.06;
+  --day-cards: 0.34;
+  --day-text: 0.69;
+  --night: #081026;
+  --night-cards: 0.2;
+  --night-text: 0.56;
 }
 .st-season {
   --air: var(--day);
-  --most: var(--day-side);
-  --end: var(--day-end);
-  --side: 0;
-  --middle: 1;
-  --flat: 0;
+  --cards: var(--day-cards);
+  --text: var(--day-text);
+  --rail: 0.36;
+  --top: var(--day-sky);
+  --low: var(--cards);
+  --corner: 1;
 }
 html.dark .st-season {
   --air: var(--night);
-  --most: var(--night-side);
-  --end: var(--night-end);
-  /* On a wide screen the middle of the night pictures is nearly dark enough. */
-  --middle: 0.2;
+  --cards: var(--night-cards);
+  --text: var(--night-text);
+  --rail: 0.14;
+  --top: 0;
 }
-@media (min-width: 761px) and (min-aspect-ratio: 4/5) {
-  .st-season[data-full="true"] {
-    --side: var(--most);
+.st-season[data-full="true"] {
+  --low: var(--text);
+  --corner: 0;
+}
+/* Titles of these pages begin in front of the tree: by day its dark leaves
+   fade into the haze there. */
+@media (min-width: 761px) {
+  html:not(.dark) .st-season[data-full="true"][data-calm="false"] {
+    background: var(--air);
+  }
+  html:not(.dark)
+    .st-season[data-full="true"][data-calm="false"]
+    :is(.st-still, .st-live) {
+    mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.3) 190px, #000 400px);
   }
 }
-@media (min-width: 761px) and (max-width: 1799px) and (min-aspect-ratio: 4/5) {
-  .st-season[data-full="false"] {
-    --side: var(--end);
+/* By night the lamps are the one thing too bright for text. */
+html.dark .st-season[data-full="true"] {
+  --corner: -0.6;
+}
+/* Phones: no sidebar, and text over the whole width. */
+@media (max-width: 760px) {
+  html .st-season[data-full] {
+    --rail: 0;
+    --corner: 0;
+  }
+  html.dark .st-season[data-full="false"] {
+    --top: 0.09;
+    --low: max(var(--cards), 0.17);
+  }
+  html.dark .st-season[data-full="true"] {
+    --top: 0.16;
+    --low: max(var(--text), 0.72);
+  }
+}
+/* Work screens: the picture is only a tint behind forms and tables. */
+html .st-season[data-calm="true"] {
+  --rail: 0;
+  --top: 0.56;
+  --low: 0.56;
+  --corner: 0;
+}
+html.dark .st-season[data-calm="true"] {
+  --top: 0.42;
+  --low: 0.42;
+}
+/* The same for people who ask their device for more contrast. */
+@media (prefers-contrast: more) {
+  html:root .st-season[data-calm][data-full] {
+    --rail: 0;
+    --top: 0.75;
+    --low: 0.75;
+    --corner: 0;
   }
 }
 @property --haze {
@@ -184,110 +236,61 @@ html.dark .st-season {
   inherits: false;
   initial-value: #fafafc;
 }
+@property --above {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --below {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
 .st-season::before,
 .st-season::after {
   --haze: var(--air);
-  --half: color-mix(in srgb, var(--haze) 50%, transparent);
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
+}
+.st-season::before {
+  width: 84px;
+  background: var(--haze);
+  opacity: var(--rail);
   transition:
     opacity 0.6s ease,
     --haze 1s ease;
 }
-.st-season::before {
-  background: linear-gradient(
-    90deg,
-    var(--haze) 12%,
-    var(--half) 19%,
-    transparent 26%,
-    transparent 74%,
-    var(--half) 81%,
-    var(--haze) 88%
-  );
-  opacity: var(--side);
-}
 .st-season::after {
-  --touch: color-mix(in srgb, var(--haze) 34%, transparent);
-  background: linear-gradient(
-    90deg,
-    var(--half) 84px,
-    transparent 84px,
-    transparent 10%,
-    var(--touch) 24%,
-    var(--touch) 78%,
-    transparent 92%
+  --above: var(--top);
+  --below: var(--low);
+  --dim: color-mix(
+    in srgb,
+    var(--haze) calc(max(0, var(--corner) * -1) * 100%),
+    transparent
   );
-  opacity: var(--middle);
-}
-/* A page with a column: 1024 pixels in the middle of what the sidebar leaves,
-   so 50% + 42px. The haze keeps to it at any width. */
-@media (min-width: 761px) and (min-aspect-ratio: 4/5) {
-  .st-season[data-full="false"]::before {
-    background: linear-gradient(
-      90deg,
-      transparent calc(50% + 254px),
-      var(--haze) calc(50% + 464px),
-      var(--haze) calc(50% + 574px),
-      transparent calc(64% + 574px)
-    );
-    /* Not at the top: hardly any text gets there, and the moon hangs there. */
-    -webkit-mask-image: linear-gradient(180deg, transparent 20%, #000 36%);
-    mask-image: linear-gradient(180deg, transparent 20%, #000 36%);
-  }
-  .st-season[data-full="false"]::after {
-    background:
-      linear-gradient(90deg, var(--half) 84px, transparent 84px),
-      linear-gradient(
-        90deg,
-        transparent calc(36% - 498px),
-        var(--touch) calc(50% - 498px),
-        var(--touch) calc(50% + 582px),
-        transparent calc(64% + 582px)
-      );
-  }
-}
-/* Upright screens: text runs over the whole width, and the foreground at the
-   foot of the painting is the busiest part. */
-@media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  html.dark .st-season {
-    --middle: 0.5;
-  }
-  .st-season::after {
-    background: linear-gradient(
+  background:
+    radial-gradient(ellipse 31% 26% at 100% 84%, var(--dim) 70%, transparent),
+    linear-gradient(
       180deg,
-      color-mix(in srgb, var(--haze) 22%, transparent),
-      color-mix(in srgb, var(--haze) 36%, transparent) 45%,
-      color-mix(in srgb, var(--haze) 46%, transparent) 78%
+      color-mix(in srgb, var(--haze) calc(var(--above) * 100%), transparent) 26%,
+      color-mix(in srgb, var(--haze) calc(var(--below) * 100%), transparent) 42%
     );
-  }
-}
-/* Work screens: the picture is only a tint behind forms and tables. */
-.st-season[data-calm="true"] {
-  --side: 0;
-  --middle: 0;
-  --flat: 0.7;
-}
-html.dark .st-season[data-calm="true"] {
-  --middle: 0;
-  --flat: 0.52;
-}
-.st-season[data-calm="true"]::after {
-  background: var(--haze);
-  opacity: var(--flat);
-}
-/* The same for people who ask their device for more contrast. */
-@media (prefers-contrast: more) {
-  html .st-season[data-calm] {
-    --side: 0;
-    --middle: 0;
-    --flat: 0.7;
-  }
-  .st-season[data-calm]::after {
-    background: var(--haze);
-    opacity: var(--flat);
-  }
+  -webkit-mask-image: radial-gradient(
+    ellipse 31% 26% at 100% 84%,
+    rgb(0 0 0 / calc(1 - var(--corner))) 70%,
+    #000
+  );
+  mask-image: radial-gradient(
+    ellipse 31% 26% at 100% 84%,
+    rgb(0 0 0 / calc(1 - var(--corner))) 70%,
+    #000
+  );
+  transition:
+    --above 0.6s ease,
+    --below 0.6s ease,
+    --haze 1s ease;
 }
 /* The moving picture lies on top of all this and has its own haze in it. */
 .st-live {
@@ -336,7 +339,7 @@ html:root[data-season-sky]:not(.dark) .og .st-top {
 html:root[data-season-sky] .og .og-rail-btn {
   color: var(--og-muted);
 }
-html:root[data-season-sky] .og .og-rail-btn[aria-current="page"] {
+html:root[data-season-sky] .og .og-rail-btn[aria-current] {
   color: var(--og-text);
 }
 /* The footer's own band would cut the sky off at the sidebar's edge. */
@@ -536,6 +539,134 @@ html:root:not(.dark) .og .st-official ~ .og-rail,
 html:root:not(.dark) .og .st-official ~ .og-app .st-top {
   background: #ffffff;
   border-color: rgba(30, 55, 110, 0.14);
+}
+
+/* The admin's menu: a sidebar from 1024px, in place of the rail. */
+.adm-side {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .og .adm-side ~ .og-rail {
+    display: none;
+  }
+  .og .adm-side ~ .og-app {
+    padding-left: 240px;
+  }
+  .og .adm-side ~ .og-app .st-logo {
+    display: none;
+  }
+  .adm-side {
+    --line: rgba(160, 185, 235, 0.14);
+    --hover: rgba(160, 185, 235, 0.1);
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    width: 240px;
+    border-right: 1px solid var(--line);
+    background: #0f1a30;
+    color: var(--og-text);
+    font-size: 15px;
+  }
+  :root:not(.dark) .adm-side {
+    --line: rgba(30, 55, 110, 0.14);
+    --hover: rgba(30, 55, 110, 0.07);
+    background: #ffffff;
+  }
+  .adm-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 64px;
+    flex-shrink: 0;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 600;
+  }
+  .adm-brand .og-rail-mark {
+    margin: 0;
+  }
+  .adm-groups {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px;
+  }
+  .adm-side :is(summary, li a, .adm-foot a, .adm-foot button) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .adm-side summary {
+    list-style: none;
+    font-weight: 500;
+  }
+  .adm-side summary::-webkit-details-marker {
+    display: none;
+  }
+  .adm-side details[open] > summary > svg {
+    transform: rotate(90deg);
+  }
+  .adm-side .adm-groups li a {
+    min-height: 36px;
+    padding-left: 36px;
+    color: var(--og-muted);
+    font-size: 14px;
+  }
+  .adm-side :is(summary, a, button):hover {
+    background: var(--hover);
+  }
+  .adm-side :is(summary, a, button):focus-visible {
+    outline: 2px solid var(--og-violet);
+    outline-offset: -2px;
+  }
+  .adm-side .adm-groups li a[aria-current="page"],
+  .adm-foot a[aria-current="page"] {
+    background: var(--hover);
+    box-shadow: inset 3px 0 var(--og-violet);
+    color: var(--og-text);
+    font-weight: 500;
+  }
+  .adm-count {
+    min-width: 22px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #f5b942;
+    color: #1c1503;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+  }
+  .adm-foot {
+    padding: 8px 12px;
+    border-top: 1px solid var(--line);
+  }
+}
+/* Admin sections: larger text and controls than the shared pieces. */
+.adm-page :is(.text-sm, .text-ui, .text-\[13px\], table) {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.adm-page :is(.text-xs, th) {
+  font-size: 13px;
+}
+.adm-page :is(.text-\[10px\], .text-\[11px\]) {
+  font-size: 12px;
+}
+.adm-page
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"]),
+    select,
+    button:is(.h-8, .h-9, .dz-btn)
+  ) {
+  min-height: 40px;
 }
 
 /* Dev only: season picker (SeasonSky renders it outside production). */

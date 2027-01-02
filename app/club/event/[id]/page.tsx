@@ -279,7 +279,7 @@ export default function EventWorkspace() {
           />
         )}
         {active === "after-event" && (
-          <div className="og-glass overflow-hidden">
+          <div className="og-glass dz-tokens overflow-clip">
             <AfterEventPage eventId={eventId} />
           </div>
         )}

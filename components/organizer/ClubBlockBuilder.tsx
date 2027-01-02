@@ -188,11 +188,11 @@ function BlockRow({
       id={`blk-row-${b.id}`}
       className={`rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm ${b.visible ? "" : "opacity-60"}`}
     >
-      <div className="flex items-center gap-1 py-1 pl-3 pr-1.5">
+      <div className="flex items-center gap-1 py-1 pl-3 pr-1.5 max-[379px]:flex-wrap max-[379px]:justify-end">
         <button
           type="button"
           onClick={fields.length ? onToggleOpen : undefined}
-          className={`min-w-0 flex-1 text-left ${fields.length ? "" : "cursor-default"}`}
+          className={`min-w-0 flex-1 text-left max-[379px]:basis-full ${fields.length ? "" : "cursor-default"}`}
           aria-expanded={fields.length ? open : undefined}
         >
           <span className="flex items-center gap-1 font-medium">
@@ -390,7 +390,7 @@ export function IconBtn({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className={`grid size-8 shrink-0 place-items-center rounded-md transition-colors disabled:opacity-30 ${danger ? "text-red-700 dark:text-red-400 hover:bg-red-500/15" : "text-neutral-700 dark:text-neutral-300 hover:bg-black/10 dark:hover:bg-white/10"}`}
+      className={`grid size-8 shrink-0 place-items-center rounded-md transition-colors disabled:opacity-30 max-md:h-11 max-md:w-9 ${danger ? "text-red-700 dark:text-red-400 hover:bg-red-500/15" : "text-neutral-700 dark:text-neutral-300 hover:bg-black/10 dark:hover:bg-white/10"}`}
     >
       {children}
     </button>

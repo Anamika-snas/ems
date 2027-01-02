@@ -1,9 +1,9 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CalendarPlus, Search, X } from "lucide-react";
+import { CalendarPlus, Search, SlidersHorizontal, X } from "lucide-react";
 import { EmptyCard } from "@/components/shell/Page";
 import { HeroBanner } from "@/components/discover/HeroBanner";
 import { DiscoverEventCard } from "@/components/discover/DiscoverEventCard";
@@ -12,6 +12,7 @@ import {
   ErrorState,
   EventGridSkeleton,
 } from "@/components/discover/LoadStates";
+import { useSessionState } from "@/lib/session-state";
 import { useApi } from "@/components/admin/kit";
 import type { ExploreEvent } from "@/types/api";
 import {
@@ -53,7 +54,13 @@ function options(
   return [...m].sort((a, b) => a[1].localeCompare(b[1]));
 }
 
+/** One list per address: a new search from the top bar starts fresh. */
 function EventsView() {
+  const at = useSearchParams().toString();
+  return <EventsList key={at} at={at} />;
+}
+
+function EventsList({ at }: { at: string }) {
   const params = useSearchParams();
   const q = (params.get("q") ?? "").trim();
   const when = params.get("when");
@@ -61,23 +68,22 @@ function EventsView() {
   const events = useMemo(() => api.data?.events ?? [], [api.data]);
   const status = api.data ? "ready" : api.error ? "error" : "loading";
   const loaded = status === "ready";
-  const [f, setF] = useState<ExploreFilters>({
+  // Kept while the tab is open, so Back from an event finds the same list.
+  const [f, setF] = useSessionState<ExploreFilters>(`events:filters:${at}`, {
     ...NO_FILTERS,
     q,
     // A search looks through every event, past ones included.
     when: WHEN.some(([v]) => v === when) ? when! : q ? "any" : "upcoming",
   });
-  const [type, setType] = useState<string | null>(null);
-  const [shown, setShown] = useState(PAGE_SIZE);
+  const [type, setType] = useSessionState<string | null>(
+    `events:type:${at}`,
+    null
+  );
+  const [shown, setShown] = useSessionState(`events:shown:${at}`, PAGE_SIZE);
+  // Phones: the less used filters stay behind a button.
+  const [more, setMore] = useState(false);
   const [heroIndex, setHeroIndex] = useState(0);
   const [now] = useState(() => Date.now());
-  // A new search from the top bar while this page is open.
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setF((cur) =>
-      cur.q === q ? cur : { ...cur, q, when: q ? "any" : cur.when }
-    );
-  }, [q]);
   const set = (change: Partial<ExploreFilters>) => {
     setF((cur) => ({ ...cur, ...change }));
     setShown(PAGE_SIZE);
@@ -134,6 +140,7 @@ function EventsView() {
     ],
     [events]
   );
+  const picked = selects.filter((s) => f[s.key]).length;
   const filtered =
     !!type ||
     (Object.keys(NO_FILTERS) as (keyof ExploreFilters)[]).some(
@@ -191,8 +198,11 @@ function EventsView() {
             aria-hidden
             className="og-skel aspect-square rounded-2xl min-[641px]:aspect-[21/9] xl:aspect-[31/9]"
           />
-          <div aria-hidden className="mt-6 flex gap-4 overflow-hidden pt-10">
-            {[0, 1, 2, 3].map((i) => (
+          <div
+            aria-hidden
+            className="mt-6 flex gap-4 overflow-hidden pt-[30px]"
+          >
+            {[0, 1, 2, 3, 4, 5].map((i) => (
               <div
                 key={i}
                 className="og-skel aspect-square min-w-[170px] max-w-[300px] flex-1"
@@ -272,8 +282,18 @@ function EventsView() {
               ))}
             </select>
           </label>
+          <button
+            type="button"
+            className="og-ghost justify-center sm:hidden"
+            aria-expanded={more}
+            onClick={() => setMore(!more)}
+          >
+            <SlidersHorizontal className="size-4" aria-hidden />
+            Filters
+            {picked > 0 && ` (${picked})`}
+          </button>
           {selects.map((s) => (
-            <label key={s.key}>
+            <label key={s.key} className={more ? undefined : "max-sm:hidden"}>
               <span className="sr-only">{s.label}</span>
               <select
                 value={f[s.key]}
@@ -303,7 +323,7 @@ function EventsView() {
               <option value="popular">Most popular</option>
             </select>
           </label>
-          <label className="flex h-10 items-center gap-2 px-1 text-sm">
+          <label className="flex h-10 items-center gap-2 px-1 text-sm leading-tight max-sm:h-11">
             <input
               type="checkbox"
               checked={f.openOnly}
@@ -319,7 +339,7 @@ function EventsView() {
                 setType(null);
                 set({ ...NO_FILTERS, sort: f.sort });
               }}
-              className="flex h-10 items-center gap-1 px-2 text-sm text-zinc-700 dark:text-zinc-300 hover:text-black dark:hover:text-white"
+              className="flex h-10 items-center gap-1 px-2 text-sm max-sm:h-11 text-zinc-700 dark:text-zinc-300 hover:text-black dark:hover:text-white"
             >
               <X className="size-3.5" aria-hidden />
               Clear filters

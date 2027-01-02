@@ -30,6 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { stackLabels } from "@/lib/stack-labels";
 import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -420,9 +421,9 @@ export function EnhancedEventCalendar({
           );
         })()}
 
-        <div className="flex gap-4 mb-6 flex-wrap">
+        <div className="flex gap-4 mb-6 flex-wrap max-sm:gap-3">
           <Select value={selectedSemester} onValueChange={setSelectedSemester}>
-            <SelectTrigger className="w-64 bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700">
+            <SelectTrigger className="w-64 max-sm:w-full bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700">
               <SelectValue placeholder="Select Semester" />
             </SelectTrigger>
             <SelectContent>
@@ -445,7 +446,7 @@ export function EnhancedEventCalendar({
             value={selectedClubId || "all"}
             onValueChange={(v) => setSelectedClubId(v === "all" ? "" : v)}
           >
-            <SelectTrigger className="w-72 bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700">
+            <SelectTrigger className="w-72 max-sm:w-full bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700">
               <SelectValue
                 placeholder={
                   isLoadingClubs
@@ -474,7 +475,7 @@ export function EnhancedEventCalendar({
             </SelectContent>
           </Select>
 
-          <div className="relative flex-1 max-w-md">
+          <div className="relative flex-1 max-w-md max-sm:max-w-none max-sm:basis-full">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-neutral-600 dark:text-neutral-400 h-4 w-4" />
             <Input
               placeholder="Search events..."
@@ -508,7 +509,7 @@ export function EnhancedEventCalendar({
           {/* Calendar View */}
           <div className="lg:col-span-2">
             <Card>
-              <CardContent>
+              <CardContent className="max-sm:px-3">
                 <Calendar
                   mode="single"
                   selected={selectedDate}
@@ -595,7 +596,17 @@ export function EnhancedEventCalendar({
         /* List View */
         <Card>
           <CardContent className="p-0">
-            <Table>
+            <Table
+              className="tbl-stack tbl-act"
+              style={stackLabels([
+                "Event Title",
+                "Date & Time",
+                "Venue",
+                "Club",
+                "Status",
+                "Actions",
+              ])}
+            >
               <TableHeader>
                 <TableRow>
                   <TableHead>Event Title</TableHead>
@@ -650,6 +661,7 @@ export function EnhancedEventCalendar({
                             variant="ghost"
                             size="sm"
                             onClick={() => handleViewEventDetails(event)}
+                            aria-label={`View ${event.title}`}
                           >
                             <Eye className="w-4 h-4" />
                           </Button>
@@ -658,6 +670,7 @@ export function EnhancedEventCalendar({
                             size="sm"
                             onClick={() => handleDeleteEvent(event.id)}
                             className="text-red-600 hover:text-red-700"
+                            aria-label={`Delete ${event.title}`}
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
@@ -701,7 +714,7 @@ export function EnhancedEventCalendar({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="text-sm font-medium mb-1 block">
                   Start Date

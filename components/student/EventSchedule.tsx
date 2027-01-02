@@ -49,7 +49,7 @@ export function EventSchedule({ eventId }: { eventId: string }) {
   )?.id;
 
   return (
-    <section className="mt-20" aria-labelledby="schedule-h">
+    <section className="mt-20 max-md:mt-8" aria-labelledby="schedule-h">
       <h2 id="schedule-h" className="st-display inline-flex items-center gap-3">
         <CalendarRange className="size-7" aria-hidden /> Schedule
       </h2>
@@ -58,7 +58,7 @@ export function EventSchedule({ eventId }: { eventId: string }) {
         <div
           role="tablist"
           aria-label="Days"
-          className="mt-6 flex gap-2 overflow-x-auto pb-1"
+          className="mt-6 flex gap-2 overflow-x-auto pb-1 max-md:mt-4"
         >
           {days.map((d, i) => {
             const on = d.date === shown.date;

@@ -48,7 +48,7 @@ export default function StepperHeader({
                     <Icon className="w-5 h-5" />
                   )}
                 </div>
-                <div className="text-center max-w-[140px]">
+                <div className="text-center max-w-[140px] max-md:w-24">
                   <p
                     className={cn(
                       "text-xs font-medium leading-tight",
@@ -65,7 +65,7 @@ export default function StepperHeader({
               {index < steps.length - 1 && (
                 <div
                   className={cn(
-                    "h-0.5 flex-1 mx-2 -mt-6",
+                    "h-0.5 flex-1 mx-2 -mt-6 max-md:-mx-6",
                     completed
                       ? "bg-[#b57cff]"
                       : "bg-neutral-300 dark:bg-neutral-700"

@@ -26,6 +26,7 @@ import {
   notFound,
   ok,
   serverError,
+  SIGNED_OUT,
   unauthorized,
   validationError,
 } from "@/lib/api/response";
@@ -82,7 +83,7 @@ export async function GET(_req: Request, { params }: RouteContext) {
   const { id } = await params;
   if (!eventIdSchema.safeParse(id).success) return badRequest("Invalid event");
   const actor = await getActor();
-  if (!actor) return unauthorized("Not authenticated");
+  if (!actor) return unauthorized(SIGNED_OUT);
   if (actor.role !== "student") {
     const guard = await requireEventManager(id, { readOnly: true });
     return guard.error ?? forManager(id);

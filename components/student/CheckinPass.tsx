@@ -66,7 +66,7 @@ export function CheckinPass({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-white/15 text-sm font-medium hover:bg-white/[0.04]"
+        className="inline-flex h-10 max-md:h-12 w-full items-center justify-center gap-2 rounded-lg border border-white/15 text-sm font-medium hover:bg-white/[0.04]"
       >
         <QrCode className="size-4" aria-hidden />
         {open ? "Hide entry pass" : "Show entry pass"}
@@ -76,7 +76,7 @@ export function CheckinPass({
           {error ? (
             <p className="py-6 text-sm">{error}</p>
           ) : !pass ? (
-            <div className="mx-auto aspect-square w-full max-w-[220px] animate-pulse rounded-lg bg-black/5" />
+            <div className="mx-auto aspect-square w-full max-w-[220px] max-md:max-w-[280px] animate-pulse rounded-lg bg-black/5" />
           ) : checkedAt ? (
             <p role="status" className="py-6 text-sm">
               <CheckCircle2
@@ -97,15 +97,15 @@ export function CheckinPass({
               <img
                 src={pass.img}
                 alt={`Entry pass QR code for ${eventName}`}
-                className="mx-auto aspect-square w-full max-w-[220px]"
+                className="mx-auto aspect-square w-full max-w-[220px] max-md:max-w-[280px]"
               />
-              <p className="mt-2 text-xs text-black/60">
+              <p className="mt-2 text-xs text-black/60 max-md:text-[13px]">
                 Show this at the entrance. One scan per person.
               </p>
               <a
                 href={pass.img}
                 download={`${eventName.replace(/[^\w-]+/g, "-").toLowerCase()}-pass.png`}
-                className="mt-2 inline-block text-xs font-medium underline underline-offset-2"
+                className="mt-2 inline-block text-xs font-medium underline underline-offset-2 max-md:mt-0 max-md:px-4 max-md:py-3 max-md:text-sm"
               >
                 Save image
               </a>

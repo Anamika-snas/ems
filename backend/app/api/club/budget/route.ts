@@ -13,6 +13,7 @@
 import logger from "@/lib/logger";
 import { requireClub } from "@/lib/auth/require-club";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAll } from "@/lib/supabase/read-all";
 import { isMissing } from "@/lib/auth/require-staff";
 import { semesterOf } from "@/lib/admin/governance";
 import {
@@ -55,11 +56,15 @@ export async function GET(req: Request) {
       .eq("club_id", clubId)
       .eq("semester", semester)
       .order("created_at", { ascending: false }),
-    supabaseAdmin
-      .from("budget_expenses")
-      .select(EXPENSE_COLS)
-      .eq("club_id", clubId)
-      .order("created_at", { ascending: false }),
+    readAll((from, to) =>
+      supabaseAdmin
+        .from("budget_expenses")
+        .select(EXPENSE_COLS)
+        .eq("club_id", clubId)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to)
+    ),
   ]);
   const err = alloc.error ?? requests.error ?? expenses.error;
   if (err) {

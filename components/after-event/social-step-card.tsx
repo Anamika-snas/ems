@@ -64,7 +64,7 @@ export default function SocialStepCard({
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="border border-neutral-700 rounded-lg overflow-hidden">
-          <div className="bg-gradient-to-r from-purple-600 to-purple-500 p-3">
+          <div className="bg-gradient-to-r from-purple-600 to-purple-500 p-3 max-md:hidden">
             <div className="grid grid-cols-3 gap-4">
               <div className="font-medium text-center">Social Media</div>
               <div className="font-medium text-center col-span-2">Url</div>
@@ -72,8 +72,8 @@ export default function SocialStepCard({
           </div>
 
           <div>
-            <div className="grid grid-cols-3 gap-4 p-3 border-b border-neutral-700">
-              <div className="flex items-center gap-2">
+            <div className="grid gap-x-4 gap-y-2 p-3 border-b border-neutral-700 md:grid-cols-3">
+              <label className="flex items-center gap-2 max-md:min-h-11">
                 <Checkbox
                   checked={socialMediaChecked.twitter}
                   onCheckedChange={(checked) =>
@@ -85,8 +85,8 @@ export default function SocialStepCard({
                   className="border-neutral-600"
                 />
                 <span>Twitter</span>
-              </div>
-              <div className="col-span-2">
+              </label>
+              <div className="md:col-span-2">
                 <Input
                   value={formData.twitterUrl}
                   onChange={(e) => updateFormData("twitterUrl", e.target.value)}
@@ -97,8 +97,8 @@ export default function SocialStepCard({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 p-3 border-b border-neutral-700">
-              <div className="flex items-center gap-2">
+            <div className="grid gap-x-4 gap-y-2 p-3 border-b border-neutral-700 md:grid-cols-3">
+              <label className="flex items-center gap-2 max-md:min-h-11">
                 <Checkbox
                   checked={socialMediaChecked.instagram}
                   onCheckedChange={(checked) =>
@@ -110,8 +110,8 @@ export default function SocialStepCard({
                   className="border-neutral-600"
                 />
                 <span>Instagram</span>
-              </div>
-              <div className="col-span-2">
+              </label>
+              <div className="md:col-span-2">
                 <Input
                   value={formData.instagramUrl}
                   onChange={(e) =>
@@ -124,8 +124,8 @@ export default function SocialStepCard({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 p-3">
-              <div className="flex items-center gap-2">
+            <div className="grid gap-x-4 gap-y-2 p-3 md:grid-cols-3">
+              <label className="flex items-center gap-2 max-md:min-h-11">
                 <Checkbox
                   checked={socialMediaChecked.linkedin}
                   onCheckedChange={(checked) =>
@@ -137,8 +137,8 @@ export default function SocialStepCard({
                   className="border-neutral-600"
                 />
                 <span>LinkedIn</span>
-              </div>
-              <div className="col-span-2">
+              </label>
+              <div className="md:col-span-2">
                 <Input
                   value={formData.linkedinUrl}
                   onChange={(e) =>

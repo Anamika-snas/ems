@@ -1,5 +1,5 @@
 import { CalendarDays, Download, MapPin } from "lucide-react";
-import { Frame, TopBar } from "./parts";
+import { Frame } from "./parts";
 
 const N = 21;
 
@@ -31,10 +31,9 @@ const CELLS = qrCells();
 /** My bookings: a confirmed registration with its entry pass open. */
 export function TicketsScreen() {
   return (
-    <Frame>
-      <TopBar />
+    <Frame tab="My events">
       <div className="px-[16px] pt-[2px]">
-        <h2 className="text-[22px] font-bold leading-tight">My bookings</h2>
+        <h2 className="text-[22px] font-bold leading-tight">My events</h2>
         <div className="mt-[10px] flex gap-[6px]">
           <span className="rounded-full bg-white/15 px-[12px] py-[4px] text-[11px] font-semibold">
             Upcoming · 2

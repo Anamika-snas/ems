@@ -6,6 +6,7 @@ import { clubApi, shortDate } from "@/components/club/clubApi";
 import { Page } from "@/components/shell/Page";
 import { Recruitment } from "@/components/club/Recruitment";
 import { useSessionState } from "@/lib/session-state";
+import { stackLabels } from "@/lib/stack-labels";
 
 type Member = {
   id: string;
@@ -191,7 +192,7 @@ export default function ClubMembersPage() {
             className="og-paper min-w-0 overflow-hidden"
           >
             <div className="flex flex-wrap items-center gap-2 border-b border-[var(--og-paper-line)] p-4">
-              <label className="og-search w-full max-w-xs [&_input]:h-10">
+              <label className="og-search w-full max-w-xs [&_input]:h-10 max-sm:max-w-none">
                 <span className="sr-only">Search members</span>
                 <input
                   type="search"
@@ -259,7 +260,18 @@ export default function ClubMembersPage() {
             )}
 
             <div className="relative overflow-x-auto">
-              <table className="og-table w-full min-w-[760px]">
+              <table
+                className="og-table w-full min-w-[760px] tbl-stack tbl-act tbl-act-top"
+                style={stackLabels([
+                  "Name",
+                  "Roll number",
+                  "Branch",
+                  "Year",
+                  "Role",
+                  "Joined",
+                  "",
+                ])}
+              >
                 <thead>
                   <tr>
                     <th>Name</th>
@@ -331,7 +343,7 @@ export default function ClubMembersPage() {
                             aria-label={`Remove ${m.name || m.email}`}
                             disabled={busy === m.id}
                             onClick={() => remove(m)}
-                            className="grid size-8 place-items-center rounded-md text-[var(--og-paper-muted)] hover:bg-red-500/10 hover:text-red-300"
+                            className="grid size-8 place-items-center rounded-md text-[var(--og-paper-muted)] max-md:size-11 hover:bg-red-500/10 hover:text-red-300"
                           >
                             <Trash2 className="size-4" aria-hidden />
                           </button>

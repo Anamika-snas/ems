@@ -25,8 +25,10 @@ import {
   type Row,
 } from "@/lib/data/policies";
 import { PAGE_ROWS, readAll } from "@/lib/supabase/read-all";
-
-const MAX_EVENT_NAME = 200;
+import {
+  eventPairProblem,
+  eventValuesProblem,
+} from "@/lib/events/event-values";
 
 const ident = z.string().regex(/^[a-z_][a-z0-9_]*$/, "Bad column name");
 
@@ -223,10 +225,8 @@ async function readRows(q: Query, req: DataRequest): Promise<Row[]> {
 function valuesProblem(table: string, values: DataRequest["values"]) {
   if (table !== "events" || !values) return null;
   for (const row of [values].flat()) {
-    if (!("name" in row)) continue;
-    if (typeof row.name !== "string") return "The event name must be text";
-    if (row.name.length > MAX_EVENT_NAME)
-      return `Keep the event name under ${MAX_EVENT_NAME} characters`;
+    const problem = eventValuesProblem(row);
+    if (problem) return problem;
   }
   return null;
 }
@@ -366,6 +366,12 @@ export async function runDataRequest(
       for (const r of targets) policy.checkUpdate(ctx, r, values);
     }
     const after = targets.map((r) => ({ ...r, ...values }));
+    // One changed date or team size is checked against the stored other one.
+    if (req.table === "events")
+      for (const r of after) {
+        const pair = eventPairProblem(r, values);
+        if (pair) return { status: 400, error: pair };
+      }
     await loadEvents(db, ctx, policy, after);
     if (![...targets, ...after].every((r) => policy.write(ctx, r))) {
       return denied("You can't change these rows");

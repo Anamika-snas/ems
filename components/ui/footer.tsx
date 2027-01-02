@@ -43,11 +43,13 @@ export default function Footer() {
           />
 
           {/* Right: Link Columns */}
-          <div className="grid w-full min-w-0 grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-3 xl:ml-[200px]">
+          <div className="grid w-full min-w-0 [overflow-wrap:anywhere] grid-cols-2 gap-8 md:gap-10 lg:grid-cols-3 xl:ml-[200px]">
             {/* Quick Links */}
             <div>
-              <h3 className="text-4xl font-semibold mb-4">Quick Links</h3>
-              <ul className="space-y-3 list-disc marker:text-white/70 pl-5 text-xl">
+              <h3 className="text-lg md:text-4xl font-semibold mb-3 md:mb-4">
+                Quick Links
+              </h3>
+              <ul className="space-y-3 list-disc marker:text-white/70 pl-5 text-base md:text-xl">
                 <li>
                   <Link
                     href="/"
@@ -77,8 +79,10 @@ export default function Footer() {
 
             {/* Socials */}
             <div>
-              <h3 className="text-4xl font-semibold mb-4 ">Socials</h3>
-              <ul className="space-y-3 text-xl">
+              <h3 className="text-lg md:text-4xl font-semibold mb-3 md:mb-4 ">
+                Socials
+              </h3>
+              <ul className="space-y-3 text-base md:text-xl">
                 <li>
                   <a
                     href="https://www.instagram.com/mlritofficial?igsh=MXJnMnJlZGl4dHM3aw=="
@@ -127,9 +131,11 @@ export default function Footer() {
             </div>
 
             {/* Contact Us */}
-            <div className="min-w-0 lg:-ml-6">
-              <h3 className="text-4xl font-semibold mb-4">Contact Us</h3>
-              <ul className="space-y-3 text-xl">
+            <div className="min-w-0 max-lg:col-span-2 md:max-lg:col-span-1 lg:-ml-6">
+              <h3 className="text-lg md:text-4xl font-semibold mb-3 md:mb-4">
+                Contact Us
+              </h3>
+              <ul className="space-y-3 text-base md:text-xl">
                 <li className="inline-flex items-center gap-3">
                   <Phone className="size-5" aria-hidden="true" />
                   <a

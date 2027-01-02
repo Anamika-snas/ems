@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { axisTop } from "@/components/club/overview/RegistrationsChart";
 import {
   buildOverview,
+  trendOf,
   type EventRow,
   type RegistrationRow,
 } from "@/lib/clubs/overview";
@@ -115,4 +116,16 @@ it("rounds the chart axis to a value that halves cleanly", () => {
     expect(axisTop(n)).toBeGreaterThanOrEqual(n);
     expect(axisTop(n) % 2).toBe(0);
   }
+});
+
+describe("trendOf", () => {
+  it("counts Indian days and keeps empty ones", () => {
+    // 18:29 UTC is 23:59 in India; 18:30 UTC is already the next day.
+    const t = trendOf(
+      ["2026-12-29T18:29:00Z", "2026-12-29T18:30:00Z", null, "2026-01-01"],
+      NOW
+    );
+    expect(t).toHaveLength(30);
+    expect(t.slice(-3).map((d) => d.count)).toEqual([0, 1, 1]);
+  });
 });

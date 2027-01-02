@@ -13,6 +13,7 @@ import {
 import type { EventLedger, Registration } from "./useEventLedger";
 import { formatINR, formatStamp } from "./format";
 import { StatusPill } from "./StatusPill";
+import { stackLabels } from "@/lib/stack-labels";
 
 type List = "attendees" | "waitlist";
 type Filter = "all" | "pending" | "approved" | "rejected";
@@ -192,7 +193,7 @@ export function ParticipantsSection({
           />
           <Search className="size-3.5" aria-hidden />
         </label>
-        <label className="relative inline-flex items-center">
+        <label className="relative inline-flex items-center max-sm:flex-1">
           <span className="sr-only">Filter by status</span>
           <ListFilter
             className="pointer-events-none absolute left-2.5 size-3.5 text-[var(--og-paper-muted)]"
@@ -201,7 +202,7 @@ export function ParticipantsSection({
           <select
             value={filter}
             onChange={(e) => setFilter(e.target.value as Filter)}
-            className="h-[30px] rounded-lg border border-[var(--og-paper-line)] bg-white pl-8 pr-3 text-xs text-[var(--og-paper-text)]"
+            className="h-[30px] rounded-lg border border-[var(--og-paper-line)] bg-[var(--og-paper)] pl-8 pr-3 text-xs text-[var(--og-paper-text)]"
           >
             {(Object.keys(FILTER_LABEL) as Filter[]).map((f) => (
               <option key={f} value={f}>
@@ -259,8 +260,19 @@ export function ParticipantsSection({
       </div>
 
       {/* Table */}
-      <div className="og-paper max-h-[64vh] min-h-[360px] overflow-auto">
-        <table className="og-table">
+      <div className="og-paper max-h-[64dvh] min-h-[360px] overflow-auto">
+        <table
+          className="og-table tbl-stack tbl-act tbl-check"
+          style={stackLabels([
+            "",
+            "Name",
+            "Email",
+            "Registered at",
+            "Amount",
+            "Ticket status",
+            "Quick actions",
+          ])}
+        >
           <thead>
             <tr>
               <th scope="col" className="w-10">

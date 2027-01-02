@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { stackLabels } from "@/lib/stack-labels";
 import type { CalendarEvent, ClubEvent } from "./types";
 import { getReportStatus } from "./utils";
 
@@ -46,7 +47,20 @@ export default function CalendarTable({
       </CardHeader>
       <CardContent>
         <div className="relative overflow-x-auto">
-          <Table>
+          <Table
+            className="tbl-stack tbl-check"
+            style={stackLabels([
+              "",
+              "Title of Activity",
+              "View Activity Details",
+              "Upload Activity Report",
+              "Correct Status of Report Submission",
+              "Reviewer's Comment",
+              "Review for Request",
+              "Download Report",
+              "Action",
+            ])}
+          >
             <TableHeader>
               <TableRow>
                 <TableHead className="w-16">S.No.</TableHead>

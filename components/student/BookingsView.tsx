@@ -69,10 +69,20 @@ export function BookingsView() {
   const list = split[when];
   const loading = !api.data && !api.error;
 
+  // Wait for the teams too: they sit above the list and would push it down.
+  if (loading || (!teamsApi.data && !teamsApi.error))
+    return (
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="og-skel h-[116px]" />
+        ))}
+      </div>
+    );
+
   return (
     <>
       {teams.length > 0 && (
-        <section aria-labelledby="my-teams-h" className="mb-8">
+        <section aria-labelledby="my-teams-h" className="mb-8 max-md:mb-4">
           <h2
             id="my-teams-h"
             className="mb-3 flex items-center gap-2 text-sm font-semibold"
@@ -82,7 +92,7 @@ export function BookingsView() {
           <TeamList teams={teams} />
         </section>
       )}
-      <div className="mb-5 flex items-center justify-between gap-3">
+      <div className="mb-5 flex items-center justify-between gap-3 max-md:mb-3">
         <p className="og-sub">
           {api.data
             ? `${rows.length} registration${rows.length === 1 ? "" : "s"}`
@@ -115,17 +125,15 @@ export function BookingsView() {
         </p>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {loading
-          ? [0, 1, 2].map((i) => <div key={i} className="og-skel h-[116px]" />)
-          : list.map((r) => (
-              <Registration
-                key={r.id}
-                r={r}
-                past={when === "past"}
-                onChanged={api.reload}
-              />
-            ))}
+      <div className="grid grid-cols-1 items-start gap-5 max-md:gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {list.map((r) => (
+          <Registration
+            key={r.id}
+            r={r}
+            past={when === "past"}
+            onChanged={api.reload}
+          />
+        ))}
       </div>
 
       {api.data && list.length === 0 && (
@@ -214,7 +222,7 @@ function Registration({
         </span>
       </Link>
       <div className="px-1 pt-3">
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs max-md:gap-y-1.5 max-md:text-[13px]">
           <Row label="Registration ID">
             <span className="font-mono" title={r.id}>
               {r.id.slice(0, 8).toUpperCase()}
@@ -230,7 +238,7 @@ function Registration({
             <Row label="Team">
               <Link
                 href={`/events/${r.event_id}#team`}
-                className="underline underline-offset-2"
+                className="underline underline-offset-2 max-md:py-2"
               >
                 {r.team.name}
               </Link>{" "}
@@ -243,7 +251,7 @@ function Registration({
                 href={r.event.meeting_link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline underline-offset-2"
+                className="underline underline-offset-2 max-md:py-2"
               >
                 Open the meeting
               </a>
@@ -281,7 +289,7 @@ function Registration({
             type="button"
             onClick={cancel}
             disabled={busy}
-            className="mt-2 w-full py-2 text-xs text-[var(--og-muted)] underline-offset-2 hover:underline"
+            className="mt-2 w-full py-2 text-xs text-[var(--og-muted)] underline-offset-2 hover:underline max-md:mt-1 max-md:min-h-11 max-md:text-[13px]"
           >
             {busy ? "Cancelling…" : "Cancel registration"}
           </button>

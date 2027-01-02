@@ -16,6 +16,7 @@ import {
   badRequest,
   ok,
   serverError,
+  SIGNED_OUT,
   unauthorized,
   validationError,
 } from "@/lib/api/response";
@@ -24,7 +25,7 @@ export async function PATCH(req: Request) {
   // ── 1. Authentication ──────────────────────────────────────────────────────
   const session = await getServerSession(authOptions);
   const email = session?.user?.email?.trim().toLowerCase();
-  if (!email) return unauthorized("Not authenticated");
+  if (!email) return unauthorized(SIGNED_OUT);
 
   // ── 2. Validate body ───────────────────────────────────────────────────────
   const body = await req.json().catch(() => ({}));

@@ -263,7 +263,7 @@ export function ClubProfile({
     >
       <Link
         href="/clubs"
-        className="flex w-fit items-center gap-1.5 text-xs text-[var(--dz-muted)] hover:text-[var(--dz-text)]"
+        className="flex w-fit items-center gap-1.5 text-xs text-[var(--dz-muted)] hover:text-[var(--dz-text)] max-md:-my-3 max-md:min-h-11 max-md:text-[13px]"
       >
         <ArrowLeft className="size-3" aria-hidden />
         All clubs
@@ -289,9 +289,9 @@ export function ClubProfile({
             style={{ background: page.accent }}
           />
         </div>
-        <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
-          <div className="flex min-w-0 gap-4">
-            <span className="relative z-10 -mt-14 grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border-4 border-[var(--dz-surface-1)] bg-[var(--dz-surface-3)] text-xl font-semibold text-[var(--dz-muted)] sm:-mt-16 sm:size-24">
+        <div className="flex flex-col gap-5 p-5 max-md:gap-4 max-sm:p-4 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
+          <div className="flex min-w-0 gap-4 max-sm:flex-col max-sm:gap-3">
+            <span className="relative z-10 -mt-14 grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border-4 max-sm:-mt-12 border-[var(--dz-surface-1)] bg-[var(--dz-surface-3)] text-xl font-semibold text-[var(--dz-muted)] sm:-mt-16 sm:size-24">
               <SafeImg
                 src={logo}
                 alt=""
@@ -380,7 +380,7 @@ export function ClubProfile({
           {STAT_ITEMS.map(([label, n], i) => (
             <div
               key={label}
-              className={`px-5 py-4 sm:px-6 ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t sm:border-t-0" : ""} ${i === 2 ? "sm:border-l" : ""} border-[var(--dz-border)]`}
+              className={`px-5 py-4 max-sm:px-4 max-sm:py-3 sm:px-6 ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t sm:border-t-0" : ""} ${i === 2 ? "sm:border-l" : ""} border-[var(--dz-border)]`}
             >
               <dt className="text-xs text-[var(--dz-muted)]">{label}</dt>
               <dd className="mt-1 text-xl font-semibold tabular-nums">
@@ -412,7 +412,7 @@ export function ClubProfile({
             aria-selected={tab === t.id}
             aria-controls={`panel-${t.id}`}
             onClick={() => go(t.id)}
-            className={`relative shrink-0 px-3 py-2.5 text-sm transition-colors ${
+            className={`relative shrink-0 px-3 py-2.5 text-sm transition-colors max-md:min-h-11 ${
               tab === t.id
                 ? "font-medium text-[var(--dz-text)] after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:bg-[var(--dz-text)]"
                 : "text-[var(--dz-muted)] hover:text-[var(--dz-text)]"
@@ -430,8 +430,8 @@ export function ClubProfile({
         className="min-h-[240px]"
       >
         {tab === "overview" && (
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="flex min-w-0 flex-col gap-8">
+          <div className="grid grid-cols-1 gap-8 max-md:gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="flex min-w-0 flex-col gap-8 max-md:gap-6">
               <Block title="Introduction">
                 {club.about ? (
                   <p className="whitespace-pre-line text-sm leading-relaxed text-[var(--dz-muted)]">
@@ -509,7 +509,7 @@ export function ClubProfile({
                 />
               )}
             </div>
-            <aside className="flex flex-col gap-8">
+            <aside className="flex flex-col gap-8 max-md:gap-6">
               <Block
                 title="Latest activity"
                 action={
@@ -603,7 +603,7 @@ export function ClubProfile({
         )}
 
         {tab === "events" && (
-          <div className="flex flex-col gap-10">
+          <div className="flex flex-col gap-10 max-md:gap-6">
             {(
               [
                 ["ongoing", "Happening now"],
@@ -821,7 +821,7 @@ function TabLink({
     <button
       type="button"
       onClick={onClick}
-      className="text-xs text-[var(--dz-muted)] hover:text-[var(--dz-text)]"
+      className="text-xs text-[var(--dz-muted)] hover:text-[var(--dz-text)] max-md:-my-3 max-md:min-h-11 max-md:text-[13px]"
     >
       {children} →
     </button>
@@ -1010,7 +1010,7 @@ function JoinButton({
         type="button"
         onClick={leave}
         disabled={busy}
-        className="text-xs text-[var(--dz-muted)] underline"
+        className="text-xs text-[var(--dz-muted)] underline max-md:min-h-11 max-md:text-sm"
       >
         {busy ? "Leaving…" : "Leave club"}
       </button>
@@ -1044,7 +1044,7 @@ function Lightbox({
         onClick={onClose}
         aria-label="Close"
         autoFocus
-        className="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
+        className="absolute right-4 top-4 grid size-10 max-md:size-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
       >
         <X className="size-5" aria-hidden />
       </button>
@@ -1053,7 +1053,7 @@ function Lightbox({
         <img
           src={photo.url}
           alt={photo.caption}
-          className="max-h-[80vh] w-auto rounded-xl object-contain"
+          className="max-h-[80dvh] w-auto rounded-xl object-contain"
         />
         {photo.caption && (
           <figcaption className="mt-3 text-center text-sm text-white/80">

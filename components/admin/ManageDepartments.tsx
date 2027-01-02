@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import logger from "@/lib/logger";
 import type { Department } from "@/types/api";
 import { useSessionState } from "@/lib/session-state";
+import { stackLabels } from "@/lib/stack-labels";
 
 type Draft = { id?: string; code: string; name: string; branches: string };
 const EMPTY: Draft = { code: "", name: "", branches: "" };
@@ -190,7 +191,17 @@ export function ManageDepartments() {
       )}
 
       <div className="relative overflow-x-auto rounded-lg border border-[var(--dz-border)]">
-        <table className="w-full text-sm">
+        <table
+          className="w-full text-sm tbl-stack tbl-act"
+          style={stackLabels([
+            "Code",
+            "Name",
+            "Roll codes",
+            "Events",
+            "Status",
+            "",
+          ])}
+        >
           <thead>
             <tr className="border-b border-[var(--dz-border)] text-left text-[var(--dz-muted)]">
               <th className="p-3 font-medium">Code</th>

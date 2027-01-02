@@ -116,7 +116,9 @@ function Tiles({ d }: { d: OverviewData }) {
             href={href}
             className="og-paper block h-full p-5 transition-colors hover:border-[var(--og-line-strong)]"
           >
-            <span className={`flex justify-between gap-2 text-xs ${MUTED}`}>
+            <span
+              className={`flex justify-between gap-2 text-xs [overflow-wrap:anywhere] ${MUTED}`}
+            >
               {label}
               <Icon
                 className="size-4 shrink-0 text-[var(--og-violet-2)]"

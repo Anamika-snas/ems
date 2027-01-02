@@ -106,12 +106,16 @@ async function candidates(eventId: string) {
 }
 
 async function list(eventId: string) {
-  return supabaseAdmin
-    .from("event_certificates")
-    .select(CERT_COLUMNS)
-    .eq("event_id", eventId)
-    .order("kind", { ascending: false })
-    .order("participant_name");
+  return readAll((from, to) =>
+    supabaseAdmin
+      .from("event_certificates")
+      .select(CERT_COLUMNS)
+      .eq("event_id", eventId)
+      .order("kind", { ascending: false })
+      .order("participant_name")
+      .order("id")
+      .range(from, to)
+  );
 }
 
 const serial = () =>

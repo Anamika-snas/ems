@@ -147,9 +147,9 @@ export function ManageCategories() {
         {(list ?? []).map((c, i) => (
           <li
             key={c.slug}
-            className="flex flex-wrap items-center gap-3 p-3 text-sm"
+            className="flex flex-wrap items-center gap-3 p-3 text-sm max-sm:gap-x-1 max-sm:gap-y-1.5"
           >
-            <div className="flex gap-1">
+            <div className="flex gap-1 max-sm:order-2">
               <Button
                 size="icon"
                 variant="ghost"
@@ -171,7 +171,7 @@ export function ManageCategories() {
             </div>
             {editing?.slug === c.slug ? (
               <form
-                className="flex min-w-0 flex-1 gap-2"
+                className="flex min-w-0 flex-1 gap-2 max-sm:basis-full"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (editing.label.trim().length < 2) return;
@@ -202,7 +202,7 @@ export function ManageCategories() {
                 </Button>
               </form>
             ) : (
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 max-sm:basis-full">
                 <span
                   className={
                     c.is_active
@@ -221,7 +221,7 @@ export function ManageCategories() {
               </div>
             )}
             {editing?.slug !== c.slug && (
-              <div className="flex gap-2">
+              <div className="flex gap-2 max-sm:order-2 max-sm:ml-auto">
                 <Button
                   size="sm"
                   variant="ghost"

@@ -8,7 +8,7 @@ export default function ClubPageEditorPage() {
   const { data: session } = useSession();
   const clubId = session?.user?.id;
   return (
-    <div className="p-6">
+    <div className="md:p-6">
       {clubId ? (
         <ClubPageEditor clubId={clubId} />
       ) : (

@@ -14,12 +14,13 @@ import {
   forbidden,
   ok,
   serverError,
+  SIGNED_OUT,
   unauthorized,
 } from "@/lib/api/response";
 
 export async function GET(req: Request) {
   const actor = await getActor();
-  if (!actor) return unauthorized("Not authenticated");
+  if (!actor) return unauthorized(SIGNED_OUT);
   if (actor.role !== "club") return forbidden("Only clubs see club reports");
 
   const url = new URL(req.url);

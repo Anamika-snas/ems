@@ -400,17 +400,17 @@ export function ScheduleSection({ eventId }: { eventId: string }) {
                           : ""
                     }
                   >
-                    <div className="flex items-center gap-3 px-4 py-2.5">
-                      <span className="w-[92px] shrink-0 font-mono text-xs tabular-nums text-[var(--og-paper-muted)]">
+                    <div className="flex items-center gap-x-3 px-4 py-2.5 max-sm:flex-wrap">
+                      <span className="w-[92px] shrink-0 font-mono text-xs tabular-nums text-[var(--og-paper-muted)] max-sm:order-2 max-sm:flex-1">
                         {r.start || "--:--"}–{r.end || "--:--"}
                       </span>
                       <button
                         type="button"
                         onClick={() => setOpen(isOpen ? null : r.id)}
                         aria-expanded={isOpen}
-                        className="min-w-0 flex-1 text-left"
+                        className="min-w-0 flex-1 text-left max-sm:min-h-11 max-sm:basis-[calc(100%-32px)]"
                       >
-                        <span className="block truncate text-sm font-medium">
+                        <span className="block text-sm font-medium sm:truncate">
                           {r.title || (
                             <span className="text-[var(--og-paper-muted)]">
                               Untitled session
@@ -445,7 +445,7 @@ export function ScheduleSection({ eventId }: { eventId: string }) {
                           )}
                         </span>
                       )}
-                      <span className="flex shrink-0">
+                      <span className="flex shrink-0 max-sm:order-3 max-sm:-mr-2">
                         <Icon
                           label="Move up"
                           disabled={i === 0}
@@ -685,7 +685,7 @@ function Icon({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className={`grid size-8 place-items-center rounded-md text-[var(--og-paper-muted)] disabled:opacity-30 ${
+      className={`grid size-8 place-items-center rounded-md text-[var(--og-paper-muted)] disabled:opacity-30 max-md:size-11 ${
         danger
           ? "hover:bg-red-500/10 hover:text-red-300"
           : "hover:bg-white/5 hover:text-[var(--og-paper-text)]"

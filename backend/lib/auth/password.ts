@@ -6,6 +6,7 @@
  * it reads the hashes bcryptjs made.
  */
 
+import { createHash } from "node:crypto";
 import { compare, hash as bcryptHash } from "@node-rs/bcrypt";
 
 export const BCRYPT_ROUNDS = 12;
@@ -19,6 +20,16 @@ const DUMMY_HASH =
 export function hashPassword(password: string): Promise<string> {
   return bcryptHash(password, BCRYPT_ROUNDS);
 }
+
+/**
+ * Short mark of the stored hash, kept in the (encrypted) session cookie. When
+ * the password changes the mark does too, which ends older sessions.
+ */
+export const passwordMark = (hash: string | null | undefined) =>
+  createHash("sha256")
+    .update(hash ?? "")
+    .digest("base64url")
+    .slice(0, 16);
 
 /**
  * Returns true only when `hash` is a real hash and `password` matches it.
